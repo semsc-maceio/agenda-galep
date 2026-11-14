@@ -1,0 +1,95 @@
+import { describe, expect, it } from 'vitest'
+import {
+  aplicarExcecaoLocal,
+  chaveComparacao,
+  chaveLocal,
+  derivarTipoEspaco,
+  eGrandePorte,
+  paraCaixaAlta,
+  semAcentos,
+} from './normalizacao'
+import type { ExcecaoLocal } from '@/types/catalogo'
+import type { TipoEspaco } from '@/types/catalogo'
+
+describe('paraCaixaAlta', () => {
+  it('converte para caixa alta, trim e espaços internos únicos', () => {
+    expect(paraCaixaAlta('  festival de    inverno ')).toBe('FESTIVAL DE INVERNO')
+  })
+})
+
+describe('semAcentos / chaveComparacao', () => {
+  it('remove acentos mantendo a caixa', () => {
+    expect(semAcentos('JATIÚCA')).toBe('JATIUCA')
+  })
+
+  it('chave de comparação ignora caixa e acentos', () => {
+    expect(chaveComparacao('  Ponta Verde ')).toBe('PONTA VERDE')
+    expect(chaveComparacao('CENTRÔ')).toBe('CENTRO')
+  })
+})
+
+describe('chaveLocal', () => {
+  it('expande abreviações e descarta o complemento', () => {
+    expect(chaveLocal('Av. Duque de Caxias, 100')).toBe('AVENIDA DUQUE DE CAXIAS 100')
+  })
+
+  it('mantém logradouro e número, sem o resto do endereço', () => {
+    expect(chaveLocal('Escola Municipal X, Rua Y')).toBe('ESCOLA MUNICIPAL X')
+  })
+
+  it('trata "s/n" e pontuação', () => {
+    expect(chaveLocal('Rua do Sossego, s/n')).toBe('RUA DO SOSSEGO')
+  })
+
+  it('grafias distintas do mesmo lugar unem pela normalização', () => {
+    expect(chaveLocal('pça. Getúlio Vargas, 50')).toBe(
+      chaveLocal('PRAÇA GETULIO VARGAS 50'),
+    )
+  })
+
+  it('aplica exceção de local quando a normalização não une', () => {
+    const chave = chaveLocal('Terminal de integração, 1')
+    const excecoes: readonly ExcecaoLocal[] = [
+      {
+        id: '1',
+        chaveOrigem: 'TERMINAL DE INTEGRACAO 1',
+        chaveDestino: 'TERMINAL INTEGRACAO',
+      },
+    ]
+    const resultado = aplicarExcecaoLocal(chave, excecoes)
+    expect(resultado).toBe('TERMINAL INTEGRACAO')
+  })
+})
+
+describe('derivarTipoEspaco', () => {
+  const catalogo: readonly TipoEspaco[] = [
+    { id: '1', nome: 'RUA', palavrasChave: ['RUA', 'R.'] },
+    { id: '2', nome: 'AVENIDA', palavrasChave: ['AVENIDA', 'AV.'] },
+    { id: '3', nome: 'PRAÇA', palavrasChave: ['PRAÇA', 'PÇA'] },
+    { id: '4', nome: 'ESCOLA', palavrasChave: ['ESCOLA'] },
+    { id: '5', nome: 'ORLA', palavrasChave: ['ORLA'] },
+  ]
+
+  it('reconhece a abreviação no início do endereço', () => {
+    expect(derivarTipoEspaco('AV. DUQUE DE CAXIAS, 100', catalogo)).toBe('AVENIDA')
+  })
+
+  it('vale o início do endereço, não a primeira palavra-chave no meio', () => {
+    expect(derivarTipoEspaco('ESCOLA MUNICIPAL X, RUA Y', catalogo)).toBe('ESCOLA')
+  })
+
+  it('sem correspondência resulta em OUTROS', () => {
+    expect(derivarTipoEspaco('RALF NASCIMENTO, 30', catalogo)).toBe('OUTROS')
+  })
+})
+
+describe('eGrandePorte', () => {
+  it('limiar de 500 pessoas', () => {
+    expect(eGrandePorte(500)).toBe(true)
+    expect(eGrandePorte(499)).toBe(false)
+  })
+
+  it('público vazio resulta em falso', () => {
+    expect(eGrandePorte(null)).toBe(false)
+  })
+})
