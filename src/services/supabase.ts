@@ -6,12 +6,12 @@ import { createClient } from '@supabase/supabase-js'
  * leitura e escrita sem usuário logado.
  */
 
-const url = import.meta.env.VITE_SUPABASE_URL
-const chaveAnon = import.meta.env.VITE_SUPABASE_ANON_KEY
+const url = import.meta.env.VITE_SUPABASE_URL ?? ''
+const chaveAnon = import.meta.env.VITE_SUPABASE_ANON_KEY ?? ''
 
 if (url.length === 0 || chaveAnon.length === 0) {
   throw new Error(
-    'Configure VITE_SUPABASE_URL e VITE_SUPABASE_ANON_KEY. Copie .env.example para .env.local e preencha com o projeto Supabase do ambiente.',
+    'Configuração ausente: crie o arquivo .env.local (a partir do .env.example) com VITE_SUPABASE_URL e VITE_SUPABASE_ANON_KEY, e reinicie o servidor de desenvolvimento.',
   )
 }
 
