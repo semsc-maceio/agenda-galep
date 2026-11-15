@@ -7,128 +7,184 @@ import { MESES_PT } from '@/utils/formatacao'
 const {
   ano, mes, pagina, escopo, busca, ordem, filtros,
   estado, mensagemErro, avisoTodos, temFiltro,
-  linhasPagina, termos, totalPaginas, textoResultados,
+  linhasPagina, termos, totalPaginas, textoResultados, totalRegistros, rotuloPeriodo,
   statuses, rotulosStatus, anos, naturezas, tiposEspaco,
-  aoDigitarBusca, aoSelecionarMes, aoSelecionarAno,
-  alternarStatus, aoMudarNatureza, aoMudarTipoEspaco, aoMudarPorte,
+  aoDigitarBusca, aoSelecionarMes, aoSelecionarAno, aoMudarStatus,
+  aoMudarNatureza, aoMudarTipoEspaco, aoAlternarPorte,
   limparFiltros, definirEscopo, cicloOrdenacao, mudarPagina,
   mesAnterior, proximoMes,
 } = useTabelaMensal()
 </script>
 
 <template>
-  <main class="tabela-view">
-    <header class="tabela-view__cabecalho">
-      <h1>Tabela de eventos</h1>
+  <main class="pagina">
+    <header class="pagina__cabecalho">
+      <p class="pagina__trilha">
+        Gestão de autorizações
+        <span aria-hidden="true">/</span>
+        Agenda de eventos
+      </p>
+      <div class="pagina__titulo-linha">
+        <h1 class="pagina__titulo">Visualização: Tabela</h1>
 
-      <nav class="tabela-view__navegacao" aria-label="Navegação por mês">
-        <button type="button" aria-label="Mês anterior" @click="mesAnterior">‹</button>
-        <select
-          :value="mes"
-          aria-label="Mês"
-          @change="aoSelecionarMes($event)"
-        >
-          <option v-for="(nome, i) in MESES_PT" :key="nome" :value="i + 1">{{ nome }}</option>
-        </select>
-        <select
-          :value="ano"
-          aria-label="Ano"
-          @change="aoSelecionarAno($event)"
-        >
-          <option v-for="a in anos" :key="a" :value="a">{{ a }}</option>
-        </select>
-        <button type="button" aria-label="Próximo mês" @click="proximoMes">›</button>
-      </nav>
+        <nav class="mes" aria-label="Navegação por mês">
+          <button type="button" class="mes__seta" aria-label="Mês anterior" @click="mesAnterior">‹</button>
+          <div class="mes__seletor">
+            <select
+              class="mes__campo"
+              :value="mes"
+              aria-label="Mês"
+              @change="aoSelecionarMes($event)"
+            >
+              <option v-for="(nome, i) in MESES_PT" :key="nome" :value="i + 1">{{ nome }}</option>
+            </select>
+            <select
+              class="mes__campo"
+              :value="ano"
+              aria-label="Ano"
+              @change="aoSelecionarAno($event)"
+            >
+              <option v-for="a in anos" :key="a" :value="a">{{ a }}</option>
+            </select>
+            <svg class="mes__icone" viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M7 2v3M17 2v3M4 8h16M5 4h14a2 2 0 0 1 2 2v13a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2z" />
+            </svg>
+          </div>
+          <button type="button" class="mes__seta" aria-label="Próximo mês" @click="proximoMes">›</button>
+        </nav>
+      </div>
+    </header>
 
-      <div class="tabela-view__escopo" role="group" aria-label="Escopo da busca">
+    <section class="barra-filtros cartao" aria-label="Busca e filtros">
+      <div class="barra-filtros__principal">
+        <label class="busca">
+          <svg class="busca__icone" viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M11 4a7 7 0 1 1 0 14 7 7 0 0 1 0-14zM20 20l-3.5-3.5" />
+          </svg>
+          <input
+            id="busca-eventos"
+            v-model="busca"
+            type="search"
+            class="busca__campo"
+            placeholder="Buscar por nome, processo, dia, bairro…"
+            aria-label="Busca global"
+            @input="aoDigitarBusca"
+          />
+          <kbd class="busca__atalho">Ctrl K</kbd>
+        </label>
+
+        <div class="escopo" role="group" aria-label="Escopo da busca">
+          <button
+            type="button"
+            class="escopo__botao"
+            :class="{ 'escopo__botao--ativo': escopo === 'MES' }"
+            @click="definirEscopo('MES')"
+          >
+            Neste mês
+          </button>
+          <button
+            type="button"
+            class="escopo__botao"
+            :class="{ 'escopo__botao--ativo': escopo === 'TODOS' }"
+            @click="definirEscopo('TODOS')"
+          >
+            Todos
+          </button>
+        </div>
+
         <button
           type="button"
-          :class="{ 'tabela-view__escopo--ativo': escopo === 'MES' }"
-          @click="definirEscopo('MES')"
+          class="botao-novo"
+          disabled
+          title="A edição de eventos chega no próximo marco"
         >
-          Neste mês
-        </button>
-        <button
-          type="button"
-          :class="{ 'tabela-view__escopo--ativo': escopo === 'TODOS' }"
-          @click="definirEscopo('TODOS')"
-        >
-          Todos
+          <span aria-hidden="true">+</span> Novo evento
         </button>
       </div>
 
-      <input
-        v-model="busca"
-        type="search"
-        class="tabela-view__busca"
-        placeholder="Buscar em todos os campos…"
-        aria-label="Busca global"
-        @input="aoDigitarBusca"
-      />
-    </header>
-
-    <p v-if="avisoTodos.length > 0" class="tabela-view__aviso" role="status">{{ avisoTodos }}</p>
-
-    <section class="tabela-view__filtros" aria-label="Filtros">
-      <fieldset class="tabela-view__filtro">
-        <legend>Status</legend>
-        <label v-for="s in statuses" :key="s" class="tabela-view__filtro-opcao">
-          <input
-            type="checkbox"
-            :checked="filtros.status.includes(s)"
-            @change="alternarStatus(s)"
-          />
-          {{ rotulosStatus[s] }}
-        </label>
-      </fieldset>
-
-      <label class="tabela-view__filtro">
-        Natureza
-        <select :value="filtros.naturezaIds[0] ?? ''" @change="aoMudarNatureza($event)">
-          <option value="">Todas</option>
+      <div class="barra-filtros__campos">
+        <select
+          class="filtro"
+          :value="filtros.naturezaIds[0] ?? ''"
+          aria-label="Natureza"
+          @change="aoMudarNatureza($event)"
+        >
+          <option value="">Natureza</option>
           <option v-for="n in naturezas" :key="n.id" :value="n.id">{{ n.nome }}</option>
         </select>
-      </label>
 
-      <label class="tabela-view__filtro">
-        Tipo de espaço
-        <select :value="filtros.tipoEspacoIds[0] ?? ''" @change="aoMudarTipoEspaco($event)">
-          <option value="">Todos</option>
+        <select
+          class="filtro"
+          :value="filtros.tipoEspacoIds[0] ?? ''"
+          aria-label="Tipo de espaço"
+          @change="aoMudarTipoEspaco($event)"
+        >
+          <option value="">Tipo de espaço</option>
           <option v-for="t in tiposEspaco" :key="t.id" :value="t.id">{{ t.nome }}</option>
         </select>
-      </label>
 
-      <label class="tabela-view__filtro">
-        Grande porte
-        <select :value="filtros.grandePorte === null ? '' : filtros.grandePorte ? 'SIM' : 'NAO'" @change="aoMudarPorte($event)">
-          <option value="">Indiferente</option>
-          <option value="SIM">Sim</option>
-          <option value="NAO">Não</option>
+        <select
+          class="filtro"
+          :value="filtros.status[0] ?? ''"
+          aria-label="Status"
+          @change="aoMudarStatus($event)"
+        >
+          <option value="">Status</option>
+          <option v-for="s in statuses" :key="s" :value="s">{{ rotulosStatus[s] }}</option>
         </select>
-      </label>
 
-      <button
-        v-if="temFiltro"
-        type="button"
-        class="tabela-view__limpar"
-        @click="limparFiltros"
-      >
-        Limpar filtros
-      </button>
+        <label class="filtro-porte">
+          <input
+            type="checkbox"
+            :checked="filtros.grandePorte === true"
+            @change="aoAlternarPorte($event)"
+          />
+          Grande porte
+        </label>
+
+        <button
+          v-if="temFiltro"
+          type="button"
+          class="limpar-filtros"
+          @click="limparFiltros"
+        >
+          Limpar filtros
+        </button>
+      </div>
+
+      <p v-if="avisoTodos.length > 0" class="barra-filtros__aviso" role="status">{{ avisoTodos }}</p>
     </section>
 
-    <EventoTabela
-      :colunas="COLUNAS_EVENTO"
-      :linhas="linhasPagina"
-      :ordenacao="ordem"
-      :termos="termos"
-      :estado="estado"
-      :texto-mostrando="textoResultados"
-      :pagina="pagina"
-      :total-paginas="totalPaginas"
-      :mensagem-erro="mensagemErro"
-      @ordenar="cicloOrdenacao"
-      @mudar-pagina="mudarPagina"
-    />
+    <section class="cartao tabela-card">
+      <header class="tabela-card__cabecalho">
+        <div>
+          <h2 class="tabela-card__titulo">Eventos cadastrados</h2>
+          <p class="tabela-card__contagem">
+            {{ totalRegistros }} {{ totalRegistros === 1 ? 'registro' : 'registros' }} {{ rotuloPeriodo }}
+          </p>
+        </div>
+        <p class="tabela-card__dica">
+          <svg class="tabela-card__pino" viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M9 4h6l-1 6 3 3v2H7v-2l3-3-1-6zM12 15v5" />
+          </svg>
+          Cabeçalho e processo fixos · Arraste para ver mais colunas
+          <span aria-hidden="true">→</span>
+        </p>
+      </header>
+
+      <EventoTabela
+        :colunas="COLUNAS_EVENTO"
+        :linhas="linhasPagina"
+        :ordenacao="ordem"
+        :termos="termos"
+        :estado="estado"
+        :texto-mostrando="textoResultados"
+        :pagina="pagina"
+        :total-paginas="totalPaginas"
+        :mensagem-erro="mensagemErro"
+        @ordenar="cicloOrdenacao"
+        @mudar-pagina="mudarPagina"
+      />
+    </section>
   </main>
 </template>

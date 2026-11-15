@@ -1,13 +1,14 @@
 import type { ColunaConfig, LinhaTabela } from '@/types/tabela'
-import { ORDEM_STATUS } from '@/types/evento'
 import type { Evento, StatusEvento } from '@/types/evento'
-import { dataDeDias, instante } from '@/utils/datas'
+import { dataDeDias, diasDesdeEpoca, instante } from '@/utils/datas'
 import { formatarDataBR, formatarHora } from '@/utils/formatacao'
 
 /**
- * Configuração das colunas da tabela de eventos (seção 8.1). A coluna Data
- * usa o `valorData` da linha (primeira ocorrência no período em exibição);
- * montagem/desmontagem assumidas exibem "(igual ao início/término)".
+ * Configuração das colunas da tabela de eventos (seção 8.1), na ordem do
+ * desenho: processo fixo na primeira coluna; o status é exibido como selo
+ * sob o nome do evento. A coluna Data usa o `valorData` da linha (primeira
+ * ocorrência no período em exibição); montagem/desmontagem assumidas exibem
+ * "(igual ao início/término)".
  */
 
 export const ROTULOS_STATUS: Readonly<Record<StatusEvento, string>> = {
@@ -26,10 +27,40 @@ function textoOuTraco(valor: string): string {
 
 export const COLUNAS_EVENTO: readonly ColunaEvento[] = [
   {
+    chave: 'numeroProcesso',
+    rotulo: 'Nº processo',
+    larguraMinima: 175,
+    fixa: true,
+    ordenavel: true,
+    tipoOrdenacao: 'TEXTO',
+    formatar: (linha) => textoOuTraco(linha.item.numeroProcesso),
+    valorOrdenacao: (linha) => linha.item.numeroProcesso,
+  },
+  {
+    chave: 'solicitacao',
+    rotulo: 'Solicitação',
+    larguraMinima: 115,
+    fixa: false,
+    ordenavel: true,
+    tipoOrdenacao: 'DATA',
+    formatar: (linha) => formatarDataBR(linha.item.solicitacao),
+    valorOrdenacao: (linha) => diasDesdeEpoca(linha.item.solicitacao),
+  },
+  {
+    chave: 'nomeEvento',
+    rotulo: 'Nome do evento',
+    larguraMinima: 270,
+    fixa: false,
+    ordenavel: true,
+    tipoOrdenacao: 'TEXTO',
+    formatar: (linha) => textoOuTraco(linha.item.nomeEvento),
+    valorOrdenacao: (linha) => linha.item.nomeEvento,
+  },
+  {
     chave: 'data',
     rotulo: 'Data',
     larguraMinima: 110,
-    fixa: true,
+    fixa: false,
     ordenavel: true,
     tipoOrdenacao: 'DATA',
     formatar: (linha) =>
@@ -39,7 +70,7 @@ export const COLUNAS_EVENTO: readonly ColunaEvento[] = [
   {
     chave: 'horario',
     rotulo: 'Horário',
-    larguraMinima: 150,
+    larguraMinima: 145,
     fixa: false,
     ordenavel: true,
     tipoOrdenacao: 'NUMERO',
@@ -47,54 +78,14 @@ export const COLUNAS_EVENTO: readonly ColunaEvento[] = [
     valorOrdenacao: (linha) => linha.item.horarioPadrao?.inicio ?? null,
   },
   {
-    chave: 'nomeEvento',
-    rotulo: 'Nome do evento',
-    larguraMinima: 220,
-    fixa: false,
-    ordenavel: true,
-    tipoOrdenacao: 'TEXTO',
-    formatar: (linha) => textoOuTraco(linha.item.nomeEvento),
-    valorOrdenacao: (linha) => linha.item.nomeEvento,
-  },
-  {
-    chave: 'numeroProcesso',
-    rotulo: 'Nº do processo',
-    larguraMinima: 140,
-    fixa: false,
-    ordenavel: true,
-    tipoOrdenacao: 'TEXTO',
-    formatar: (linha) => textoOuTraco(linha.item.numeroProcesso),
-    valorOrdenacao: (linha) => linha.item.numeroProcesso,
-  },
-  {
     chave: 'responsavel',
     rotulo: 'Responsável',
-    larguraMinima: 180,
+    larguraMinima: 200,
     fixa: false,
     ordenavel: true,
     tipoOrdenacao: 'TEXTO',
     formatar: (linha) => textoOuTraco(linha.item.responsavel),
     valorOrdenacao: (linha) => linha.item.responsavel,
-  },
-  {
-    chave: 'natureza',
-    rotulo: 'Natureza',
-    larguraMinima: 140,
-    fixa: false,
-    ordenavel: true,
-    tipoOrdenacao: 'TEXTO',
-    formatar: (linha) => textoOuTraco(linha.item.naturezaNome),
-    valorOrdenacao: (linha) => linha.item.naturezaNome,
-  },
-  {
-    chave: 'status',
-    rotulo: 'Status',
-    larguraMinima: 110,
-    fixa: false,
-    ordenavel: true,
-    tipoOrdenacao: 'STATUS',
-    formatar: (linha) => ROTULOS_STATUS[linha.item.status],
-    valorOrdenacao: (linha) => ORDEM_STATUS[linha.item.status],
   },
   {
     chave: 'endereco',
@@ -109,7 +100,7 @@ export const COLUNAS_EVENTO: readonly ColunaEvento[] = [
   {
     chave: 'bairro',
     rotulo: 'Bairro',
-    larguraMinima: 130,
+    larguraMinima: 145,
     fixa: false,
     ordenavel: true,
     tipoOrdenacao: 'TEXTO',
@@ -117,9 +108,32 @@ export const COLUNAS_EVENTO: readonly ColunaEvento[] = [
     valorOrdenacao: (linha) => linha.item.bairroNome,
   },
   {
+    chave: 'natureza',
+    rotulo: 'Natureza',
+    larguraMinima: 150,
+    fixa: false,
+    ordenavel: true,
+    tipoOrdenacao: 'TEXTO',
+    formatar: (linha) => textoOuTraco(linha.item.naturezaNome),
+    valorOrdenacao: (linha) => linha.item.naturezaNome,
+  },
+  {
+    chave: 'publicoEstimado',
+    rotulo: 'Público',
+    larguraMinima: 110,
+    fixa: false,
+    ordenavel: true,
+    tipoOrdenacao: 'NUMERO',
+    formatar: (linha) =>
+      linha.item.publicoEstimado === null
+        ? '—'
+        : linha.item.publicoEstimado.toLocaleString('pt-BR'),
+    valorOrdenacao: (linha) => linha.item.publicoEstimado,
+  },
+  {
     chave: 'montagem',
     rotulo: 'Montagem',
-    larguraMinima: 160,
+    larguraMinima: 165,
     fixa: false,
     ordenavel: true,
     tipoOrdenacao: 'NUMERO',
@@ -132,7 +146,7 @@ export const COLUNAS_EVENTO: readonly ColunaEvento[] = [
   {
     chave: 'desmontagem',
     rotulo: 'Desmontagem',
-    larguraMinima: 160,
+    larguraMinima: 165,
     fixa: false,
     ordenavel: true,
     tipoOrdenacao: 'NUMERO',
@@ -143,22 +157,9 @@ export const COLUNAS_EVENTO: readonly ColunaEvento[] = [
     valorOrdenacao: (linha) => instante(linha.item.desmontagem.data, linha.item.desmontagem.minutos),
   },
   {
-    chave: 'publicoEstimado',
-    rotulo: 'Público estimado',
-    larguraMinima: 130,
-    fixa: false,
-    ordenavel: true,
-    tipoOrdenacao: 'NUMERO',
-    formatar: (linha) =>
-      linha.item.publicoEstimado === null
-        ? '—'
-        : linha.item.publicoEstimado.toLocaleString('pt-BR'),
-    valorOrdenacao: (linha) => linha.item.publicoEstimado,
-  },
-  {
     chave: 'observacoes',
     rotulo: 'Observações',
-    larguraMinima: 200,
+    larguraMinima: 220,
     fixa: false,
     ordenavel: false,
     tipoOrdenacao: 'TEXTO',
@@ -172,7 +173,10 @@ export const COLUNA_POR_CHAVE: ReadonlyMap<string, ColunaEvento> = new Map(
   COLUNAS_EVENTO.map((coluna) => [coluna.chave, coluna]),
 )
 
-/** Textos exibidos de uma linha, na ordem das colunas (busca com destaque, 8.3). */
+/** Textos exibidos de uma linha (busca com destaque, 8.3) — inclui o status. */
 export function textosDaLinha(linha: LinhaTabela<Evento>): readonly string[] {
-  return COLUNAS_EVENTO.map((coluna) => coluna.formatar(linha))
+  return [
+    ...COLUNAS_EVENTO.map((coluna) => coluna.formatar(linha)),
+    ROTULOS_STATUS[linha.item.status],
+  ]
 }

@@ -26,5 +26,12 @@ export function useAppShell() {
     void auth.sair().then(() => roteador.push('/login'))
   }
 
-  return { visaoAtiva, rotaPublica, usuarioEmail: computed(() => auth.usuarioEmail), trocarVisao, sair }
+  return {
+    visaoAtiva,
+    rotaPublica,
+    usuarioEmail: computed(() => auth.usuarioEmail),
+    eAdmin: computed(() => auth.eAdmin),
+    trocarVisao,
+    sair,
+  }
 }

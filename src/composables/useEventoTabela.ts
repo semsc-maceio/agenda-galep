@@ -74,6 +74,8 @@ export function useEventoTabela(
     const classes = ['tabela__celula']
     if (coluna.fixa) classes.push('tabela__celula--fixa')
     if (coluna.ordenavel) classes.push('tabela__celula--ordenavel')
+    if (coluna.chave === 'numeroProcesso') classes.push('tabela__celula--processo')
+    if (coluna.chave === 'nomeEvento') classes.push('tabela__celula--nome')
     if (coluna.ordenavel && coluna.chave === props.ordenacao.chave && props.ordenacao.direcao !== 'NENHUMA') {
       classes.push('tabela__celula--ordenada')
     }

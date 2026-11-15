@@ -25,7 +25,7 @@ export interface ColunaConfig<T> {
 
 /** Indicadores da linha (RT-10): continuação entre períodos e várias datas no mês. */
 export interface IndicadorLinha {
-  readonly tipo: 'INICIA_EM_OUTRO_MES' | 'N_DATAS' | 'NAS_OBSERVACOES'
+  readonly tipo: 'INICIA_EM_OUTRO_MES' | 'N_DATAS' | 'CONTINUA_EM' | 'NAS_OBSERVACOES'
   readonly texto: string
 }
 

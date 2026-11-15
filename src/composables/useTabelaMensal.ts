@@ -1,4 +1,4 @@
-import { computed, onScopeDispose, ref, watch, type ComputedRef, type Ref } from 'vue'
+import { computed, onMounted, onScopeDispose, ref, watch, type ComputedRef, type Ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { COLUNA_POR_CHAVE, ROTULOS_STATUS, textosDaLinha } from '@/components/tabela/colunasEvento'
 import {
@@ -10,7 +10,13 @@ import {
 } from '@/services/eventos'
 import { carregarNaturezas } from '@/services/importacao-db'
 import { useCacheEventosStore } from '@/stores/cacheEventos'
-import { diasDaOcorrencia, diasDesdeEpoca, hojeMaceio } from '@/utils/datas'
+import {
+  adicionarDias,
+  diasDaOcorrencia,
+  diasDesdeEpoca,
+  hojeMaceio,
+} from '@/utils/datas'
+import { formatarDataBR, nomeMes } from '@/utils/formatacao'
 import {
   buscarLinhas,
   filtrarEventos,
@@ -22,7 +28,7 @@ import {
   type OrdenacaoTabela,
 } from '@/utils/tabela'
 import { STATUSES_EVENTO } from '@/types/evento'
-import type { Evento, StatusEvento } from '@/types/evento'
+import type { Evento } from '@/types/evento'
 import type { Natureza } from '@/types/catalogo'
 import type {
   EstadoTabela,
@@ -62,6 +68,8 @@ export interface TabelaMensalApi {
   readonly termos: ComputedRef<readonly string[]>
   readonly totalPaginas: ComputedRef<number>
   readonly textoResultados: ComputedRef<string>
+  readonly totalRegistros: ComputedRef<number>
+  readonly rotuloPeriodo: ComputedRef<string>
   // Opções dos controles
   readonly statuses: typeof STATUSES_EVENTO
   readonly rotulosStatus: typeof ROTULOS_STATUS
@@ -72,10 +80,10 @@ export interface TabelaMensalApi {
   aoDigitarBusca(evento: Event): void
   aoSelecionarMes(evento: Event): void
   aoSelecionarAno(evento: Event): void
-  alternarStatus(status: StatusEvento): void
+  aoMudarStatus(evento: Event): void
   aoMudarNatureza(evento: Event): void
   aoMudarTipoEspaco(evento: Event): void
-  aoMudarPorte(evento: Event): void
+  aoAlternarPorte(evento: Event): void
   limparFiltros(): void
   definirEscopo(novo: EscopoBusca): void
   cicloOrdenacao(chave: string): void
@@ -265,6 +273,15 @@ export function useTabelaMensal(): TabelaMensalApi {
       )
       if (iniciaFora) {
         indicadores.push({ tipo: 'INICIA_EM_OUTRO_MES', texto: 'Inicia no mês anterior' })
+      } else {
+        // Ocorrência que termina após a meia-noite: "continua em DD/MM/AAAA".
+        const primeiraNoMes = ocorrencias.find((o) => o.data.startsWith(prefixo))
+        if (primeiraNoMes !== undefined && primeiraNoMes.horario.fim >= 1440) {
+          indicadores.push({
+            tipo: 'CONTINUA_EM',
+            texto: `continua em ${formatarDataBR(adicionarDias(primeiraNoMes.data, 1))}`,
+          })
+        }
       }
       const noMes = ocorrencias.filter((o) => o.data.startsWith(prefixo)).length
       if (noMes > 1) indicadores.push({ tipo: 'N_DATAS', texto: `${noMes} datas` })
@@ -322,6 +339,12 @@ export function useTabelaMensal(): TabelaMensalApi {
   const linhasPagina = computed(() => paginacao.value.linhas)
   const totalPaginas = computed(() => paginacao.value.totalPaginas)
   const textoResultados = computed(() => textoMostrando(linhasOrdenadas.value.length, paginacao.value.pagina))
+  const totalRegistros = computed<number>(() => linhasOrdenadas.value.length)
+  const rotuloPeriodo = computed<string>(() =>
+    escopo.value === 'TODOS'
+      ? 'em todos os períodos'
+      : `em ${nomeMes(mes.value)} de ${ano.value}`,
+  )
 
   const estado = computed<EstadoTabela>(() => {
     if (mensagemErro.value.length > 0) return 'ERRO'
@@ -369,14 +392,11 @@ export function useTabelaMensal(): TabelaMensalApi {
     if (Number.isInteger(valor) && valor >= 1970 && valor <= 2999) ano.value = valor
   }
 
-  function alternarStatus(status: StatusEvento): void {
-    const ativos = new Set(filtros.value.status)
-    if (ativos.has(status)) ativos.delete(status)
-    else ativos.add(status)
-    filtros.value = {
-      ...filtros.value,
-      status: STATUSES_EVENTO.filter((s) => ativos.has(s)),
-    }
+  /** Filtro de status do desenho: um select de escolha única. */
+  function aoMudarStatus(evento: Event): void {
+    const valor = (evento.target as HTMLSelectElement | null)?.value ?? ''
+    const status = STATUSES_EVENTO.find((s) => s === valor)
+    filtros.value = { ...filtros.value, status: status === undefined ? [] : [status] }
   }
 
   function aoMudarNatureza(evento: Event): void {
@@ -389,11 +409,12 @@ export function useTabelaMensal(): TabelaMensalApi {
     filtros.value = { ...filtros.value, tipoEspacoIds: valor === '' ? [] : [valor] }
   }
 
-  function aoMudarPorte(evento: Event): void {
-    const valor = (evento.target as HTMLSelectElement | null)?.value ?? ''
+  /** Caixa "Grande porte" do desenho: marcada = só eventos de grande porte. */
+  function aoAlternarPorte(evento: Event): void {
+    const alvo = evento.target as HTMLInputElement | null
     filtros.value = {
       ...filtros.value,
-      grandePorte: valor === 'SIM' ? true : valor === 'NAO' ? false : null,
+      grandePorte: alvo?.checked === true ? true : null,
     }
   }
 
@@ -452,14 +473,28 @@ export function useTabelaMensal(): TabelaMensalApi {
     deslocarMes(1)
   }
 
+  // Atalho Ctrl+K / ⌘K: leva o foco ao campo de busca (desenho da barra).
+  function aoTeclaGlobal(evento: KeyboardEvent): void {
+    if ((evento.ctrlKey || evento.metaKey) && evento.key.toLowerCase() === 'k') {
+      evento.preventDefault()
+      document.getElementById('busca-eventos')?.focus()
+    }
+  }
+  onMounted(() => {
+    window.addEventListener('keydown', aoTeclaGlobal)
+  })
+  onScopeDispose(() => {
+    window.removeEventListener('keydown', aoTeclaGlobal)
+  })
+
   return {
     ano, mes, pagina, escopo, busca, ordem, filtros,
     estado, mensagemErro, avisoTodos, temFiltro: computed(() => temFiltroAtivo(filtros.value)),
-    linhasPagina, termos, totalPaginas, textoResultados,
+    linhasPagina, termos, totalPaginas, textoResultados, totalRegistros, rotuloPeriodo,
     statuses: STATUSES_EVENTO, rotulosStatus: ROTULOS_STATUS,
     anos, naturezas, tiposEspaco,
-    aoDigitarBusca, aoSelecionarMes, aoSelecionarAno,
-    alternarStatus, aoMudarNatureza, aoMudarTipoEspaco, aoMudarPorte,
+    aoDigitarBusca, aoSelecionarMes, aoSelecionarAno, aoMudarStatus,
+    aoMudarNatureza, aoMudarTipoEspaco, aoAlternarPorte,
     limparFiltros, definirEscopo, cicloOrdenacao, mudarPagina,
     mesAnterior, proximoMes, irParaMes,
   }
