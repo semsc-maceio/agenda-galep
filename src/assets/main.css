@@ -612,6 +612,19 @@ button:focus-visible {
   color: #101828;
 }
 
+/* O foco é sinalizado só pela borda externa do .busca (focus-within). */
+.busca__campo:focus,
+.busca__campo:focus-visible {
+  outline: none;
+  box-shadow: none;
+}
+
+/* Sem o "×" nativo do tipo search: o visual do campo é o do desenho. */
+.busca__campo::-webkit-search-cancel-button,
+.busca__campo::-webkit-search-decoration {
+  appearance: none;
+}
+
 .busca__campo::placeholder {
   color: #98a2b3;
 }
