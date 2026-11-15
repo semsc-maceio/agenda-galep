@@ -8,6 +8,7 @@ import { supabase } from '@/services/supabase'
  */
 export const useAuthStore = defineStore('auth', () => {
   const usuarioEmail = ref<string>('')
+  const usuarioId = ref<string>('')
   const eAdmin = ref<boolean>(false)
   const inicializado = ref<boolean>(false)
   const inicializando = ref<boolean>(false)
@@ -18,9 +19,10 @@ export const useAuthStore = defineStore('auth', () => {
     inicializando.value = true
     try {
       const { data } = await supabase.auth.getSession()
-      aplicarSessao(data.session?.user?.email ?? null)
+      // Aguarda a carga do papel: o guard de rota depende dele imediatamente.
+      await aplicarSessao(data.session?.user ?? null)
       supabase.auth.onAuthStateChange((_evento, sessao) => {
-        aplicarSessao(sessao?.user?.email ?? null)
+        void aplicarSessao(sessao?.user ?? null)
       })
       inicializado.value = true
     } finally {
@@ -36,22 +38,33 @@ export const useAuthStore = defineStore('auth', () => {
   async function entrar(email: string, senha: string): Promise<string | null> {
     const { error, data } = await supabase.auth.signInWithPassword({ email, password: senha })
     if (error !== null) return traduzErro(error.message)
-    aplicarSessao(data.user?.email ?? null)
+    await aplicarSessao(data.user ?? null)
     return null
   }
 
   async function sair(): Promise<void> {
     await supabase.auth.signOut()
-    aplicarSessao(null)
+    await aplicarSessao(null)
   }
 
-  function aplicarSessao(email: string | null): void {
-    usuarioEmail.value = email ?? ''
-    // O papel vem dos metadados do usuário, mantidos pelo administrador.
+  /**
+   * Aplica a sessão e carrega o papel do usuário de `public.perfis`
+   * (mantido pelo administrador; a migração 0001 cria o perfil no cadastro).
+   */
+  async function aplicarSessao(usuario: { id: string; email?: string | null } | null): Promise<void> {
+    usuarioEmail.value = usuario?.email ?? ''
+    usuarioId.value = usuario?.id ?? ''
     eAdmin.value = false
+    if (usuario === null) return
+    const { data } = await supabase
+      .from('perfis')
+      .select('papel')
+      .eq('id', usuario.id)
+      .single()
+    eAdmin.value = (data as { papel: string } | null)?.papel === 'ADMIN'
   }
 
-  return { usuarioEmail, eAdmin, inicializar, autenticado, entrar, sair }
+  return { usuarioEmail, usuarioId, eAdmin, inicializar, autenticado, entrar, sair }
 })
 
 function traduzErro(mensagem: string): string {
