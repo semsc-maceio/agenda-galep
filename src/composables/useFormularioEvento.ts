@@ -1,0 +1,299 @@
+import { computed, onMounted, onScopeDispose, ref, watch, type ComputedRef, type Ref } from 'vue'
+import { ROTULOS_STATUS } from '@/components/tabela/colunasEvento'
+import { atualizarEvento, criarEvento, verificarConflitos } from '@/services/eventos-mutacoes'
+import type { Bairro, Natureza } from '@/types/catalogo'
+import { STATUSES_EVENTO } from '@/types/evento'
+import type { Evento } from '@/types/evento'
+import type {
+  CampoEvento,
+  CamposEvento,
+  ConflitoPrevisto,
+} from '@/types/formulario'
+import { deInstante } from '@/utils/datas'
+import { formatarDataBR, formatarHora } from '@/utils/formatacao'
+import {
+  camposDeEvento,
+  camposNovoEvento,
+  validarCampos,
+  type ValidacaoEvento,
+} from '@/utils/validacao-evento'
+
+/**
+ * Formulário de criação/edição de evento (RF-2.3): estado dos campos,
+ * validação imediata por campo, prévia de ocorrências e verificação de
+ * conflitos com o mesmo local antes de salvar. A gravação passa pelo serviço;
+ * o banco recalcula os derivados. Ao fechar, o pai recarrega o mês.
+ */
+
+export interface FormularioEventoProps {
+  /** null = novo evento. */
+  readonly evento: Evento | null
+  readonly naturezas: readonly Natureza[]
+  readonly bairros: readonly Bairro[]
+}
+
+export interface FormularioEventoEmits {
+  (e: 'salvo', mensagem: string): void
+  (e: 'cancelar'): void
+}
+
+export interface FormularioEventoApi {
+  readonly campos: Ref<CamposEvento>
+  readonly validacao: ComputedRef<ValidacaoEvento>
+  readonly titulo: ComputedRef<string>
+  readonly subtitulo: ComputedRef<string>
+  readonly salvando: Ref<boolean>
+  readonly erroGeral: Ref<string>
+  readonly avisos: ComputedRef<readonly string[]>
+  readonly conflitos: Ref<readonly ConflitoPrevisto[]>
+  readonly conferindoConflitos: Ref<boolean>
+  readonly conflitosConferidos: Ref<boolean>
+  readonly precisaConfirmar: Ref<boolean>
+  readonly erroConflito: Ref<string>
+  readonly conflitosTexto: ComputedRef<readonly string[]>
+  readonly mensagemConflito: ComputedRef<string>
+  readonly resumoErros: ComputedRef<string>
+  readonly textoOcorrencias: ComputedRef<string>
+  readonly textoMontagem: ComputedRef<string>
+  readonly textoDesmontagem: ComputedRef<string>
+  readonly eGrandePorte: ComputedRef<boolean>
+  readonly statuses: typeof STATUSES_EVENTO
+  readonly rotulosStatus: typeof ROTULOS_STATUS
+  erroDe(campo: CampoEvento): string
+  aoEditarCampo(campo: CampoEvento, evento: Event): void
+  aoSairCampo(campo: CampoEvento): void
+  salvar(): Promise<void>
+  cancelar(): void
+}
+
+const ATRASO_CONFLITOS_MS = 450
+
+export function useFormularioEvento(
+  props: FormularioEventoProps,
+  emit: FormularioEventoEmits,
+): FormularioEventoApi {
+  const campos = ref<CamposEvento>(
+    props.evento === null ? camposNovoEvento() : camposDeEvento(props.evento),
+  )
+  const tocados = ref<Set<CampoEvento>>(new Set())
+  const tentouSalvar = ref<boolean>(false)
+  const salvando = ref<boolean>(false)
+  const erroGeral = ref<string>('')
+  const conflitos = ref<readonly ConflitoPrevisto[]>([])
+  const conferindoConflitos = ref<boolean>(false)
+  const conflitosConferidos = ref<boolean>(false)
+  const precisaConfirmar = ref<boolean>(false)
+  const erroConflito = ref<string>('')
+
+  const validacao = computed<ValidacaoEvento>(() => validarCampos(campos.value))
+
+  const titulo = computed<string>(() =>
+    props.evento === null ? 'Novo evento' : 'Editar evento',
+  )
+  const subtitulo = computed<string>(() =>
+    props.evento === null
+      ? 'Preencha os dados; as datas e os horários são validados ao salvar.'
+      : `${props.evento.numeroProcesso} · alterações recalculam as datas e o local.`,
+  )
+
+  const avisos = computed<readonly string[]>(() => validacao.value.avisos)
+
+  const textoOcorrencias = computed<string>(() => {
+    const lista = validacao.value.ocorrencias
+    if (lista.length === 0) return ''
+    const datas = lista.map((o) => formatarDataBR(o.data))
+    return `${lista.length} ${lista.length === 1 ? 'data' : 'datas'}: ${datas.join(', ')}`
+  })
+
+  const textoMontagem = computed<string>(() => {
+    const momento = validacao.value.montagem.momento
+    if (momento === null) return 'assume o início da primeira ocorrência'
+    return `${formatarDataBR(momento.data)} às ${formatarHora(momento.minutos)}`
+  })
+
+  const textoDesmontagem = computed<string>(() => {
+    const momento = validacao.value.desmontagem.momento
+    if (momento === null) return 'assume o término da última ocorrência'
+    return `${formatarDataBR(momento.data)} às ${formatarHora(momento.minutos)}`
+  })
+
+  const eGrandePorte = computed<boolean>(() => (validacao.value.publico ?? 0) >= 500)
+
+  const conflitosTexto = computed<readonly string[]>(() =>
+    conflitos.value.map((c) => {
+      const inicio = deInstante(c.inicio)
+      const fim = deInstante(c.fim)
+      return `${c.numeroProcesso} · ${c.nomeEvento} · ${formatarDataBR(inicio.data)} ${formatarHora(inicio.minutos)} às ${formatarDataBR(fim.data)} ${formatarHora(fim.minutos)}`
+    }),
+  )
+
+  const mensagemConflito = computed<string>(() => {
+    if (erroConflito.value.length > 0) return erroConflito.value
+    if (conferindoConflitos.value) return 'Verificando conflitos de local…'
+    if (!conflitosConferidos.value) return ''
+    if (conflitos.value.length === 0) return 'Nenhum conflito de local no período informado.'
+    return `${conflitos.value.length} ${conflitos.value.length === 1 ? 'evento já ocupa' : 'eventos já ocupam'} este local no período informado.`
+  })
+
+  const resumoErros = computed<string>(() => {
+    if (!tentouSalvar.value) return ''
+    const total = Object.keys(validacao.value.erros).length
+    if (total === 0) return ''
+    return `Corrija ${total} ${total === 1 ? 'campo' : 'campos'} antes de salvar.`
+  })
+
+  function erroDe(campo: CampoEvento): string {
+    if (!tentouSalvar.value && !tocados.value.has(campo)) return ''
+    return validacao.value.erros[campo] ?? ''
+  }
+
+  function aoEditarCampo(campo: CampoEvento, evento: Event): void {
+    const alvo = evento.target as HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement | null
+    const valor = alvo?.value ?? ''
+    precisaConfirmar.value = false
+    campos.value = { ...campos.value, [campo]: valor }
+  }
+
+  function aoSairCampo(campo: CampoEvento): void {
+    tocados.value.add(campo)
+  }
+
+  function focarPrimeiroErro(): void {
+    const campo = validacao.value.primeiroErro
+    if (campo === null) return
+    document.getElementById(`campo-${campo}`)?.focus()
+  }
+
+  // -------------------------------------------------------------------------
+  // Prévia de conflitos (debounce): só vale a última resposta.
+  // -------------------------------------------------------------------------
+
+  let tokenConflitos = 0
+  let timerConflitos: ReturnType<typeof setTimeout> | undefined
+
+  async function conferirConflitos(): Promise<void> {
+    const atual = validacao.value
+    if (atual.ocupacao.length === 0 || campos.value.endereco.trim().length === 0) {
+      conflitos.value = []
+      conflitosConferidos.value = false
+      erroConflito.value = ''
+      return
+    }
+    const meuToken = ++tokenConflitos
+    conferindoConflitos.value = true
+    erroConflito.value = ''
+    try {
+      const lista = await verificarConflitos(
+        campos.value.endereco,
+        atual.ocupacao,
+        props.evento?.id ?? null,
+      )
+      if (meuToken !== tokenConflitos) return
+      conflitos.value = lista
+      conflitosConferidos.value = true
+    } catch (e) {
+      if (meuToken !== tokenConflitos) return
+      erroConflito.value = e instanceof Error ? e.message : 'Falha ao verificar conflitos.'
+    } finally {
+      if (meuToken === tokenConflitos) conferindoConflitos.value = false
+    }
+  }
+
+  watch(
+    () => [
+      campos.value.endereco,
+      campos.value.datasTexto,
+      campos.value.horarioTexto,
+      campos.value.montagemTexto,
+      campos.value.desmontagemTexto,
+    ],
+    () => {
+      if (timerConflitos !== undefined) clearTimeout(timerConflitos)
+      precisaConfirmar.value = false
+      timerConflitos = setTimeout(() => {
+        void conferirConflitos()
+      }, ATRASO_CONFLITOS_MS)
+    },
+  )
+
+  onScopeDispose(() => {
+    if (timerConflitos !== undefined) clearTimeout(timerConflitos)
+  })
+
+  // Evento em edição: a checagem já aparece aberta.
+  onMounted(() => {
+    if (props.evento !== null) void conferirConflitos()
+  })
+
+  // -------------------------------------------------------------------------
+  // Gravação
+  // -------------------------------------------------------------------------
+
+  async function salvar(): Promise<void> {
+    tentouSalvar.value = true
+    if (!validacao.value.valido) {
+      focarPrimeiroErro()
+      return
+    }
+    if (salvando.value) return
+    salvando.value = true
+    erroGeral.value = ''
+    try {
+      const lista = await verificarConflitos(
+        campos.value.endereco,
+        validacao.value.ocupacao,
+        props.evento?.id ?? null,
+      )
+      conflitos.value = lista
+      conflitosConferidos.value = true
+      if (lista.length > 0 && !precisaConfirmar.value) {
+        precisaConfirmar.value = true
+        return
+      }
+      if (props.evento === null) {
+        await criarEvento(campos.value)
+        emit('salvo', 'Evento criado com sucesso.')
+      } else {
+        await atualizarEvento(props.evento.id, campos.value)
+        emit('salvo', 'Evento atualizado com sucesso.')
+      }
+    } catch (e) {
+      erroGeral.value = e instanceof Error ? e.message : 'Não foi possível gravar o evento.'
+    } finally {
+      salvando.value = false
+    }
+  }
+
+  function cancelar(): void {
+    emit('cancelar')
+  }
+
+  return {
+    campos,
+    validacao,
+    titulo,
+    subtitulo,
+    salvando,
+    erroGeral,
+    avisos,
+    conflitos,
+    conferindoConflitos,
+    conflitosConferidos,
+    precisaConfirmar,
+    erroConflito,
+    conflitosTexto,
+    mensagemConflito,
+    resumoErros,
+    textoOcorrencias,
+    textoMontagem,
+    textoDesmontagem,
+    eGrandePorte,
+    statuses: STATUSES_EVENTO,
+    rotulosStatus: ROTULOS_STATUS,
+    erroDe,
+    aoEditarCampo,
+    aoSairCampo,
+    salvar,
+    cancelar,
+  }
+}

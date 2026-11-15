@@ -8,6 +8,8 @@ import {
   eContinuacao,
   eBissexto,
   instante,
+  instanteDeTimestamp,
+  instanteParaTimestamp,
   ocorreNoDia,
   ocorreNoMes,
   parseDataBR,
@@ -258,5 +260,20 @@ describe('auxiliares', () => {
     expect(eBissexto(2024)).toBe(true)
     expect(eBissexto(2027)).toBe(false)
     expect(eBissexto(1900)).toBe(false)
+  })
+
+  it('timestamp de Maceió preserva o instante na ida e na volta', () => {
+    expect(instanteParaTimestamp(0)).toBe('1970-01-01T00:00:00-03:00')
+    expect(instanteDeTimestamp('1970-01-01T00:00:00-03:00')).toBe(0)
+    const i = instante('2026-11-20', 1080)
+    expect(instanteParaTimestamp(i)).toBe('2026-11-20T18:00:00-03:00')
+    expect(instanteDeTimestamp(instanteParaTimestamp(i))).toBe(i)
+  })
+
+  it('lê timestamptz em UTC de volta como minutos de Maceió', () => {
+    // 18:00 em Maceió = 21:00 UTC.
+    expect(instanteDeTimestamp('2026-11-20T21:00:00+00:00')).toBe(instante('2026-11-20', 1080))
+    // Término após a meia-noite continua no dia seguinte.
+    expect(instanteDeTimestamp('2026-11-21T02:00:00-03:00')).toBe(instante('2026-11-21', 120))
   })
 })

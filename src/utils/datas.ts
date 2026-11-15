@@ -253,6 +253,24 @@ export function deInstante(i: Instante): { data: DataISO; minutos: Minutos } {
   return { data: dataDeDias(dias), minutos: i - dias * MINUTOS_POR_DIA }
 }
 
+/**
+ * Instante absoluto → timestamp ISO com o fuso fixo de Maceió (-03:00).
+ * Usado ao enviar intervalos para o banco (RPC de conflitos) e ao ler
+ * timestamptz de volta.
+ */
+export function instanteParaTimestamp(i: Instante): string {
+  const { data, minutos } = deInstante(i)
+  return `${data}T${formatarHora(minutos)}:00-03:00`
+}
+
+/** Inverso de `instanteParaTimestamp`: qualquer timestamptz → instante de Maceió. */
+export function instanteDeTimestamp(iso: string): Instante {
+  const ms = Date.parse(iso)
+  if (Number.isNaN(ms)) return 0
+  // epoch do instante 0 = 1970-01-01T00:00 em Maceió = 03:00 UTC.
+  return Math.round((ms - 3 * 60 * 60 * 1000) / 60_000)
+}
+
 /** Desloca uma DataISO em n dias (n pode ser negativo). */
 export function adicionarDias(data: DataISO, n: number): DataISO {
   return dataDeDias(diasDesdeEpoca(data) + n)

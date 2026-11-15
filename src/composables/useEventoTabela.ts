@@ -19,11 +19,15 @@ export interface EventoTabelaProps {
   readonly pagina: number
   readonly totalPaginas: number
   readonly mensagemErro: string
+  /** Mostra a linha de rascunho no fim da tabela (RF-2.3). */
+  readonly permiteNovo: boolean
 }
 
 export interface EventoTabelaEmits {
   (e: 'ordenar', chave: string): void
   (e: 'mudar-pagina', pagina: number): void
+  (e: 'abrir', evento: Evento): void
+  (e: 'novo'): void
 }
 
 export interface EventoTabelaApi {
@@ -31,8 +35,13 @@ export interface EventoTabelaApi {
   ariaSort(coluna: ColunaConfig<Evento>): 'ascending' | 'descending' | 'none'
   classeColuna(coluna: ColunaConfig<Evento>): string
   rotuloOrdenacao(coluna: ColunaConfig<Evento>): string
+  rotuloAbrir(evento: Evento): string
   aoClicarColuna(coluna: ColunaConfig<Evento>): void
+  aoTeclarColuna(domEvento: KeyboardEvent, coluna: ColunaConfig<Evento>): void
   aoClicarPagina(pagina: number): void
+  aoClicarLinha(evento: Evento): void
+  aoClicarProcesso(domEvento: Event, evento: Evento): void
+  aoNovo(): void
   mensagemVazia(estado: EstadoTabela): string
 }
 
@@ -95,6 +104,31 @@ export function useEventoTabela(
     if (coluna.ordenavel) emit('ordenar', coluna.chave)
   }
 
+  /** Cabeçalho ordenável também por teclado (Enter/Espaço). */
+  function aoTeclarColuna(domEvento: KeyboardEvent, coluna: ColunaConfig<Evento>): void {
+    if (domEvento.key !== 'Enter' && domEvento.key !== ' ') return
+    domEvento.preventDefault()
+    aoClicarColuna(coluna)
+  }
+
+  function rotuloAbrir(evento: Evento): string {
+    return `Abrir o evento ${evento.numeroProcesso} — ${evento.nomeEvento}`
+  }
+
+  function aoClicarLinha(evento: Evento): void {
+    emit('abrir', evento)
+  }
+
+  /** O botão do processo abre o detalhe sem disparar também o clique da linha. */
+  function aoClicarProcesso(domEvento: Event, evento: Evento): void {
+    domEvento.stopPropagation()
+    emit('abrir', evento)
+  }
+
+  function aoNovo(): void {
+    emit('novo')
+  }
+
   function aoClicarPagina(pagina: number): void {
     if (pagina >= 1 && pagina <= props.totalPaginas) emit('mudar-pagina', pagina)
   }
@@ -112,8 +146,13 @@ export function useEventoTabela(
     ariaSort,
     classeColuna,
     rotuloOrdenacao,
+    rotuloAbrir,
     aoClicarColuna,
+    aoTeclarColuna,
     aoClicarPagina,
+    aoClicarLinha,
+    aoClicarProcesso,
+    aoNovo,
     mensagemVazia,
   }
 }

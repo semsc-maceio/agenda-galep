@@ -1,0 +1,146 @@
+import { supabase } from './supabase'
+import type { StatusEvento } from '@/types/evento'
+import type { CamposEvento, ConflitoPrevisto } from '@/types/formulario'
+import type { IntervaloAbsoluto } from '@/types/tempo'
+import { instanteDeTimestamp, instanteParaTimestamp } from '@/utils/datas'
+import { parsePublico } from '@/utils/validacao-evento'
+
+/**
+ * Gravação de eventos (Marco 3): criar, editar e excluir logicamente. Os
+ * campos derivados (ocorrências, ocupações, local, tipo de espaço, grande
+ * porte, busca e normalização) são calculados pelos triggers da migração 0001
+ * — o front envia apenas o que o usuário digita. Erros do banco chegam
+ * traduzidos para o formulário.
+ */
+
+export interface LinhaGravacao {
+  readonly numero_processo: string
+  readonly solicitacao: string
+  readonly nome_evento: string
+  readonly responsavel: string
+  readonly endereco: string
+  readonly bairro_texto: string
+  readonly datas_texto: string
+  readonly horario_texto: string
+  readonly montagem_texto: string
+  readonly desmontagem_texto: string
+  readonly natureza_id: string
+  readonly publico_estimado: number | null
+  readonly status: StatusEvento
+  readonly observacoes: string
+}
+
+/** Campos do formulário → colunas graváveis (sem derivados). */
+export function linhaDeCampos(campos: CamposEvento): LinhaGravacao {
+  return {
+    numero_processo: campos.numeroProcesso.trim(),
+    solicitacao: campos.solicitacao,
+    nome_evento: campos.nomeEvento.trim(),
+    responsavel: campos.responsavel.trim(),
+    endereco: campos.endereco.trim(),
+    bairro_texto: campos.bairroTexto.trim(),
+    datas_texto: campos.datasTexto.trim(),
+    horario_texto: campos.horarioTexto.trim(),
+    montagem_texto: campos.montagemTexto.trim(),
+    desmontagem_texto: campos.desmontagemTexto.trim(),
+    natureza_id: campos.naturezaId,
+    publico_estimado: parsePublico(campos.publicoEstimado).valor,
+    status: campos.status,
+    observacoes: campos.observacoes.trim(),
+  }
+}
+
+/** Cria o evento e devolve o id gerado pelo banco. */
+export async function criarEvento(campos: CamposEvento): Promise<string> {
+  const { data, error } = await supabase
+    .from('eventos')
+    .insert(linhaDeCampos(campos))
+    .select('id')
+    .single()
+  if (error !== null) throw new Error(traduzirErroBanco(error.message))
+  const id = (data as { id: string } | null)?.id
+  if (id === undefined) throw new Error('O evento foi gravado, mas o banco não devolveu o identificador.')
+  return id
+}
+
+/** Atualiza o evento; os triggers recalculam ocorrências e ocupações. */
+export async function atualizarEvento(id: string, campos: CamposEvento): Promise<void> {
+  const { error } = await supabase
+    .from('eventos')
+    .update(linhaDeCampos(campos))
+    .eq('id', id)
+  if (error !== null) throw new Error(traduzirErroBanco(error.message))
+}
+
+/**
+ * Exclusão lógica (RF-1.4): marca quem excluiu e quando. O histórico e os
+ * vínculos permanecem; nenhuma visão lista o evento a partir daí.
+ */
+export async function excluirEvento(id: string, usuarioId: string): Promise<void> {
+  const { error } = await supabase
+    .from('eventos')
+    .update({ excluido_em: new Date().toISOString(), excluido_por: usuarioId })
+    .eq('id', id)
+  if (error !== null) throw new Error(traduzirErroBanco(error.message))
+}
+
+interface LinhaConflito {
+  readonly evento_id: string
+  readonly numero_processo: string
+  readonly nome_evento: string
+  readonly status: string
+  readonly inicio: string
+  readonly fim: string
+}
+
+/**
+ * Verificação prévia (RPC `conflitos_previstos`): eventos ativos do mesmo
+ * local cuja ocupação se sobrepõe aos intervalos do rascunho. `ignorarId`
+ * exclui o próprio evento em edição.
+ */
+export async function verificarConflitos(
+  endereco: string,
+  intervalos: readonly IntervaloAbsoluto[],
+  ignorarId: string | null,
+): Promise<readonly ConflitoPrevisto[]> {
+  if (endereco.trim().length === 0 || intervalos.length === 0) return []
+  const periodos = intervalos.map(
+    (i) => `[${instanteParaTimestamp(i.inicio)},${instanteParaTimestamp(i.fim)})`,
+  )
+  const { data, error } = await supabase.rpc('conflitos_previstos', {
+    p_endereco: endereco,
+    p_periodos: periodos,
+    p_ignorar: ignorarId,
+  })
+  if (error !== null) throw new Error(`Falha ao verificar conflitos: ${error.message}`)
+  return ((data ?? []) as LinhaConflito[]).map((linha) => ({
+    eventoId: linha.evento_id,
+    numeroProcesso: linha.numero_processo,
+    nomeEvento: linha.nome_evento,
+    status: linha.status as StatusEvento,
+    inicio: instanteDeTimestamp(linha.inicio),
+    fim: instanteDeTimestamp(linha.fim),
+  }))
+}
+
+/** Mensagens do banco (RAISE das funções e violações de restrição) em pt-BR. */
+export function traduzirErroBanco(mensagem: string): string {
+  if (mensagem.includes('eventos_numero_processo_key') || mensagem.includes('duplicate key value')) {
+    return 'Já existe um evento cadastrado com este número de processo.'
+  }
+  if (mensagem.startsWith('DATA_AUSENTE')) return 'Informe ao menos uma data para o evento.'
+  if (mensagem.startsWith('HORARIO_AUSENTE')) return 'Falta horário para uma das datas do evento.'
+  if (mensagem.startsWith('DATA_INVALIDA')) return 'Há uma data inválida no campo Datas.'
+  if (mensagem.startsWith('INTERVALO_INVALIDO')) {
+    return 'A data final de um intervalo é anterior à inicial.'
+  }
+  if (mensagem.startsWith('INTERVALO_LONGO')) return 'Um intervalo de datas passa de 366 dias.'
+  if (mensagem.startsWith('HORARIO_IGUAL')) return 'O término do horário não pode ser igual ao início.'
+  if (mensagem.startsWith('HORARIO_DUPLICADO')) return 'Informe apenas um horário padrão.'
+  if (mensagem.startsWith('HORARIO_INVALIDO')) return 'Horário inválido. Use o formato HH:MM ÀS HH:MM.'
+  if (mensagem.startsWith('MONTAGEM_INVALIDA')) return 'Montagem inválida para as datas informadas.'
+  if (mensagem.startsWith('DESMONTAGEM_INVALIDA')) {
+    return 'Desmontagem inválida para as datas informadas.'
+  }
+  return `Não foi possível gravar o evento: ${mensagem}`
+}

@@ -1,0 +1,79 @@
+<script setup lang="ts">
+import StatusBadge from '@/components/tabela/StatusBadge.vue'
+import { useDetalheEvento } from '@/composables/useDetalheEvento'
+import type { DetalheEventoProps, DetalheEventoEmits } from '@/composables/useDetalheEvento'
+
+const props = defineProps<DetalheEventoProps>()
+const emit = defineEmits<DetalheEventoEmits>()
+
+const {
+  secoes, ocorrencias, confirmandoExclusao, excluindo, erro,
+  pedirExclusao, cancelarExclusao, confirmarExclusao, editar, fechar,
+} = useDetalheEvento(props, emit)
+</script>
+
+<template>
+  <div class="detalhe">
+    <header class="detalhe__cabecalho">
+      <div>
+        <h3 class="detalhe__nome">{{ evento.nomeEvento }}</h3>
+        <p class="detalhe__processo">{{ evento.numeroProcesso }}</p>
+      </div>
+      <StatusBadge :status="evento.status" />
+    </header>
+
+    <section v-for="secao in secoes" :key="secao.titulo" class="detalhe__secao">
+      <h4 class="detalhe__titulo">{{ secao.titulo }}</h4>
+      <dl class="detalhe__lista">
+        <div v-for="item in secao.itens" :key="item.rotulo" class="detalhe__item">
+          <dt>{{ item.rotulo }}</dt>
+          <dd>{{ item.valor }}</dd>
+        </div>
+      </dl>
+    </section>
+
+    <section v-if="ocorrencias.length > 0" class="detalhe__secao">
+      <h4 class="detalhe__titulo">Blocos de datas</h4>
+      <ul class="detalhe__blocos">
+        <li v-for="(texto, i) in ocorrencias" :key="i">{{ texto }}</li>
+      </ul>
+    </section>
+
+    <p v-if="erro.length > 0" class="detalhe__erro" role="alert">{{ erro }}</p>
+
+    <div v-if="confirmandoExclusao" class="detalhe__confirmacao" role="alertdialog" aria-label="Confirmar exclusão">
+      <p>
+        Excluir <strong>{{ evento.numeroProcesso }}</strong>? O evento sai das visões, mas o
+        registro permanece no banco para auditoria.
+      </p>
+      <div class="detalhe__confirmacao-acoes">
+        <button type="button" class="botao botao--secundario" @click="cancelarExclusao">
+          Cancelar
+        </button>
+        <button
+          type="button"
+          class="botao botao--perigo"
+          :disabled="excluindo"
+          @click="confirmarExclusao"
+        >
+          {{ excluindo ? 'Excluindo…' : 'Confirmar exclusão' }}
+        </button>
+      </div>
+    </div>
+
+    <footer class="detalhe__acoes">
+      <button type="button" class="botao botao--secundario" @click="fechar">Fechar</button>
+      <div class="detalhe__acoes-principais">
+        <button
+          v-if="eAdmin"
+          type="button"
+          class="botao botao--perigo-suave"
+          @click="pedirExclusao"
+        >
+          Excluir
+        </button>
+        <button type="button" class="botao botao--primario" @click="editar">Editar evento</button>
+      </div>
+    </footer>
+  </div>
+</template>

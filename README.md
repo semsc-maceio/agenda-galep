@@ -55,8 +55,9 @@ supabase/
 
 1. ✅ **Fundação** — scaffold, ESLint (.vue burros), auth, esquema do banco,
    catálogos, normalização, campos derivados, ocorrências e ocupações.
-2. Importação de CSV (Feature 0) + componente de tabela.
-3. Tabela mensal com linha rascunho, formulário e modal de detalhe.
+2. ✅ **Importação de CSV (Feature 0) + componente de tabela.**
+3. ✅ **Tabela mensal** — linha rascunho, formulário de novo evento, modal de
+   detalhe com edição/exclusão e verificação prévia de conflitos de local.
 4. Calendário com modal do dia.
 5. Conflitos: detecção no banco, kanban, histórico de status.
 6. Dashboard: cartões, agregações e mapa coroplético.

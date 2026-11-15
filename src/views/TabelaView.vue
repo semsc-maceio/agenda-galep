@@ -1,5 +1,8 @@
 <script setup lang="ts">
 import EventoTabela from '@/components/tabela/EventoTabela.vue'
+import DetalheEvento from '@/components/tabela/DetalheEvento.vue'
+import FormularioEvento from '@/components/tabela/FormularioEvento.vue'
+import Modal from '@/components/ui/Modal.vue'
 import { COLUNAS_EVENTO } from '@/components/tabela/colunasEvento'
 import { useTabelaMensal } from '@/composables/useTabelaMensal'
 import { MESES_PT } from '@/utils/formatacao'
@@ -13,11 +16,19 @@ const {
   aoMudarNatureza, aoMudarTipoEspaco, aoAlternarPorte,
   limparFiltros, definirEscopo, cicloOrdenacao, mudarPagina,
   mesAnterior, proximoMes,
+  eAdmin, bairros, eventoAtivo, formularioAberto, detalheAberto, mensagemAcao, tituloModal,
+  abrirNovoEvento, abrirDetalheEvento, editarEventoAtivo, fecharEdicao,
+  aoSalvarEvento, aoExcluirEvento, limparMensagem,
 } = useTabelaMensal()
 </script>
 
 <template>
   <main class="pagina">
+    <p v-if="mensagemAcao.length > 0" class="aviso-acao" role="status">
+      {{ mensagemAcao }}
+      <button type="button" class="aviso-acao__fechar" aria-label="Fechar aviso" @click="limparMensagem">×</button>
+    </p>
+
     <header class="pagina__cabecalho">
       <p class="pagina__trilha">
         Gestão de autorizações
@@ -95,8 +106,7 @@ const {
         <button
           type="button"
           class="botao-novo"
-          disabled
-          title="A edição de eventos chega no próximo marco"
+          @click="abrirNovoEvento"
         >
           <span aria-hidden="true">+</span> Novo evento
         </button>
@@ -182,9 +192,42 @@ const {
         :pagina="pagina"
         :total-paginas="totalPaginas"
         :mensagem-erro="mensagemErro"
+        :permite-novo="true"
         @ordenar="cicloOrdenacao"
         @mudar-pagina="mudarPagina"
+        @abrir="abrirDetalheEvento"
+        @novo="abrirNovoEvento"
       />
     </section>
+
+    <Modal
+      v-if="formularioAberto"
+      :titulo="tituloModal"
+      largura="880px"
+      @fechar="fecharEdicao"
+    >
+      <FormularioEvento
+        :evento="eventoAtivo"
+        :naturezas="naturezas"
+        :bairros="bairros"
+        @salvo="aoSalvarEvento"
+        @cancelar="fecharEdicao"
+      />
+    </Modal>
+
+    <Modal
+      v-else-if="detalheAberto && eventoAtivo !== null"
+      :titulo="tituloModal"
+      largura="720px"
+      @fechar="fecharEdicao"
+    >
+      <DetalheEvento
+        :evento="eventoAtivo"
+        :e-admin="eAdmin"
+        @editar="editarEventoAtivo"
+        @excluido="aoExcluirEvento"
+        @fechar="fecharEdicao"
+      />
+    </Modal>
   </main>
 </template>

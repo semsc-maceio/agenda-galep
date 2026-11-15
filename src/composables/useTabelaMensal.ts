@@ -8,8 +8,11 @@ import {
   primeiraDataNoMes,
   type TipoEspaco,
 } from '@/services/eventos'
-import { carregarNaturezas } from '@/services/importacao-db'
+import { carregarBairros, carregarNaturezas } from '@/services/importacao-db'
+import { useAuthStore } from '@/stores/auth'
 import { useCacheEventosStore } from '@/stores/cacheEventos'
+import { useEdicaoEventos } from './useEdicaoEventos'
+import type { ModoEdicao } from './useEdicaoEventos'
 import {
   adicionarDias,
   diasDaOcorrencia,
@@ -29,7 +32,7 @@ import {
 } from '@/utils/tabela'
 import { STATUSES_EVENTO } from '@/types/evento'
 import type { Evento } from '@/types/evento'
-import type { Natureza } from '@/types/catalogo'
+import type { Bairro, Natureza } from '@/types/catalogo'
 import type {
   EstadoTabela,
   FiltrosEvento,
@@ -91,12 +94,29 @@ export interface TabelaMensalApi {
   mesAnterior(): void
   proximoMes(): void
   irParaMes(novoAno: number, novoMes: number): void
+  // Edição de eventos (Marco 3)
+  readonly eAdmin: ComputedRef<boolean>
+  readonly bairros: Ref<readonly Bairro[]>
+  readonly modoEdicao: Ref<ModoEdicao>
+  readonly eventoAtivo: Ref<Evento | null>
+  readonly formularioAberto: ComputedRef<boolean>
+  readonly detalheAberto: ComputedRef<boolean>
+  readonly mensagemAcao: Ref<string>
+  readonly tituloModal: ComputedRef<string>
+  abrirNovoEvento(): void
+  abrirDetalheEvento(evento: Evento): void
+  editarEventoAtivo(): void
+  fecharEdicao(): void
+  aoSalvarEvento(mensagem: string): void
+  aoExcluirEvento(mensagem: string): void
+  limparMensagem(): void
 }
 
 export function useTabelaMensal(): TabelaMensalApi {
   const route = useRoute()
   const router = useRouter()
   const cacheEventos = useCacheEventosStore()
+  const auth = useAuthStore()
 
   const hoje = hojeMaceio()
   const ano = ref<number>(Number(hoje.slice(0, 4)))
@@ -117,6 +137,7 @@ export function useTabelaMensal(): TabelaMensalApi {
   const anos = ref<readonly number[]>([ano.value])
   const naturezas = ref<readonly Natureza[]>([])
   const tiposEspaco = ref<readonly TipoEspaco[]>([])
+  const bairros = ref<readonly Bairro[]>([])
 
   // -------------------------------------------------------------------------
   // Estado da URL (RF-G4/RT-8): mes/ano/p/ord/dir/q/esc
@@ -237,21 +258,45 @@ export function useTabelaMensal(): TabelaMensalApi {
     if (timerBusca !== undefined) clearTimeout(timerBusca)
   })
 
-  // Catálogos dos filtros: carregados uma vez; falha deixa as listas vazias.
-  void (async () => {
+  // Catálogos dos filtros e do formulário: falha deixa as listas vazias.
+  async function carregarAuxiliares(): Promise<void> {
     try {
-      const [listaNaturezas, listaTipos, listaAnos] = await Promise.all([
+      const [listaNaturezas, listaTipos, listaAnos, listaBairros] = await Promise.all([
         carregarNaturezas(),
         carregarTiposEspaco(),
         anosDisponiveis(),
+        carregarBairros(),
       ])
       naturezas.value = listaNaturezas
       tiposEspaco.value = listaTipos
       anos.value = listaAnos
+      bairros.value = listaBairros
     } catch {
-      // Filtros ficam vazios; a tabela continua funcionando sem eles.
+      // A tabela continua funcionando sem os catálogos.
     }
-  })()
+  }
+  void carregarAuxiliares()
+
+  // -------------------------------------------------------------------------
+  // Edição de eventos (Marco 3): modais de novo/detalhe/edição
+  // -------------------------------------------------------------------------
+
+  const edicao = useEdicaoEventos({
+    aoConcluir: () => {
+      // Datas podem mudar de mês: invalida o cache inteiro e recarrega.
+      cacheEventos.invalidar()
+      void carregarMes()
+      if (escopo.value === 'TODOS') void executarBuscaTodos()
+      void carregarAuxiliares()
+    },
+  })
+
+  const eAdmin = computed<boolean>(() => auth.eAdmin)
+
+  const tituloModal = computed<string>(() => {
+    if (!edicao.formularioAberto.value) return 'Detalhe do evento'
+    return edicao.eventoAtivo.value === null ? 'Novo evento' : 'Editar evento'
+  })
 
   // -------------------------------------------------------------------------
   // Pipeline de dados: base → filtros → busca → ordenação → paginação
@@ -497,5 +542,19 @@ export function useTabelaMensal(): TabelaMensalApi {
     aoMudarNatureza, aoMudarTipoEspaco, aoAlternarPorte,
     limparFiltros, definirEscopo, cicloOrdenacao, mudarPagina,
     mesAnterior, proximoMes, irParaMes,
+    eAdmin, bairros,
+    modoEdicao: edicao.modo,
+    eventoAtivo: edicao.eventoAtivo,
+    formularioAberto: edicao.formularioAberto,
+    detalheAberto: edicao.detalheAberto,
+    mensagemAcao: edicao.mensagem,
+    tituloModal,
+    abrirNovoEvento: edicao.abrirNovo,
+    abrirDetalheEvento: edicao.abrirDetalhe,
+    editarEventoAtivo: edicao.editar,
+    fecharEdicao: edicao.fechar,
+    aoSalvarEvento: edicao.aoSalvo,
+    aoExcluirEvento: edicao.aoExcluido,
+    limparMensagem: edicao.limparMensagem,
   }
 }

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import LinhaRascunho from '@/components/tabela/LinhaRascunho.vue'
 import StatusBadge from '@/components/tabela/StatusBadge.vue'
 import TextoDestacado from '@/components/ui/TextoDestacado.vue'
 import { useEventoTabela } from '@/composables/useEventoTabela'
@@ -8,14 +9,21 @@ const props = defineProps<EventoTabelaProps>()
 const emit = defineEmits<EventoTabelaEmits>()
 
 const {
-  listaPaginas, ariaSort, classeColuna,
-  aoClicarColuna, aoClicarPagina, mensagemVazia,
+  listaPaginas, ariaSort, classeColuna, rotuloAbrir,
+  aoClicarColuna, aoTeclarColuna, aoClicarPagina, aoClicarLinha, aoClicarProcesso, aoNovo,
+  mensagemVazia,
 } = useEventoTabela(props, emit)
 </script>
 
 <template>
   <div class="tabela-evento">
-    <div v-if="estado === 'PRONTO'" class="tabela-evento__scroll">
+    <div
+      v-if="estado === 'PRONTO'"
+      class="tabela-evento__scroll"
+      tabindex="0"
+      role="region"
+      aria-label="Tabela de eventos — use as setas para rolar horizontalmente"
+    >
       <table class="tabela">
         <thead>
           <tr>
@@ -26,7 +34,9 @@ const {
               :class="classeColuna(coluna)"
               :aria-sort="ariaSort(coluna)"
               :style="{ minWidth: `${coluna.larguraMinima}px` }"
+              :tabindex="coluna.ordenavel ? 0 : undefined"
               @click="aoClicarColuna(coluna)"
+              @keydown="aoTeclarColuna($event, coluna)"
             >
               <span class="tabela__rotulo">{{ coluna.rotulo }}</span>
               <span
@@ -38,13 +48,28 @@ const {
           </tr>
         </thead>
         <tbody>
-          <tr v-for="linha in linhas" :key="linha.item.id">
+          <tr
+            v-for="linha in linhas"
+            :key="linha.item.id"
+            class="tabela__linha"
+            @click="aoClicarLinha(linha.item)"
+          >
             <td
               v-for="coluna in colunas"
               :key="coluna.chave"
               :class="classeColuna(coluna)"
             >
-              <template v-if="coluna.chave === 'nomeEvento'">
+              <template v-if="coluna.chave === 'numeroProcesso'">
+                <button
+                  type="button"
+                  class="tabela__processo"
+                  :aria-label="rotuloAbrir(linha.item)"
+                  @click="aoClicarProcesso($event, linha.item)"
+                >
+                  <TextoDestacado :texto="coluna.formatar(linha)" :termos="termos" />
+                </button>
+              </template>
+              <template v-else-if="coluna.chave === 'nomeEvento'">
                 <span class="tabela__nome">
                   <TextoDestacado :texto="coluna.formatar(linha)" :termos="termos" />
                 </span>
@@ -62,6 +87,11 @@ const {
               />
             </td>
           </tr>
+          <LinhaRascunho
+            v-if="permiteNovo"
+            :colunas="colunas.length"
+            @novo="aoNovo"
+          />
         </tbody>
       </table>
     </div>
