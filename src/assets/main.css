@@ -305,3 +305,240 @@ button:focus-visible {
 .resultado__arquivo {
   color: var(--cor-texto-suave);
 }
+
+/* Tabela de eventos (Marco 2, parte 2 — seção 8) */
+.tabela-view {
+  padding: 20px 28px;
+  max-width: 1400px;
+  margin: 0 auto;
+}
+
+.tabela-view__cabecalho {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 14px;
+  margin-bottom: 12px;
+}
+
+.tabela-view__cabecalho h1 {
+  margin: 0;
+  margin-right: auto;
+}
+
+.tabela-view__navegacao {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.tabela-view__navegacao button {
+  padding: 8px 12px;
+  border: 1px solid var(--cor-borda);
+  border-radius: 6px;
+  background: var(--cor-superficie);
+}
+
+.tabela-view__escopo {
+  display: inline-flex;
+  border: 1px solid var(--cor-borda);
+  border-radius: 6px;
+  overflow: hidden;
+}
+
+.tabela-view__escopo button {
+  border: none;
+  border-radius: 0;
+  padding: 8px 14px;
+  background: var(--cor-superficie);
+}
+
+.tabela-view__escopo--ativo {
+  background: var(--cor-primaria);
+  color: #fff;
+}
+
+.tabela-view__busca {
+  min-width: 260px;
+}
+
+.tabela-view__aviso {
+  color: var(--cor-texto-suave);
+  margin: 4px 0 10px;
+}
+
+.tabela-view__filtros {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 16px;
+  background: var(--cor-superficie);
+  border: 1px solid var(--cor-borda);
+  border-radius: 8px;
+  padding: 10px 14px;
+  margin-bottom: 14px;
+}
+
+.tabela-view__filtro {
+  display: grid;
+  gap: 4px;
+  font-size: 13px;
+}
+
+.tabela-view__filtro fieldset {
+  border: none;
+  padding: 0;
+  margin: 0;
+  display: flex;
+  gap: 10px;
+}
+
+.tabela-view__filtro legend {
+  padding: 0;
+  font-weight: 600;
+}
+
+.tabela-view__filtro-opcao {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.tabela-view__filtro-opcao input {
+  padding: 0;
+}
+
+.tabela-view__limpar {
+  border: 1px solid var(--cor-borda);
+  border-radius: 6px;
+  padding: 8px 12px;
+  background: var(--cor-superficie);
+}
+
+/* Tabela */
+.tabela-evento__scroll {
+  overflow-x: auto;
+  background: var(--cor-superficie);
+  border: 1px solid var(--cor-borda);
+  border-radius: 8px;
+}
+
+.tabela {
+  border-collapse: separate;
+  border-spacing: 0;
+  width: max-content;
+  min-width: 100%;
+  font-size: 13px;
+}
+
+.tabela__celula {
+  padding: 8px 10px;
+  border-bottom: 1px solid var(--cor-borda);
+  text-align: left;
+  vertical-align: top;
+  background: var(--cor-superficie);
+}
+
+.tabela__celula--ordenavel {
+  cursor: pointer;
+  user-select: none;
+}
+
+.tabela__celula--ordenavel:hover {
+  background: #eef4fb;
+}
+
+.tabela__celula--ordenada .tabela__rotulo {
+  font-weight: 700;
+  color: var(--cor-primaria);
+}
+
+.tabela__seta {
+  margin-left: 4px;
+  font-size: 10px;
+  color: var(--cor-texto-suave);
+}
+
+/* Primeira coluna fixa na rolagem horizontal (RT-6) */
+.tabela__celula--fixa {
+  position: sticky;
+  left: 0;
+  z-index: 1;
+  border-right: 1px solid var(--cor-borda);
+  box-shadow: 2px 0 2px -2px rgb(31 41 51 / 0.2);
+}
+
+th.tabela__celula--fixa {
+  z-index: 2;
+}
+
+.tabela__indicador {
+  display: inline-block;
+  margin-top: 4px;
+  margin-right: 4px;
+  padding: 1px 6px;
+  font-size: 11px;
+  border-radius: 999px;
+  background: #eef4fb;
+  color: var(--cor-primaria);
+  border: 1px solid #cfe0f2;
+}
+
+.tabela-evento__estado {
+  padding: 32px;
+  text-align: center;
+  color: var(--cor-texto-suave);
+  background: var(--cor-superficie);
+  border: 1px solid var(--cor-borda);
+  border-radius: 8px;
+}
+
+.tabela-evento__rodape {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 10px;
+  padding: 10px 2px;
+}
+
+.tabela-evento__mostrando {
+  color: var(--cor-texto-suave);
+}
+
+.tabela-evento__paginas {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.tabela-evento__paginas button {
+  min-width: 32px;
+  padding: 6px 8px;
+  border: 1px solid var(--cor-borda);
+  border-radius: 6px;
+  background: var(--cor-superficie);
+}
+
+.tabela-evento__paginas button:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.tabela-evento__pagina-atual {
+  background: var(--cor-primaria);
+  color: #fff;
+  border-color: var(--cor-primaria);
+  font-weight: 700;
+}
+
+.tabela-evento__reticencias {
+  padding: 0 4px;
+  color: var(--cor-texto-suave);
+}
+
+mark.destaque {
+  background: #ffe58a;
+  border-radius: 2px;
+  padding: 0 1px;
+}

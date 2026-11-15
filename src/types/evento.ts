@@ -102,6 +102,10 @@ export interface Evento {
   readonly desmontagemTexto: string
   readonly desmontagem: MomentoResolvido
   readonly naturezaId: string
+  /** Nome resolvido da natureza, para exibição e filtros. */
+  readonly naturezaNome: string
+  readonly tipoEspacoNome: string
+  readonly bairroNome: string
   readonly publicoEstimado: number | null
   readonly status: StatusEvento
   readonly observacoes: string
@@ -110,8 +114,22 @@ export interface Evento {
   readonly localChave: string
   readonly grandePorte: boolean
   readonly buscaTexto: string
+  /** Primeira ocorrência do evento (derivada no banco, migração 0002). */
+  readonly primeiraData: DataISO | null
   readonly auditoria: Auditoria
 }
 
 /** Rascunho de evento em edição no formulário ou na linha nova da tabela. */
-export type RascunhoEvento = Omit<Evento, 'id' | 'auditoria' | 'tipoEspacoId' | 'localChave' | 'grandePorte' | 'buscaTexto'>
+export type RascunhoEvento = Omit<
+  Evento,
+  | 'id'
+  | 'auditoria'
+  | 'tipoEspacoId'
+  | 'localChave'
+  | 'grandePorte'
+  | 'buscaTexto'
+  | 'primeiraData'
+  | 'naturezaNome'
+  | 'tipoEspacoNome'
+  | 'bairroNome'
+>

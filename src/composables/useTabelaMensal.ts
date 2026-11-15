@@ -1,0 +1,466 @@
+import { computed, onScopeDispose, ref, watch, type ComputedRef, type Ref } from 'vue'
+import { useRoute, useRouter } from 'vue-router'
+import { COLUNA_POR_CHAVE, ROTULOS_STATUS, textosDaLinha } from '@/components/tabela/colunasEvento'
+import {
+  anosDisponiveis,
+  buscarEmTodos,
+  carregarTiposEspaco,
+  primeiraDataNoMes,
+  type TipoEspaco,
+} from '@/services/eventos'
+import { carregarNaturezas } from '@/services/importacao-db'
+import { useCacheEventosStore } from '@/stores/cacheEventos'
+import { diasDaOcorrencia, diasDesdeEpoca, hojeMaceio } from '@/utils/datas'
+import {
+  buscarLinhas,
+  filtrarEventos,
+  ordenarLinhas,
+  paginar,
+  separarTermos,
+  temFiltroAtivo,
+  textoMostrando,
+  type OrdenacaoTabela,
+} from '@/utils/tabela'
+import { STATUSES_EVENTO } from '@/types/evento'
+import type { Evento, StatusEvento } from '@/types/evento'
+import type { Natureza } from '@/types/catalogo'
+import type {
+  EstadoTabela,
+  FiltrosEvento,
+  IndicadorLinha,
+  LinhaTabela,
+} from '@/types/tabela'
+import { FILTROS_VAZIOS } from '@/types/tabela'
+
+/**
+ * Estado completo da TabelaView (seção 8 + RF-G4/RT-8): navegação mensal com
+ * escopo "Neste mês"/"Todos", busca com debounce de 150 ms e cancelamento por
+ * token, filtros combináveis, ordenação em ciclo e sincronização da URL.
+ * A fonte de dados do mês é o cache compartilhado (RF-1.6).
+ */
+
+export type EscopoBusca = 'MES' | 'TODOS'
+
+const ATRASO_BUSCA_MS = 150
+const MINIMO_TODOS = 2
+
+export interface TabelaMensalApi {
+  // Estado exposto à visão
+  readonly ano: Ref<number>
+  readonly mes: Ref<number>
+  readonly pagina: Ref<number>
+  readonly escopo: Ref<EscopoBusca>
+  readonly busca: Ref<string>
+  readonly ordem: Ref<OrdenacaoTabela>
+  readonly filtros: Ref<FiltrosEvento>
+  readonly estado: ComputedRef<EstadoTabela>
+  readonly mensagemErro: Ref<string>
+  readonly avisoTodos: ComputedRef<string>
+  readonly temFiltro: ComputedRef<boolean>
+  // Dados derivados
+  readonly linhasPagina: ComputedRef<readonly LinhaTabela<Evento>[]>
+  readonly termos: ComputedRef<readonly string[]>
+  readonly totalPaginas: ComputedRef<number>
+  readonly textoResultados: ComputedRef<string>
+  // Opções dos controles
+  readonly statuses: typeof STATUSES_EVENTO
+  readonly rotulosStatus: typeof ROTULOS_STATUS
+  readonly anos: Ref<readonly number[]>
+  readonly naturezas: Ref<readonly Natureza[]>
+  readonly tiposEspaco: Ref<readonly TipoEspaco[]>
+  // Ações
+  aoDigitarBusca(evento: Event): void
+  aoSelecionarMes(evento: Event): void
+  aoSelecionarAno(evento: Event): void
+  alternarStatus(status: StatusEvento): void
+  aoMudarNatureza(evento: Event): void
+  aoMudarTipoEspaco(evento: Event): void
+  aoMudarPorte(evento: Event): void
+  limparFiltros(): void
+  definirEscopo(novo: EscopoBusca): void
+  cicloOrdenacao(chave: string): void
+  mudarPagina(pagina: number): void
+  mesAnterior(): void
+  proximoMes(): void
+  irParaMes(novoAno: number, novoMes: number): void
+}
+
+export function useTabelaMensal(): TabelaMensalApi {
+  const route = useRoute()
+  const router = useRouter()
+  const cacheEventos = useCacheEventosStore()
+
+  const hoje = hojeMaceio()
+  const ano = ref<number>(Number(hoje.slice(0, 4)))
+  const mes = ref<number>(Number(hoje.slice(5, 7)))
+
+  const escopo = ref<EscopoBusca>('MES')
+  const busca = ref<string>('')
+  const buscaAplicada = ref<string>('')
+  const ordem = ref<OrdenacaoTabela>({ chave: 'data', direcao: 'CRESCENTE' })
+  const filtros = ref<FiltrosEvento>({ ...FILTROS_VAZIOS })
+
+  const pagina = ref<number>(1)
+  const mensagemErro = ref<string>('')
+  const carregandoMes = ref<boolean>(false)
+  const carregandoTodos = ref<boolean>(false)
+  const resultadosTodos = ref<readonly Evento[]>([])
+
+  const anos = ref<readonly number[]>([ano.value])
+  const naturezas = ref<readonly Natureza[]>([])
+  const tiposEspaco = ref<readonly TipoEspaco[]>([])
+
+  // -------------------------------------------------------------------------
+  // Estado da URL (RF-G4/RT-8): mes/ano/p/ord/dir/q/esc
+  // -------------------------------------------------------------------------
+
+  function aplicarQuery(query: Record<string, unknown>): void {
+    const anoQuery = Number(query.ano)
+    if (Number.isInteger(anoQuery) && anoQuery >= 1970 && anoQuery <= 2999) ano.value = anoQuery
+    const mesQuery = Number(query.mes)
+    if (Number.isInteger(mesQuery) && mesQuery >= 1 && mesQuery <= 12) mes.value = mesQuery
+    const pQuery = Number(query.p)
+    if (Number.isInteger(pQuery) && pQuery >= 1) pagina.value = pQuery
+    const escQuery = query.esc
+    if (escQuery === 'MES' || escQuery === 'TODOS') escopo.value = escQuery
+    const qQuery = query.q
+    if (typeof qQuery === 'string') {
+      busca.value = qQuery
+      buscaAplicada.value = qQuery
+    }
+    const ordQuery = query.ord
+    const dirQuery = query.dir
+    if (typeof ordQuery === 'string' && COLUNA_POR_CHAVE.has(ordQuery)) {
+      ordem.value = {
+        chave: ordQuery,
+        direcao: dirQuery === 'DECRESCENTE' || dirQuery === 'NENHUMA' ? dirQuery : 'CRESCENTE',
+      }
+    }
+  }
+
+  aplicarQuery(route.query as Record<string, unknown>)
+
+  watch(
+    () => route.query,
+    (novo) => {
+      aplicarQuery(novo as Record<string, unknown>)
+    },
+  )
+
+  watch(
+    [ano, mes, pagina, ordem, buscaAplicada, escopo],
+    () => {
+      const query: Record<string, string> = {
+        ano: String(ano.value),
+        mes: String(mes.value),
+        esc: escopo.value,
+      }
+      if (pagina.value > 1) query.p = String(pagina.value)
+      if (ordem.value.chave !== 'data' || ordem.value.direcao !== 'CRESCENTE') {
+        query.ord = ordem.value.chave
+        query.dir = ordem.value.direcao
+      }
+      if (buscaAplicada.value.length > 0) query.q = buscaAplicada.value
+      void router.replace({ query })
+    },
+  )
+
+  // -------------------------------------------------------------------------
+  // Carregamento do mês (cache compartilhado) e da busca em Todos
+  // -------------------------------------------------------------------------
+
+  let tokenBusca = 0
+
+  async function carregarMes(): Promise<void> {
+    if (cacheEventos.entradaDe(ano.value, mes.value)?.estado === 'PRONTO') return
+    carregandoMes.value = true
+    mensagemErro.value = ''
+    try {
+      await cacheEventos.carregar(ano.value, mes.value)
+    } catch (e) {
+      mensagemErro.value = e instanceof Error ? e.message : 'Falha ao carregar os eventos.'
+    } finally {
+      carregandoMes.value = false
+    }
+  }
+
+  /** Busca no servidor com cancelamento por token: só a última resposta vale. */
+  async function executarBuscaTodos(): Promise<void> {
+    const termosAtuais = separarTermos(buscaAplicada.value)
+    if (buscaAplicada.value.trim().length < MINIMO_TODOS || termosAtuais.length === 0) {
+      tokenBusca += 1
+      resultadosTodos.value = []
+      carregandoTodos.value = false
+      return
+    }
+    const meuToken = ++tokenBusca
+    carregandoTodos.value = true
+    mensagemErro.value = ''
+    try {
+      const eventos = await buscarEmTodos(termosAtuais)
+      if (meuToken !== tokenBusca) return
+      resultadosTodos.value = eventos
+    } catch (e) {
+      if (meuToken !== tokenBusca) return
+      mensagemErro.value = e instanceof Error ? e.message : 'Falha na busca.'
+    } finally {
+      if (meuToken === tokenBusca) carregandoTodos.value = false
+    }
+  }
+
+  watch([ano, mes], () => {
+    void carregarMes()
+  }, { immediate: true })
+
+  watch(escopo, (novo) => {
+    if (novo === 'TODOS') void executarBuscaTodos()
+  })
+
+  // Debounce da busca (150 ms): o input atualiza `busca`; a aplicada segue atrás.
+  let timerBusca: ReturnType<typeof setTimeout> | undefined
+  watch(busca, (valor) => {
+    if (timerBusca !== undefined) clearTimeout(timerBusca)
+    timerBusca = setTimeout(() => {
+      buscaAplicada.value = valor
+      if (escopo.value === 'TODOS') void executarBuscaTodos()
+    }, ATRASO_BUSCA_MS)
+  })
+  onScopeDispose(() => {
+    if (timerBusca !== undefined) clearTimeout(timerBusca)
+  })
+
+  // Catálogos dos filtros: carregados uma vez; falha deixa as listas vazias.
+  void (async () => {
+    try {
+      const [listaNaturezas, listaTipos, listaAnos] = await Promise.all([
+        carregarNaturezas(),
+        carregarTiposEspaco(),
+        anosDisponiveis(),
+      ])
+      naturezas.value = listaNaturezas
+      tiposEspaco.value = listaTipos
+      anos.value = listaAnos
+    } catch {
+      // Filtros ficam vazios; a tabela continua funcionando sem eles.
+    }
+  })()
+
+  // -------------------------------------------------------------------------
+  // Pipeline de dados: base → filtros → busca → ordenação → paginação
+  // -------------------------------------------------------------------------
+
+  const cacheEntrada = computed(() => cacheEventos.entradaDe(ano.value, mes.value))
+
+  /** Indicadores RT-10 no contexto do mês em exibição. */
+  function linhasDoMes(): readonly LinhaTabela<Evento>[] {
+    const dados = cacheEntrada.value
+    if (dados === null || dados.estado !== 'PRONTO' || dados.dados === null) return []
+    const prefixo = `${ano.value}-${String(mes.value).padStart(2, '0')}-`
+    return dados.dados.eventos.map((evento) => {
+      const ocorrencias = dados.dados?.ocorrencias.get(evento.id) ?? []
+      const indicadores: IndicadorLinha[] = []
+      const iniciaFora = ocorrencias.some(
+        (o) => !o.data.startsWith(prefixo) &&
+          diasDaOcorrencia(o).some((d) => d.startsWith(prefixo)),
+      )
+      if (iniciaFora) {
+        indicadores.push({ tipo: 'INICIA_EM_OUTRO_MES', texto: 'Inicia no mês anterior' })
+      }
+      const noMes = ocorrencias.filter((o) => o.data.startsWith(prefixo)).length
+      if (noMes > 1) indicadores.push({ tipo: 'N_DATAS', texto: `${noMes} datas` })
+      return {
+        item: evento,
+        indicadores,
+        valorData: primeiraDataNoMes(ocorrencias, prefixo),
+      }
+    })
+  }
+
+  function linhasDeTodos(): readonly LinhaTabela<Evento>[] {
+    return resultadosTodos.value.map((evento) => ({
+      item: evento,
+      indicadores: [],
+      valorData:
+        evento.primeiraData === null || evento.primeiraData === undefined
+          ? null
+          : diasDesdeEpoca(evento.primeiraData),
+    }))
+  }
+
+  const linhasBase = computed<readonly LinhaTabela<Evento>[]>(() =>
+    escopo.value === 'TODOS' ? linhasDeTodos() : linhasDoMes(),
+  )
+
+  const linhasFiltradas = computed<readonly LinhaTabela<Evento>[]>(() =>
+    filtrarEventos(linhasBase.value, filtros.value),
+  )
+
+  const termos = computed<readonly string[]>(() => separarTermos(buscaAplicada.value))
+
+  const linhasBuscadas = computed<readonly LinhaTabela<Evento>[]>(() => {
+    if (escopo.value === 'TODOS') return linhasFiltradas.value // busca feita no servidor
+    const resultado = buscarLinhas(linhasFiltradas.value, termos.value, textosDaLinha, (l) => l.item.observacoes)
+    if (resultado.nasObservacoes.size === 0) return resultado.linhas
+    return resultado.linhas.map((linha) =>
+      resultado.nasObservacoes.has(linha.item)
+        ? {
+            ...linha,
+            indicadores: [
+              ...linha.indicadores,
+              { tipo: 'NAS_OBSERVACOES' as const, texto: 'Achado nas observações' },
+            ],
+          }
+        : linha,
+    )
+  })
+
+  const linhasOrdenadas = computed<readonly LinhaTabela<Evento>[]>(() =>
+    ordenarLinhas(linhasBuscadas.value, COLUNA_POR_CHAVE.get(ordem.value.chave), ordem.value.direcao),
+  )
+
+  const paginacao = computed(() => paginar(linhasOrdenadas.value, pagina.value))
+  const linhasPagina = computed(() => paginacao.value.linhas)
+  const totalPaginas = computed(() => paginacao.value.totalPaginas)
+  const textoResultados = computed(() => textoMostrando(linhasOrdenadas.value.length, paginacao.value.pagina))
+
+  const estado = computed<EstadoTabela>(() => {
+    if (mensagemErro.value.length > 0) return 'ERRO'
+    const ocupado =
+      escopo.value === 'TODOS'
+        ? carregandoTodos.value
+        : carregandoMes.value || cacheEntrada.value?.estado === 'CARREGANDO'
+    if (ocupado) return 'CARREGANDO'
+    if (linhasBase.value.length === 0) {
+      return escopo.value === 'TODOS' ? 'VAZIO_BUSCA' : 'VAZIO_PERIODO'
+    }
+    if (linhasOrdenadas.value.length === 0) return 'VAZIO_BUSCA'
+    return 'PRONTO'
+  })
+
+  const avisoTodos = computed<string>(() => {
+    if (escopo.value !== 'TODOS') return ''
+    if (buscaAplicada.value.trim().length < MINIMO_TODOS) {
+      return `Digite ao menos ${MINIMO_TODOS} caracteres para buscar em todos os períodos.`
+    }
+    return ''
+  })
+
+  // Paginação volta ao início quando o conjunto muda.
+  watch([ordem, filtros, buscaAplicada, escopo, ano, mes], () => {
+    pagina.value = 1
+  })
+
+  // -------------------------------------------------------------------------
+  // Ações
+  // -------------------------------------------------------------------------
+
+  function aoDigitarBusca(evento: Event): void {
+    const alvo = evento.target as HTMLInputElement | null
+    busca.value = alvo?.value ?? ''
+  }
+
+  function aoSelecionarMes(evento: Event): void {
+    const valor = Number((evento.target as HTMLSelectElement | null)?.value)
+    if (Number.isInteger(valor) && valor >= 1 && valor <= 12) mes.value = valor
+  }
+
+  function aoSelecionarAno(evento: Event): void {
+    const valor = Number((evento.target as HTMLSelectElement | null)?.value)
+    if (Number.isInteger(valor) && valor >= 1970 && valor <= 2999) ano.value = valor
+  }
+
+  function alternarStatus(status: StatusEvento): void {
+    const ativos = new Set(filtros.value.status)
+    if (ativos.has(status)) ativos.delete(status)
+    else ativos.add(status)
+    filtros.value = {
+      ...filtros.value,
+      status: STATUSES_EVENTO.filter((s) => ativos.has(s)),
+    }
+  }
+
+  function aoMudarNatureza(evento: Event): void {
+    const valor = (evento.target as HTMLSelectElement | null)?.value ?? ''
+    filtros.value = { ...filtros.value, naturezaIds: valor === '' ? [] : [valor] }
+  }
+
+  function aoMudarTipoEspaco(evento: Event): void {
+    const valor = (evento.target as HTMLSelectElement | null)?.value ?? ''
+    filtros.value = { ...filtros.value, tipoEspacoIds: valor === '' ? [] : [valor] }
+  }
+
+  function aoMudarPorte(evento: Event): void {
+    const valor = (evento.target as HTMLSelectElement | null)?.value ?? ''
+    filtros.value = {
+      ...filtros.value,
+      grandePorte: valor === 'SIM' ? true : valor === 'NAO' ? false : null,
+    }
+  }
+
+  function limparFiltros(): void {
+    filtros.value = { ...FILTROS_VAZIOS }
+  }
+
+  function definirEscopo(novo: EscopoBusca): void {
+    if (escopo.value !== novo) escopo.value = novo
+  }
+
+  function cicloOrdenacao(chave: string): void {
+    if (ordem.value.chave !== chave) {
+      ordem.value = { chave, direcao: 'CRESCENTE' }
+      return
+    }
+    ordem.value = {
+      chave,
+      direcao:
+        ordem.value.direcao === 'CRESCENTE'
+          ? 'DECRESCENTE'
+          : ordem.value.direcao === 'DECRESCENTE'
+            ? 'NENHUMA'
+            : 'CRESCENTE',
+    }
+  }
+
+  function mudarPagina(nova: number): void {
+    if (nova >= 1 && nova <= totalPaginas.value) pagina.value = nova
+  }
+
+  function irParaMes(novoAno: number, novoMes: number): void {
+    ano.value = novoAno
+    mes.value = novoMes
+  }
+
+  function deslocarMes(delta: number): void {
+    let novoMes = mes.value + delta
+    let novoAno = ano.value
+    if (novoMes < 1) {
+      novoMes = 12
+      novoAno -= 1
+    }
+    if (novoMes > 12) {
+      novoMes = 1
+      novoAno += 1
+    }
+    irParaMes(novoAno, novoMes)
+  }
+
+  function mesAnterior(): void {
+    deslocarMes(-1)
+  }
+
+  function proximoMes(): void {
+    deslocarMes(1)
+  }
+
+  return {
+    ano, mes, pagina, escopo, busca, ordem, filtros,
+    estado, mensagemErro, avisoTodos, temFiltro: computed(() => temFiltroAtivo(filtros.value)),
+    linhasPagina, termos, totalPaginas, textoResultados,
+    statuses: STATUSES_EVENTO, rotulosStatus: ROTULOS_STATUS,
+    anos, naturezas, tiposEspaco,
+    aoDigitarBusca, aoSelecionarMes, aoSelecionarAno,
+    alternarStatus, aoMudarNatureza, aoMudarTipoEspaco, aoMudarPorte,
+    limparFiltros, definirEscopo, cicloOrdenacao, mudarPagina,
+    mesAnterior, proximoMes, irParaMes,
+  }
+}

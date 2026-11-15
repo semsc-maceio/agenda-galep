@@ -1,0 +1,117 @@
+import { computed, type ComputedRef } from 'vue'
+import type { ColunaConfig, EstadoTabela, LinhaTabela } from '@/types/tabela'
+import type { Evento } from '@/types/evento'
+import type { OrdenacaoTabela } from '@/utils/tabela'
+
+/**
+ * Contrato e lógica de apresentação do EventoTabela (burro). A ordenação, os
+ * filtros, a busca e a paginação vivem na visão (useTabelaMensal); aqui ficam
+ * apenas o ciclo de aria-sort e o encaminhamento dos cliques.
+ */
+
+export interface EventoTabelaProps {
+  readonly colunas: readonly ColunaConfig<Evento>[]
+  readonly linhas: readonly LinhaTabela<Evento>[]
+  readonly ordenacao: OrdenacaoTabela
+  readonly termos: readonly string[]
+  readonly estado: EstadoTabela
+  readonly textoMostrando: string
+  readonly pagina: number
+  readonly totalPaginas: number
+  readonly mensagemErro: string
+}
+
+export interface EventoTabelaEmits {
+  (e: 'ordenar', chave: string): void
+  (e: 'mudar-pagina', pagina: number): void
+}
+
+export interface EventoTabelaApi {
+  readonly listaPaginas: ComputedRef<readonly number[]>
+  ariaSort(coluna: ColunaConfig<Evento>): 'ascending' | 'descending' | 'none'
+  classeColuna(coluna: ColunaConfig<Evento>): string
+  rotuloOrdenacao(coluna: ColunaConfig<Evento>): string
+  aoClicarColuna(coluna: ColunaConfig<Evento>): void
+  aoClicarPagina(pagina: number): void
+  mensagemVazia(estado: EstadoTabela): string
+}
+
+const MAX_PAGINAS_LISTADAS = 7
+
+export function useEventoTabela(
+  props: EventoTabelaProps,
+  emit: EventoTabelaEmits,
+): EventoTabelaApi {
+  /** Janela de páginas ao redor da atual, com a primeira e a última fixas. */
+  const listaPaginas = computed<readonly number[]>(() => {
+    const total = props.totalPaginas
+    if (total <= MAX_PAGINAS_LISTADAS) {
+      const todas: number[] = []
+      for (let p = 1; p <= total; p += 1) todas.push(p)
+      return todas
+    }
+    const atual = props.pagina
+    const de = Math.max(2, atual - 2)
+    const ate = Math.min(total - 1, Math.max(de + MAX_PAGINAS_LISTADAS - 3, atual + 2))
+    const paginas: number[] = [1]
+    if (de > 2) paginas.push(-1) // -1 = reticências
+    for (let p = de; p <= ate; p += 1) paginas.push(p)
+    if (ate < total - 1) paginas.push(-2)
+    paginas.push(total)
+    return paginas
+  })
+
+  function ariaSort(coluna: ColunaConfig<Evento>): 'ascending' | 'descending' | 'none' {
+    if (!coluna.ordenavel || coluna.chave !== props.ordenacao.chave) return 'none'
+    return props.ordenacao.direcao === 'CRESCENTE'
+      ? 'ascending'
+      : props.ordenacao.direcao === 'DECRESCENTE'
+        ? 'descending'
+        : 'none'
+  }
+
+  function classeColuna(coluna: ColunaConfig<Evento>): string {
+    const classes = ['tabela__celula']
+    if (coluna.fixa) classes.push('tabela__celula--fixa')
+    if (coluna.ordenavel) classes.push('tabela__celula--ordenavel')
+    if (coluna.ordenavel && coluna.chave === props.ordenacao.chave && props.ordenacao.direcao !== 'NENHUMA') {
+      classes.push('tabela__celula--ordenada')
+    }
+    return classes.join(' ')
+  }
+
+  function rotuloOrdenacao(coluna: ColunaConfig<Evento>): string {
+    if (!coluna.ordenavel) return coluna.rotulo
+    if (coluna.chave === props.ordenacao.chave) {
+      if (props.ordenacao.direcao === 'CRESCENTE') return `${coluna.rotulo} (ordenada de A a Z; clique para inverter)`
+      if (props.ordenacao.direcao === 'DECRESCENTE') return `${coluna.rotulo} (ordenada de Z a A; clique para remover)`
+    }
+    return `${coluna.rotulo} (clique para ordenar)`
+  }
+
+  function aoClicarColuna(coluna: ColunaConfig<Evento>): void {
+    if (coluna.ordenavel) emit('ordenar', coluna.chave)
+  }
+
+  function aoClicarPagina(pagina: number): void {
+    if (pagina >= 1 && pagina <= props.totalPaginas) emit('mudar-pagina', pagina)
+  }
+
+  function mensagemVazia(estado: EstadoTabela): string {
+    if (estado === 'CARREGANDO') return 'Carregando eventos…'
+    if (estado === 'VAZIO_PERIODO') return 'Nenhum evento neste período.'
+    if (estado === 'VAZIO_BUSCA') return 'Nenhum evento corresponde à busca e aos filtros atuais.'
+    if (estado === 'ERRO') return props.mensagemErro.length > 0 ? props.mensagemErro : 'Falha ao carregar os eventos.'
+    return ''
+  }
+
+  return {
+    listaPaginas,
+    ariaSort,
+    classeColuna,
+    rotuloOrdenacao,
+    aoClicarColuna,
+    aoClicarPagina,
+    mensagemVazia,
+  }
+}

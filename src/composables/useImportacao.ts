@@ -9,15 +9,8 @@ import {
   type ErroLinhaImportacao,
   type ResultadoValidacao,
 } from '@/services/importacao'
-import {
-  adicionarApelidoBairro,
-  carregarBairros,
-  carregarNaturezas,
-  criarNatureza,
-  gravarEmLotes,
-  processosExistentes,
-  registrarImportacao,
-} from '@/services/importacao-db'
+import { adicionarApelidoBairro, carregarBairros, carregarNaturezas, criarNatureza, gravarEmLotes, processosExistentes, registrarImportacao } from '@/services/importacao-db'
+import { useCacheEventosStore } from '@/stores/cacheEventos'
 import type { Bairro, Natureza } from '@/types/catalogo'
 
 /**
@@ -188,6 +181,7 @@ export function useImportacao() {
   /** Gravação (RF-0.5 a RF-0.7): cria naturezas novas, salva apelidos, insere em lotes. */
   async function confirmarGravacao(): Promise<void> {
     if (validacao.value === null) return
+    const cacheEventos = useCacheEventosStore()
     erro.value = ''
     etapa.value = 'GRAVANDO'
     carregando.value = true
@@ -234,6 +228,9 @@ export function useImportacao() {
         linhasImportadas: importadas,
         linhasRejeitadas: rejeitadasComLinha.length,
       })
+
+      // RF-1.6: depois de gravar, nenhuma visão pode mostrar dado velho.
+      cacheEventos.invalidar()
 
       etapa.value = 'RESULTADO'
     } catch (e) {

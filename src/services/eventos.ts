@@ -1,0 +1,276 @@
+import { supabase } from './supabase'
+import type { Evento, ExcecaoHorario, Ocorrencia } from '@/types/evento'
+import type { StatusEvento } from '@/types/evento'
+import type { IntervaloHorario, DataISO, Instante } from '@/types/tempo'
+import { diasDesdeEpoca } from '@/utils/datas'
+import { parseDatas } from '@/utils/datas'
+
+/**
+ * Consulta de eventos. O cache por ano/mês (stores/cacheEventos) compartilha
+ * o resultado entre calendário, tabela, kanban e modal do dia (RF-1.6).
+ */
+
+const COLUNAS = `
+  id, numero_processo, solicitacao, nome_evento, responsavel, endereco,
+  bairro_texto, bairro_id, montagem_texto, montagem_data, montagem_minutos,
+  montagem_informada, desmontagem_texto, desmontagem_data, desmontagem_minutos,
+  desmontagem_informada, datas_texto, horario_texto, horario_padrao_inicio_min,
+  horario_padrao_fim_min, excecoes_horario, natureza_id, naturezas(nome),
+  tipo_espaco_id, tipos_espaco(nome), local_chave, grande_porte,
+  publico_estimado, status, observacoes, primeira_data, criado_em, atualizado_em
+`
+
+interface LinhaEventoDb {
+  id: string
+  numero_processo: string
+  solicitacao: string
+  nome_evento: string
+  responsavel: string
+  endereco: string
+  bairro_texto: string
+  bairro_id: string | null
+  montagem_texto: string
+  montagem_data: string
+  montagem_minutos: number
+  montagem_informada: boolean
+  desmontagem_texto: string
+  desmontagem_data: string
+  desmontagem_minutos: number
+  desmontagem_informada: boolean
+  datas_texto: string
+  horario_texto: string
+  horario_padrao_inicio_min: number | null
+  horario_padrao_fim_min: number | null
+  excecoes_horario: { data: string; inicio_min: number; fim_min: number }[] | null
+  natureza_id: string
+  naturezas: { nome: string } | null
+  tipo_espaco_id: string | null
+  tipos_espaco: { nome: string } | null
+  local_chave: string
+  grande_porte: boolean
+  publico_estimado: number | null
+  status: string
+  observacoes: string
+  primeira_data: string | null
+  criado_em: string
+  atualizado_em: string
+}
+
+export interface EventosDoMes {
+  readonly eventos: readonly Evento[]
+  /** Ocorrências por evento, incluindo as que cruzam para dentro do mês. */
+  readonly ocorrencias: ReadonlyMap<string, readonly Ocorrencia[]>
+}
+
+function converterEvento(linha: LinhaEventoDb): Evento {
+  const horarioPadrao: IntervaloHorario | null =
+    linha.horario_padrao_inicio_min !== null && linha.horario_padrao_fim_min !== null
+      ? { inicio: linha.horario_padrao_inicio_min, fim: linha.horario_padrao_fim_min }
+      : null
+
+  const excecoes: ExcecaoHorario[] = (linha.excecoes_horario ?? []).map((e) => ({
+    data: e.data,
+    horario: { inicio: e.inicio_min, fim: e.fim_min },
+  }))
+
+  return {
+    id: linha.id,
+    numeroProcesso: linha.numero_processo,
+    solicitacao: linha.solicitacao,
+    nomeEvento: linha.nome_evento,
+    responsavel: linha.responsavel,
+    endereco: linha.endereco,
+    bairroTexto: linha.bairro_texto,
+    bairroId: linha.bairro_id,
+    bairroNome: linha.bairro_texto,
+    montagemTexto: linha.montagem_texto,
+    montagem: {
+      texto: linha.montagem_texto,
+      informado: linha.montagem_informada,
+      data: linha.montagem_data,
+      minutos: linha.montagem_minutos,
+    },
+    datasTexto: linha.datas_texto,
+    blocosDatas: parseDatas(linha.datas_texto).blocos,
+    horarioTexto: linha.horario_texto,
+    horarioPadrao,
+    excecoesHorario: excecoes,
+    desmontagemTexto: linha.desmontagem_texto,
+    desmontagem: {
+      texto: linha.desmontagem_texto,
+      informado: linha.desmontagem_informada,
+      data: linha.desmontagem_data,
+      minutos: linha.desmontagem_minutos,
+    },
+    naturezaId: linha.natureza_id,
+    naturezaNome: linha.naturezas?.nome ?? '',
+    tipoEspacoId: linha.tipo_espaco_id,
+    tipoEspacoNome: linha.tipos_espaco?.nome ?? 'OUTROS',
+    localChave: linha.local_chave,
+    grandePorte: linha.grande_porte,
+    publicoEstimado: linha.publico_estimado,
+    status: linha.status as StatusEvento,
+    observacoes: linha.observacoes,
+    primeiraData: linha.primeira_data,
+    buscaTexto: '',
+    auditoria: {
+      criadoPor: '',
+      criadoEm: linha.criado_em,
+      atualizadoPor: '',
+      atualizadoEm: linha.atualizado_em,
+    },
+  }
+}
+
+async function idsComOcorrencia(inicio: DataISO, fim: DataISO): Promise<string[]> {
+  const ids = new Set<string>()
+  const LOTE = 1000
+  let de = 0
+  while (true) {
+    const { data, error } = await supabase
+      .from('evento_ocorrencias')
+      .select('evento_id')
+      .gte('data', inicio)
+      .lte('data', fim)
+      .range(de, de + LOTE - 1)
+    if (error !== null) throw new Error(`Falha ao consultar ocorrências: ${error.message}`)
+    const linhas = (data ?? []) as { evento_id: string }[]
+    if (linhas.length === 0) break
+    for (const l of linhas) ids.add(l.evento_id)
+    if (linhas.length < LOTE) break
+    de += LOTE
+  }
+  return [...ids]
+}
+
+async function eventosPorIds(ids: readonly string[]): Promise<Evento[]> {
+  const eventos: Evento[] = []
+  const TAMANHO = 500
+  for (let de = 0; de < ids.length; de += TAMANHO) {
+    const fatia = ids.slice(de, de + TAMANHO)
+    const { data, error } = await supabase
+      .from('eventos')
+      .select(COLUNAS)
+      .in('id', fatia)
+    if (error !== null) throw new Error(`Falha ao carregar eventos: ${error.message}`)
+    for (const linha of (data ?? []) as unknown as LinhaEventoDb[]) eventos.push(converterEvento(linha))
+  }
+  return eventos
+}
+
+async function ocorrenciasPorIds(ids: readonly string[]): Promise<Map<string, Ocorrencia[]>> {
+  const mapa = new Map<string, Ocorrencia[]>()
+  const TAMANHO = 500
+  for (let de = 0; de < ids.length; de += TAMANHO) {
+    const fatia = ids.slice(de, de + TAMANHO)
+    const { data, error } = await supabase
+      .from('evento_ocorrencias')
+      .select('evento_id, data, inicio, fim')
+      .in('evento_id', fatia)
+    if (error !== null) throw new Error(`Falha ao carregar ocorrências: ${error.message}`)
+    for (const linha of (data ?? []) as { evento_id: string; data: string; inicio: number; fim: number }[]) {
+      const lista = mapa.get(linha.evento_id) ?? []
+      lista.push({ data: linha.data, horario: { inicio: linha.inicio, fim: linha.fim } })
+      mapa.set(linha.evento_id, lista)
+    }
+  }
+  return mapa
+}
+
+/** Catálogo de tipos de espaço, para os filtros da tabela (RT-4). */
+export interface TipoEspaco {
+  readonly id: string
+  readonly nome: string
+}
+
+export async function carregarTiposEspaco(): Promise<readonly TipoEspaco[]> {
+  const { data, error } = await supabase
+    .from('tipos_espaco')
+    .select('id, nome')
+    .order('nome')
+  if (error !== null) throw new Error(`Falha ao carregar tipos de espaço: ${error.message}`)
+  return (data ?? []) as TipoEspaco[]
+}
+
+/** Último dia do mês em ISO. */
+export function ultimoDiaDoMes(ano: number, mes: number): DataISO {
+  return new Date(Date.UTC(ano, mes, 0)).toISOString().slice(0, 10)
+}
+
+/**
+ * Eventos com alguma ocorrência no mês (RF-2.1), incluindo os que começam no
+ * dia anterior e continuam para dentro do mês (RF-1.2).
+ */
+export async function carregarEventosDoMes(ano: number, mes: number): Promise<EventosDoMes> {
+  const prefixo = `${ano}-${String(mes).padStart(2, '0')}-`
+  const inicio = `${prefixo}01`
+  const fim = ultimoDiaDoMes(ano, mes)
+
+  const ids = await idsComOcorrencia(inicio, fim)
+  if (ids.length === 0) return { eventos: [], ocorrencias: new Map() }
+
+  const [eventos, ocorrencias] = await Promise.all([
+    eventosPorIds(ids),
+    ocorrenciasPorIds(ids),
+  ])
+  return { eventos, ocorrencias }
+}
+
+/**
+ * Busca em todos os períodos (8.3): usa o texto de busca derivado com índice
+ * trigram. Cada termo casa por trecho; os termos combinam por E lógico.
+ */
+export async function buscarEmTodos(termos: readonly string[]): Promise<readonly Evento[]> {
+  let consulta = supabase
+    .from('eventos')
+    .select(COLUNAS)
+    .is('excluido_em', null)
+  for (const termo of termos) {
+    const escapado = termo.replace(/[%_]/gu, ' ')
+    consulta = consulta.ilike('busca_texto', `%${escapado}%`)
+  }
+  const { data, error } = await consulta
+    .order('primeira_data', { ascending: true, nullsFirst: false })
+    .order('horario_padrao_inicio_min', { ascending: true, nullsFirst: false })
+    .limit(1000)
+  if (error !== null) throw new Error(`Falha na busca: ${error.message}`)
+  return ((data ?? []) as unknown as LinhaEventoDb[]).map(converterEvento)
+}
+
+/** Anos que têm eventos, mais o ano corrente (RF-G5). */
+export async function anosDisponiveis(): Promise<readonly number[]> {
+  const { data } = await supabase
+    .from('eventos')
+    .select('primeira_data')
+    .order('primeira_data', { ascending: true, nullsFirst: false })
+    .limit(1)
+  const { data: maxima } = await supabase
+    .from('eventos')
+    .select('primeira_data')
+    .order('primeira_data', { ascending: false, nullsFirst: false })
+    .limit(1)
+  const anoCorrente = new Date().getFullYear()
+  const minimaLinha = (data ?? []) as { primeira_data: string | null }[]
+  const maximaLinha = (maxima ?? []) as { primeira_data: string | null }[]
+  const textoMin = minimaLinha[0]?.primeira_data
+  const textoMax = maximaLinha[0]?.primeira_data
+  const anoMin = textoMin !== undefined && textoMin !== null ? Number(textoMin.slice(0, 4)) : anoCorrente
+  const anoMax = textoMax !== undefined && textoMax !== null ? Number(textoMax.slice(0, 4)) : anoCorrente
+  const anos: number[] = []
+  for (let a = Math.min(anoMin, anoCorrente); a <= Math.max(anoMax, anoCorrente); a += 1) anos.push(a)
+  return anos
+}
+
+/** Primeira data do evento dentro do mês, em dias desde a época (para ordenar). */
+export function primeiraDataNoMes(
+  ocorrencias: readonly { readonly data: DataISO }[],
+  prefixoMes: string,
+): Instante | null {
+  let menor: number | null = null
+  for (const o of ocorrencias) {
+    if (!o.data.startsWith(prefixoMes)) continue
+    const dias = diasDesdeEpoca(o.data)
+    if (menor === null || dias < menor) menor = dias
+  }
+  return menor
+}

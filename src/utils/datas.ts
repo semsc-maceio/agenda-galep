@@ -532,6 +532,16 @@ export function primeiraData(blocos: readonly BlocoDatas[]): DataISO | null {
   return blocos[0]?.inicio ?? null
 }
 
+/**
+ * Data de hoje em America/Maceio (UTC-3 fixo, sem horário de verão): desloca
+ * o relógio do navegador 3h para trás e lê os componentes UTC. Usada como
+ * padrão inicial de mês/ano das visões (seção 4).
+ */
+export function hojeMaceio(): DataISO {
+  const deslocado = new Date(Date.now() - 3 * 60 * 60 * 1000)
+  return formatarDataISO(deslocado.getUTCDate(), deslocado.getUTCMonth() + 1, deslocado.getUTCFullYear())
+}
+
 /** 'HH:MM' de uma ocorrência para exibição ('22:00 ÀS 02:00'). */
 export function horarioTexto(horario: IntervaloHorario): HoraTexto {
   return `${formatarHora(horario.inicio)} ÀS ${formatarHora(horario.fim % MINUTOS_POR_DIA)}`
