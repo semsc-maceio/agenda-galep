@@ -163,3 +163,145 @@ button:focus-visible {
 .reservada__nota {
   font-style: italic;
 }
+
+/* Importação (Feature 0) */
+.importacao {
+  max-width: 1100px;
+  margin: 0 auto;
+  padding: 24px 32px;
+}
+
+.arquivo__zona {
+  display: grid;
+  place-items: center;
+  gap: 10px;
+  padding: 48px 24px;
+  border: 2px dashed var(--cor-borda);
+  border-radius: 12px;
+  background: var(--cor-superficie);
+  text-align: center;
+}
+
+.arquivo__zona--ativa {
+  border-color: var(--cor-primaria);
+  background: #eef4fb;
+}
+
+.arquivo__dica {
+  color: var(--cor-texto-suave);
+  margin: 0;
+  font-size: 13px;
+}
+
+.arquivo__botao {
+  background: var(--cor-primaria);
+  color: #fff;
+  border-radius: 6px;
+  padding: 10px 18px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.arquivo__botao input {
+  display: none;
+}
+
+.arquivo__erro,
+.importacao__erro {
+  color: var(--cor-erro);
+  font-weight: 600;
+}
+
+.previa__resumo {
+  display: flex;
+  gap: 24px;
+  padding: 12px 16px;
+  background: var(--cor-superficie);
+  border: 1px solid var(--cor-borda);
+  border-radius: 8px;
+  margin: 16px 0;
+}
+
+.previa__mapeamento,
+.previa__desconhecidos,
+.previa__erros {
+  background: var(--cor-superficie);
+  border: 1px solid var(--cor-borda);
+  border-radius: 8px;
+  padding: 14px 16px;
+  margin-bottom: 16px;
+}
+
+.previa__mapeamento-linha,
+.previa__desconhecido {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 6px 0;
+}
+
+.previa__desconhecido select,
+.previa__mapeamento-linha select {
+  min-width: 280px;
+}
+
+.previa__erros table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13px;
+}
+
+.previa__erros th,
+.previa__erros td {
+  text-align: left;
+  padding: 6px 8px;
+  border-bottom: 1px solid var(--cor-borda);
+}
+
+.previa__acoes,
+.resultado__acoes {
+  display: flex;
+  justify-content: flex-end;
+  gap: 12px;
+  margin-top: 16px;
+}
+
+.previa__confirmar,
+.resultado__nova {
+  background: var(--cor-primaria);
+  color: #fff;
+  border: none;
+  border-radius: 6px;
+  padding: 10px 18px;
+  font-weight: 600;
+}
+
+.previa__confirmar:disabled,
+.resultado__nova:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.gravando {
+  background: var(--cor-superficie);
+  border: 1px solid var(--cor-borda);
+  border-radius: 8px;
+  padding: 24px;
+}
+
+.gravando progress {
+  width: 100%;
+  height: 12px;
+}
+
+.resultado {
+  background: var(--cor-superficie);
+  border: 1px solid var(--cor-borda);
+  border-radius: 8px;
+  padding: 24px;
+}
+
+.resultado__arquivo {
+  color: var(--cor-texto-suave);
+}

@@ -10,7 +10,10 @@ node_modules/.tmp
 .env.*
 !.env.example
 
+supabase/.temp/
+
 .DS_Store
 .idea
 .vscode/*
 !.vscode/extensions.json
+supabase/.branches/
