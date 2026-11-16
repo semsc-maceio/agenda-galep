@@ -9,14 +9,14 @@ const { estilo, aoMontar, fechar, aoTecla, aoClicarFundo } = useModal(props, emi
 </script>
 
 <template>
-  <div class="modal" @click="aoClicarFundo" @keydown="aoTecla">
+  <div class="modal" :style="{ zIndex: estilo.zIndex }" @click="aoClicarFundo" @keydown="aoTecla">
     <div
       :ref="aoMontar"
       class="modal__caixa"
       role="dialog"
       aria-modal="true"
       :aria-label="titulo"
-      :style="estilo"
+      :style="{ maxWidth: estilo.maxWidth }"
       tabindex="-1"
     >
       <header class="modal__cabecalho">

@@ -10,6 +10,8 @@ export interface ModalProps {
   readonly titulo: string
   /** Largura máxima do diálogo (ex.: '760px'). */
   readonly largura: string
+  /** Profundidade do empilhamento (1 = base; 2 = sobre um modal aberto). */
+  readonly nivel?: number | undefined
 }
 
 export interface ModalEmits {
@@ -17,7 +19,7 @@ export interface ModalEmits {
 }
 
 export interface ModalApi {
-  readonly estilo: ComputedRef<{ maxWidth: string }>
+  readonly estilo: ComputedRef<{ maxWidth: string; zIndex: number }>
   /** `:ref` do diálogo (o elemento é guardado internamente). */
   aoMontar(elemento: unknown): void
   fechar(): void
@@ -30,7 +32,10 @@ const FOCAVEIS =
 
 export function useModal(props: ModalProps, emit: ModalEmits): ModalApi {
   const dialogo = ref<HTMLElement | null>(null)
-  const estilo = computed<{ maxWidth: string }>(() => ({ maxWidth: props.largura }))
+  const estilo = computed<{ maxWidth: string; zIndex: number }>(() => ({
+    maxWidth: props.largura,
+    zIndex: 100 + (props.nivel ?? 1) * 10,
+  }))
   let focoAnterior: HTMLElement | null = null
   let rolagemAnterior = ''
 

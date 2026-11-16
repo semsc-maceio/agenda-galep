@@ -30,6 +30,8 @@ export interface FormularioEventoProps {
   readonly evento: Evento | null
   readonly naturezas: readonly Natureza[]
   readonly bairros: readonly Bairro[]
+  /** Data pré-preenchida no campo Datas ao criar um evento pelo calendário. */
+  readonly dataInicial?: string | undefined
 }
 
 export interface FormularioEventoEmits {
@@ -73,7 +75,7 @@ export function useFormularioEvento(
   emit: FormularioEventoEmits,
 ): FormularioEventoApi {
   const campos = ref<CamposEvento>(
-    props.evento === null ? camposNovoEvento() : camposDeEvento(props.evento),
+    props.evento === null ? camposNovoEvento(props.dataInicial) : camposDeEvento(props.evento),
   )
   const tocados = ref<Set<CampoEvento>>(new Set())
   const tentouSalvar = ref<boolean>(false)

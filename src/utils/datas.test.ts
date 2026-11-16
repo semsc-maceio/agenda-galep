@@ -7,6 +7,7 @@ import {
   diaSemana,
   eContinuacao,
   eBissexto,
+  horarioDeTimestamps,
   instante,
   instanteDeTimestamp,
   instanteParaTimestamp,
@@ -237,6 +238,12 @@ describe('presença em períodos', () => {
     expect(diasDaOcorrencia(ocorrencias[0]!)).toEqual(['2027-01-31', '2027-02-01'])
   })
 
+  it('término exatamente às 00:00 não invade o dia seguinte', () => {
+    const o = { data: '2027-01-31', horario: { inicio: 1320, fim: 1440 } }
+    expect(diasDaOcorrencia(o)).toEqual(['2027-01-31'])
+    expect(ocorreNoDia([o], '2027-02-01')).toBe(false)
+  })
+
   it('evento com datas em 07, 14 e 21/11 não aparece no dia 10', () => {
     const r = parseDatas('07/11/2026, 14/11/2026 E 21/11/2026')
     const o = calcularOcorrencias(r.blocos, parseHorario('18:00 ÀS 22:00'), []).ocorrencias
@@ -275,5 +282,25 @@ describe('auxiliares', () => {
     expect(instanteDeTimestamp('2026-11-20T21:00:00+00:00')).toBe(instante('2026-11-20', 1080))
     // Término após a meia-noite continua no dia seguinte.
     expect(instanteDeTimestamp('2026-11-21T02:00:00-03:00')).toBe(instante('2026-11-21', 120))
+  })
+
+  it('converte os timestamps da ocorrência para minutos do dia', () => {
+    expect(
+      horarioDeTimestamps(
+        '2026-11-13',
+        '2026-11-13T11:00:00+00:00',
+        '2026-11-13T21:00:00+00:00',
+      ),
+    ).toEqual({ inicio: 480, fim: 1080 })
+  })
+
+  it('mantém o fim acima de 1440 quando a ocorrência cruza a meia-noite', () => {
+    expect(
+      horarioDeTimestamps(
+        '2026-11-13',
+        '2026-11-13T13:00:00-03:00',
+        '2026-11-14T02:00:00-03:00',
+      ),
+    ).toEqual({ inicio: 780, fim: 1560 })
   })
 })

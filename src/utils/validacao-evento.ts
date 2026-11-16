@@ -12,7 +12,7 @@ import type {
   ErrosCampos,
   ResultadoValidacao,
 } from '@/types/formulario'
-import type { IntervaloAbsoluto, IntervaloHorario } from '@/types/tempo'
+import type { DataISO, IntervaloAbsoluto, IntervaloHorario } from '@/types/tempo'
 import {
   calcularOcorrencias,
   calcularOcupacao,
@@ -23,6 +23,7 @@ import {
   validarExcecoes,
   hojeMaceio,
 } from './datas'
+import { formatarDataBR } from './formatacao'
 
 /**
  * Validação do rascunho de evento (Marco 3) e extração dos dados derivados que
@@ -217,8 +218,8 @@ export function camposDeEvento(evento: Evento): CamposEvento {
   }
 }
 
-/** Rascunho em branco para um novo evento. */
-export function camposNovoEvento(): CamposEvento {
+/** Rascunho em branco para um novo evento; `dataInicial` pré-preenche as datas. */
+export function camposNovoEvento(dataInicial?: DataISO): CamposEvento {
   return {
     numeroProcesso: '',
     solicitacao: hojeMaceio(),
@@ -226,7 +227,7 @@ export function camposNovoEvento(): CamposEvento {
     responsavel: '',
     endereco: '',
     bairroTexto: '',
-    datasTexto: '',
+    datasTexto: dataInicial === undefined ? '' : formatarDataBR(dataInicial),
     horarioTexto: '',
     montagemTexto: '',
     desmontagemTexto: '',

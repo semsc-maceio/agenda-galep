@@ -19,6 +19,15 @@ export const ROTULOS_STATUS: Readonly<Record<StatusEvento, string>> = {
   IRREGULAR: 'Irregular',
 }
 
+/** Ícone de cada status: a cor nunca é o único indicador (RF-1.2). */
+export const ICONES_STATUS: Readonly<Record<StatusEvento, string>> = {
+  PENDENTE: '◷',
+  AUTORIZADO: '✓',
+  INDEFERIDO: '×',
+  DESISTENTE: '–',
+  IRREGULAR: '!',
+}
+
 export type ColunaEvento = ColunaConfig<Evento>
 
 function textoOuTraco(valor: string): string {

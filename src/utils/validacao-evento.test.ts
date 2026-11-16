@@ -188,6 +188,12 @@ describe('camposDeEvento e camposNovoEvento', () => {
     expect(novo.solicitacao).toBe(hojeMaceio())
     expect(novo.status).toBe('PENDENTE')
     expect(novo.numeroProcesso).toBe('')
+    expect(novo.datasTexto).toBe('')
+  })
+
+  it('pré-preenche as datas com a data inicial do calendário', () => {
+    const novo = camposNovoEvento('2026-11-16')
+    expect(novo.datasTexto).toBe('16/11/2026')
   })
 
   it('converte um evento existente de volta ao formulário', () => {

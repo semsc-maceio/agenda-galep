@@ -1581,6 +1581,327 @@ thead .tabela__celula--fixa {
   color: #98a2b3;
 }
 
+/* -------------------------------------------------------------------------
+   Marco 4 — calendário: grade mensal, indicadores e modal do dia
+   ------------------------------------------------------------------------- */
+
+.botao-hoje {
+  height: 40px;
+  padding: 0 14px;
+  border: 1px solid #dfe4ea;
+  border-radius: 8px;
+  background: #fff;
+  color: #475467;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.botao-hoje:hover {
+  border-color: var(--cor-primaria);
+  color: var(--cor-primaria);
+}
+
+.calendario-card {
+  overflow: hidden;
+}
+
+.calendario-card__cabecalho {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 16px 20px;
+}
+
+.calendario-card__titulo {
+  margin: 0;
+  font-size: 17px;
+  font-weight: 700;
+  color: #101828;
+}
+
+.calendario-card__contagem {
+  margin: 2px 0 0;
+  font-size: 12.5px;
+  color: #7b8794;
+}
+
+.calendario {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  overflow-x: auto;
+  border-top: 1px solid #eef0f3;
+  background: #eef0f3;
+}
+
+.calendario__cabecalho,
+.calendario__semana {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 1px;
+  min-width: 760px;
+  background: #eef0f3;
+}
+
+.calendario__dia-semana {
+  padding: 9px 0;
+  background: #fafbfc;
+  color: #7b8794;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-align: center;
+}
+
+.calendario__dia {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 6px;
+  min-height: 108px;
+  padding: 8px 10px;
+  border: none;
+  background: #fff;
+  color: var(--cor-texto);
+  text-align: left;
+}
+
+.calendario__dia:hover {
+  background: #f5f9ff;
+}
+
+.calendario__dia--fora {
+  background: #fbfcfd;
+  color: #98a2b3;
+}
+
+.calendario__dia--fora:hover {
+  background: #f5f7fa;
+}
+
+.calendario__dia--hoje {
+  box-shadow: inset 0 0 0 2px var(--cor-primaria);
+}
+
+.calendario__topo {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+}
+
+.calendario__numero {
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.calendario__dia--hoje .calendario__numero {
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background: var(--cor-primaria);
+  color: #fff;
+}
+
+.calendario__total {
+  padding: 1px 7px;
+  border-radius: 999px;
+  background: #f2f4f7;
+  color: #475467;
+  font-size: 10.5px;
+  font-weight: 700;
+}
+
+.calendario__eventos {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+
+.calendario__marcador {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  padding: 1px 6px;
+  border-radius: 999px;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+}
+
+.calendario__marcador-icone {
+  font-size: 10px;
+  line-height: 1;
+}
+
+.calendario__marcador--pendente {
+  background: #fdf4d8;
+  color: #8a6116;
+}
+
+.calendario__marcador--autorizado {
+  background: #e4f5ea;
+  color: #177245;
+}
+
+.calendario__marcador--indeferido {
+  background: #fde9e9;
+  color: #b42318;
+}
+
+.calendario__marcador--desistente {
+  background: #eef0f2;
+  color: #52606d;
+}
+
+.calendario__marcador--irregular {
+  background: #f1e9fb;
+  color: #6b3fa0;
+}
+
+.calendario__marcador--extra {
+  background: #f2f4f7;
+  color: #475467;
+}
+
+.calendario__continua {
+  color: #7b8794;
+  font-size: 10px;
+  font-weight: 600;
+}
+
+.calendario__aviso {
+  margin: 16px 20px;
+  padding: 10px 14px;
+  border: 1px solid #fecdca;
+  border-radius: 8px;
+  background: #fef3f2;
+  color: #b42318;
+  font-size: 13px;
+}
+
+.calendario__carregando {
+  margin: 0;
+  padding: 10px 20px;
+  border-top: 1px solid #eef0f3;
+  color: #7b8794;
+  font-size: 12.5px;
+}
+
+.calendario-card__rodape {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px 20px;
+  border-top: 1px solid #eef0f3;
+}
+
+.calendario__dica {
+  margin: 0;
+  color: #98a2b3;
+  font-size: 12px;
+}
+
+.calendario__legenda {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.calendario__legenda .selo {
+  margin-top: 0;
+}
+
+/* Modal do dia */
+.modal-dia {
+  display: flex;
+  flex-direction: column;
+}
+
+.modal-dia__barra {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding-bottom: 14px;
+  border-bottom: 1px solid #eef0f3;
+}
+
+.modal-dia__seta {
+  width: 38px;
+  height: 38px;
+  border: 1px solid #dfe4ea;
+  border-radius: 8px;
+  background: #fff;
+  color: #5b6776;
+  font-size: 18px;
+  line-height: 1;
+}
+
+.modal-dia__seta:hover {
+  border-color: var(--cor-primaria);
+  color: var(--cor-primaria);
+}
+
+.modal-dia__identificacao {
+  display: flex;
+  flex-direction: column;
+  min-width: 180px;
+}
+
+.modal-dia__data {
+  font-size: 15px;
+  color: #101828;
+}
+
+.modal-dia__contagem {
+  font-size: 11.5px;
+  color: #98a2b3;
+}
+
+.modal-dia__novo {
+  margin-left: auto;
+}
+
+.modal-dia__filtros {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  padding: 12px 0;
+}
+
+.modal-dia__busca {
+  flex: 1;
+  min-width: 200px;
+  max-width: 360px;
+}
+
+.modal-dia__filtros .filtro {
+  min-width: 130px;
+  height: 36px;
+}
+
+.modal-dia .tabela-evento__scroll {
+  max-height: calc(100vh - 430px);
+}
+
+.modal-dia__rodape {
+  display: flex;
+  justify-content: flex-end;
+  padding-top: 12px;
+  border-top: 1px solid #eef0f3;
+}
+
 @media (max-width: 640px) {
   .modal {
     padding: 12px;

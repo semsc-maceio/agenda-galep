@@ -2,8 +2,13 @@ import { supabase } from './supabase'
 import type { Evento, ExcecaoHorario, Ocorrencia } from '@/types/evento'
 import type { StatusEvento } from '@/types/evento'
 import type { IntervaloHorario, DataISO, Instante } from '@/types/tempo'
-import { diasDesdeEpoca } from '@/utils/datas'
-import { parseDatas } from '@/utils/datas'
+import {
+  adicionarDias,
+  diasDesdeEpoca,
+  horarioDeTimestamps,
+  instanteParaTimestamp,
+  parseDatas,
+} from '@/utils/datas'
 
 /**
  * Consulta de eventos. O cache por ano/mês (stores/cacheEventos) compartilha
@@ -168,9 +173,19 @@ async function ocorrenciasPorIds(ids: readonly string[]): Promise<Map<string, Oc
       .select('evento_id, data, inicio, fim')
       .in('evento_id', fatia)
     if (error !== null) throw new Error(`Falha ao carregar ocorrências: ${error.message}`)
-    for (const linha of (data ?? []) as { evento_id: string; data: string; inicio: number; fim: number }[]) {
+    for (const linha of (data ?? []) as {
+      evento_id: string
+      data: string
+      inicio: string
+      fim: string
+    }[]) {
+      // As colunas são timestamptz: converte para minutos relativos ao dia da
+      // ocorrência (fim pode passar de 1440 quando cruza a meia-noite).
       const lista = mapa.get(linha.evento_id) ?? []
-      lista.push({ data: linha.data, horario: { inicio: linha.inicio, fim: linha.fim } })
+      lista.push({
+        data: linha.data,
+        horario: horarioDeTimestamps(linha.data, linha.inicio, linha.fim),
+      })
       mapa.set(linha.evento_id, lista)
     }
   }
@@ -198,6 +213,23 @@ export function ultimoDiaDoMes(ano: number, mes: number): DataISO {
 }
 
 /**
+ * Eventos cuja ocorrência do último dia do mês anterior termina depois da
+ * meia-noite: eles aparecem no dia 1 do mês (seção 6.6). O intervalo é
+ * semiaberto, então um término exatamente às 00:00 não conta.
+ */
+async function idsQueContinuamPara(primeiroDia: DataISO): Promise<string[]> {
+  const anterior = adicionarDias(primeiroDia, -1)
+  const meiaNoite = instanteParaTimestamp(diasDesdeEpoca(primeiroDia) * 1440)
+  const { data, error } = await supabase
+    .from('evento_ocorrencias')
+    .select('evento_id')
+    .eq('data', anterior)
+    .gt('fim', meiaNoite)
+  if (error !== null) throw new Error(`Falha ao consultar continuações: ${error.message}`)
+  return [...new Set(((data ?? []) as { evento_id: string }[]).map((l) => l.evento_id))]
+}
+
+/**
  * Eventos com alguma ocorrência no mês (RF-2.1), incluindo os que começam no
  * dia anterior e continuam para dentro do mês (RF-1.2).
  */
@@ -206,7 +238,11 @@ export async function carregarEventosDoMes(ano: number, mes: number): Promise<Ev
   const inicio = `${prefixo}01`
   const fim = ultimoDiaDoMes(ano, mes)
 
-  const ids = await idsComOcorrencia(inicio, fim)
+  const [idsNoMes, idsContinuam] = await Promise.all([
+    idsComOcorrencia(inicio, fim),
+    idsQueContinuamPara(inicio),
+  ])
+  const ids = [...new Set([...idsNoMes, ...idsContinuam])]
   if (ids.length === 0) return { eventos: [], ocorrencias: new Map() }
 
   const [eventos, ocorrencias] = await Promise.all([

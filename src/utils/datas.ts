@@ -271,6 +271,22 @@ export function instanteDeTimestamp(iso: string): Instante {
   return Math.round((ms - 3 * 60 * 60 * 1000) / 60_000)
 }
 
+/**
+ * Timestamps de início/fim de uma ocorrência (timestamptz) → minutos do dia de
+ * referência. O fim fica acima de 1440 quando cruza a meia-noite.
+ */
+export function horarioDeTimestamps(
+  data: DataISO,
+  inicioIso: string,
+  fimIso: string,
+): IntervaloHorario {
+  const base = diasDesdeEpoca(data) * MINUTOS_POR_DIA
+  return {
+    inicio: instanteDeTimestamp(inicioIso) - base,
+    fim: instanteDeTimestamp(fimIso) - base,
+  }
+}
+
 /** Desloca uma DataISO em n dias (n pode ser negativo). */
 export function adicionarDias(data: DataISO, n: number): DataISO {
   return dataDeDias(diasDesdeEpoca(data) + n)
@@ -514,7 +530,9 @@ export function sobrepoe(a: { inicio: Instante; fim: Instante }, b: { inicio: In
 /** Dias em que a ocorrência aparece, incluindo continuação após a meia-noite. */
 export function diasDaOcorrencia(ocorrencia: Ocorrencia): readonly DataISO[] {
   const dias: DataISO[] = []
-  const fimDias = diasDesdeEpoca(ocorrencia.data) + Math.floor(ocorrencia.horario.fim / MINUTOS_POR_DIA)
+  // Intervalo semiaberto: terminar exatamente às 00:00 não invade o dia seguinte.
+  const diasExtras = Math.ceil(ocorrencia.horario.fim / MINUTOS_POR_DIA) - 1
+  const fimDias = diasDesdeEpoca(ocorrencia.data) + diasExtras
   let diasAtual = diasDesdeEpoca(ocorrencia.data)
   while (true) {
     dias.push(dataDeDias(diasAtual))

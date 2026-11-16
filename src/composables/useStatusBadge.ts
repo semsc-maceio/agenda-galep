@@ -1,5 +1,5 @@
 import { computed, type ComputedRef } from 'vue'
-import { ROTULOS_STATUS } from '@/components/tabela/colunasEvento'
+import { ICONES_STATUS, ROTULOS_STATUS } from '@/components/tabela/colunasEvento'
 import type { StatusEvento } from '@/types/evento'
 
 /**
@@ -17,17 +17,9 @@ export interface StatusBadgeApi {
   readonly classe: ComputedRef<string>
 }
 
-const ICONES: Readonly<Record<StatusEvento, string>> = {
-  PENDENTE: '◷',
-  AUTORIZADO: '✓',
-  INDEFERIDO: '×',
-  DESISTENTE: '–',
-  IRREGULAR: '!',
-}
-
 export function useStatusBadge(props: StatusBadgeProps): StatusBadgeApi {
   const rotulo = computed<string>(() => ROTULOS_STATUS[props.status])
-  const icone = computed<string>(() => ICONES[props.status])
+  const icone = computed<string>(() => ICONES_STATUS[props.status])
   const classe = computed<string>(() => `selo selo--${props.status.toLowerCase()}`)
   return { rotulo, icone, classe }
 }
