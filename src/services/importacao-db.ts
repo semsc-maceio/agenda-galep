@@ -1,6 +1,7 @@
 import { supabase } from './supabase'
 import type { Bairro, Natureza } from '@/types/catalogo'
 import type { RegistroEvento } from './importacao'
+import { chaveComparacao } from '@/utils/normalizacao'
 
 /**
  * Consultas e gravação para a Feature 0 (importação). Nenhum id de linha é
@@ -36,13 +37,25 @@ export async function carregarBairros(): Promise<Bairro[]> {
 }
 
 export async function criarNatureza(nome: string): Promise<Natureza> {
+  const normalizado = nome.trim().toUpperCase()
   const { data, error } = await supabase
     .from('naturezas')
-    .insert({ nome: nome.trim().toUpperCase() })
+    .insert({ nome: normalizado, chave: chaveComparacao(normalizado) })
     .select('id, nome, situacao')
     .single()
-  if (error !== null) throw new Error(`Falha ao criar natureza "${nome}": ${error.message}`)
+  if (error !== null) throw new Error(traduzirErroNatureza(nome, error.message))
   return data as Natureza
+}
+
+/** Mensagens de cadastro de natureza em pt-BR (RLS e nome repetido). */
+function traduzirErroNatureza(nome: string, mensagem: string): string {
+  if (mensagem.includes('row-level security')) {
+    return 'Apenas administradores podem cadastrar naturezas.'
+  }
+  if (mensagem.includes('naturezas_nome_key') || mensagem.includes('naturezas_chave_key')) {
+    return `Já existe a natureza "${nome.trim().toUpperCase()}".`
+  }
+  return `Falha ao criar natureza "${nome}": ${mensagem}`
 }
 
 /** Cadastra o valor desconhecido como apelido do bairro escolhido (RF-0.4). */

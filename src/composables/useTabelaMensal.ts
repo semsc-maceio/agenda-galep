@@ -258,22 +258,19 @@ export function useTabelaMensal(): TabelaMensalApi {
     if (timerBusca !== undefined) clearTimeout(timerBusca)
   })
 
-  // Catálogos dos filtros e do formulário: falha deixa as listas vazias.
+  // Catálogos dos filtros e do formulário: cada consulta é independente para
+  // que a falha de uma (rede, RLS) não esvazie as demais listas.
   async function carregarAuxiliares(): Promise<void> {
-    try {
-      const [listaNaturezas, listaTipos, listaAnos, listaBairros] = await Promise.all([
-        carregarNaturezas(),
-        carregarTiposEspaco(),
-        anosDisponiveis(),
-        carregarBairros(),
-      ])
-      naturezas.value = listaNaturezas
-      tiposEspaco.value = listaTipos
-      anos.value = listaAnos
-      bairros.value = listaBairros
-    } catch {
-      // A tabela continua funcionando sem os catálogos.
-    }
+    const [listaNaturezas, listaTipos, listaAnos, listaBairros] = await Promise.allSettled([
+      carregarNaturezas(),
+      carregarTiposEspaco(),
+      anosDisponiveis(),
+      carregarBairros(),
+    ])
+    if (listaNaturezas.status === 'fulfilled') naturezas.value = listaNaturezas.value
+    if (listaTipos.status === 'fulfilled') tiposEspaco.value = listaTipos.value
+    if (listaAnos.status === 'fulfilled') anos.value = listaAnos.value
+    if (listaBairros.status === 'fulfilled') bairros.value = listaBairros.value
   }
   void carregarAuxiliares()
 
