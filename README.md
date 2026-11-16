@@ -34,7 +34,10 @@ npm run build      # build de produção
 
 1. Copie `.env.example` para `.env.local` e preencha com o projeto Supabase do
    ambiente (dev ou produção — projetos separados, seção 9 da especificação).
-2. Aplique as migrações: `supabase db push` (ou `supabase/migrations/*.sql`).
+2. Aplique as migrações: `supabase db push --remote` (ou `supabase/migrations/*.sql`).
+3. (Opcional) Popule eventos fictícios para testar as visões:
+   `supabase db query --remote --yes -f supabase/snippets/seed-ficticio.sql`.
+   Para remover depois: `delete from public.eventos where numero_processo like 'TESTE %';`.
 
 ## Estrutura
 
@@ -58,7 +61,8 @@ supabase/
 2. ✅ **Importação de CSV (Feature 0) + componente de tabela.**
 3. ✅ **Tabela mensal** — linha rascunho, formulário de novo evento, modal de
    detalhe com edição/exclusão e verificação prévia de conflitos de local.
-4. Calendário com modal do dia.
+4. ✅ **Calendário** — grade mensal, indicadores por status, modal do dia e
+   modais empilhados.
 5. Conflitos: detecção no banco, kanban, histórico de status.
 6. Dashboard: cartões, agregações e mapa coroplético.
 7. Endurecimento: a11y, E2E, desempenho, segurança.
