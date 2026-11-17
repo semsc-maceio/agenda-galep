@@ -15,6 +15,8 @@ export interface EventoConflitanteResumo {
   readonly bairroTexto: string
   readonly publicoEstimado: number | null
   readonly grandePorte: boolean
+  /** Natureza, para o filtro do kanban (RF-4.6). */
+  readonly naturezaId: string
 }
 
 /** Um bloco de ocupação em conflito, dentro de um grupo (RF-4.10). */

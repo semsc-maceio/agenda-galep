@@ -51,6 +51,8 @@ export interface HistoricoStatus {
   readonly anterior: string
   readonly novo: string
   readonly por: string
+  /** E-mail de quem decidiu (junção com perfis), para exibição. */
+  readonly porEmail: string | null
   readonly em: string
   readonly observacao: string | null
 }

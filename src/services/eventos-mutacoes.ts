@@ -125,6 +125,15 @@ export async function verificarConflitos(
 
 /** Mensagens do banco (RAISE das funções e violações de restrição) em pt-BR. */
 export function traduzirErroBanco(mensagem: string): string {
+  if (mensagem.startsWith('AUTORIZACAO_BLOQUEADA|')) {
+    const partes = mensagem.split('|')
+    const processo = partes[1] ?? ''
+    const nome = (partes[2] ?? '').split(':')[0]?.trim() ?? ''
+    return (
+      `Não é possível autorizar: ${processo} — ${nome} já está autorizado ` +
+      'para este local no mesmo período.'
+    )
+  }
   if (mensagem.includes('eventos_numero_processo_key') || mensagem.includes('duplicate key value')) {
     return 'Já existe um evento cadastrado com este número de processo.'
   }

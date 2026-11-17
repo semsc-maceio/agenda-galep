@@ -95,9 +95,10 @@ export async function processosExistentes(): Promise<Set<string>> {
 }
 
 /**
- * Grava em lotes (RF-0.5). Cada lote é um único INSERT (transacional no
- * PostgREST); se o lote falhar, cai para linha a linha para não perder as
- * boas — linhas com erro nunca interrompem as demais.
+ * Grava em lotes (RF-0.5) via RPC `importar_lote_eventos`: cada linha é um
+ * INSERT próprio dentro do lote, com erro isolado — uma linha rejeitada
+ * nunca interrompe as demais. A RPC libera o bloqueio de autorização dentro
+ * do lote, porque a base importada pode conter conflitos pré-existentes.
  */
 export async function gravarEmLotes(
   registros: readonly RegistroEvento[],
@@ -107,21 +108,34 @@ export async function gravarEmLotes(
   const rejeitadas: { linhaIndice: number; motivo: string }[] = []
   for (let inicio = 0; inicio < registros.length; inicio += tamanhoLote) {
     const lote = registros.slice(inicio, inicio + tamanhoLote)
-    const { error } = await supabase.from('eventos').insert(lote)
-    if (error === null) {
-      aoProgredir?.(Math.min(inicio + tamanhoLote, registros.length), registros.length)
-      continue
+    const linhas = lote.map((registro) => ({
+      numero_processo: registro.numero_processo,
+      solicitacao: registro.solicitacao,
+      nome_evento: registro.nome_evento,
+      responsavel: registro.responsavel,
+      endereco: registro.endereco,
+      bairro_texto: registro.bairro_texto,
+      bairro_id: registro.bairro_id,
+      montagem_texto: registro.montagem_texto,
+      datas_texto: registro.datas_texto,
+      horario_texto: registro.horario_texto,
+      desmontagem_texto: registro.desmontagem_texto,
+      natureza_id: registro.natureza_id,
+      publico_estimado: registro.publico_estimado,
+      status: registro.status,
+      observacoes: registro.observacoes,
+    }))
+    const { data, error } = await supabase.rpc('importar_lote_eventos', { p_linhas: linhas })
+    if (error !== null) throw new Error(`Falha ao gravar o lote: ${error.message}`)
+    const erros = (data ?? []) as { indice: number; erro: string }[]
+    for (const erro of erros) {
+      rejeitadas.push({
+        linhaIndice: inicio + erro.indice,
+        motivo: erro.erro,
+      })
     }
-    // Lote rejeitado: tenta linha a linha para isolar os problemas.
-    for (let i = 0; i < lote.length; i += 1) {
-      const registro = lote[i]
-      if (registro === undefined) continue
-      const { error: erroLinha } = await supabase.from('eventos').insert(registro)
-      if (erroLinha !== null) {
-        rejeitadas.push({ linhaIndice: inicio + i, motivo: erroLinha.message })
-      }
-      aoProgredir?.(inicio + i + 1, registros.length)
-    }
+    const gravadas = inicio + lote.length - erros.length
+    aoProgredir?.(gravadas, registros.length)
   }
   return rejeitadas
 }
