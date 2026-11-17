@@ -1,4 +1,5 @@
-import { computed, ref, type ComputedRef, type Ref } from 'vue'
+import { computed, ref, watch, type ComputedRef, type Ref } from 'vue'
+import { carregarHistorico } from '@/services/conflitos'
 import { excluirEvento } from '@/services/eventos-mutacoes'
 import { useAuthStore } from '@/stores/auth'
 import type { Evento } from '@/types/evento'
@@ -6,9 +7,9 @@ import { formatarDataBR, formatarHora } from '@/utils/formatacao'
 
 /**
  * Modal de detalhe do evento (RF-1.4): todos os campos em modo leitura, as
- * ocorrências resolvidas e a exclusão lógica com confirmação — permitida
- * apenas ao administrador (o botão só aparece para ele e o serviço repete a
- * checagem).
+ * ocorrências resolvidas, o histórico de status (RF-4.5) e a exclusão lógica
+ * com confirmação — permitida apenas ao administrador (o botão só aparece
+ * para ele e o serviço repete a checagem).
  */
 
 export interface DetalheEventoProps {
@@ -32,9 +33,22 @@ export interface SecaoDetalhe {
   readonly itens: readonly ItemDetalhe[]
 }
 
+export interface ItemHistorico {
+  /** Quando: data e hora da mudança. */
+  readonly quando: string
+  /** Mudança: "de X para Y" ou "criado como Y". */
+  readonly mudanca: string
+  /** Quem decidiu (e-mail) ou "—". */
+  readonly por: string
+  /** Observação da decisão (caixa alta), quando houver. */
+  readonly observacao: string | null
+}
+
 export interface DetalheEventoApi {
   readonly secoes: ComputedRef<readonly SecaoDetalhe[]>
   readonly ocorrencias: ComputedRef<readonly string[]>
+  readonly historico: Ref<readonly ItemHistorico[]>
+  readonly historicoCarregando: Ref<boolean>
   readonly confirmandoExclusao: Ref<boolean>
   readonly excluindo: Ref<boolean>
   readonly erro: Ref<string>
@@ -172,9 +186,48 @@ export function useDetalheEvento(
     emit('fechar')
   }
 
+  // -------------------------------------------------------------------------
+  // Histórico de status (RF-4.5): quem, quando, anterior, novo e observação.
+  // Recarrega quando o detalhe abre para outro evento ou após uma edição.
+  // -------------------------------------------------------------------------
+
+  const historico = ref<readonly ItemHistorico[]>([])
+  const historicoCarregando = ref<boolean>(false)
+
+  async function carregarHistoricoDoEvento(): Promise<void> {
+    historicoCarregando.value = true
+    try {
+      const registros = await carregarHistorico(props.evento.id)
+      historico.value = registros.map((registro) => ({
+        quando: dataHoraDe(registro.em),
+        mudanca:
+          registro.anterior.length === 0
+            ? `criado como ${registro.novo}`
+            : `de ${registro.anterior} para ${registro.novo}`,
+        por: registro.porEmail ?? '—',
+        observacao: registro.observacao !== null && registro.observacao.length > 0 ? registro.observacao : null,
+      }))
+    } catch {
+      // O histórico é informativo: a falha não deve bloquear o detalhe.
+      historico.value = []
+    } finally {
+      historicoCarregando.value = false
+    }
+  }
+
+  watch(
+    () => props.evento.id,
+    () => {
+      void carregarHistoricoDoEvento()
+    },
+    { immediate: true },
+  )
+
   return {
     secoes,
     ocorrencias,
+    historico,
+    historicoCarregando,
     confirmandoExclusao,
     excluindo,
     erro,

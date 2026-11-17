@@ -7,7 +7,7 @@ const props = defineProps<DetalheEventoProps>()
 const emit = defineEmits<DetalheEventoEmits>()
 
 const {
-  secoes, ocorrencias, confirmandoExclusao, excluindo, erro,
+  secoes, ocorrencias, historico, historicoCarregando, confirmandoExclusao, excluindo, erro,
   pedirExclusao, cancelarExclusao, confirmarExclusao, editar, fechar,
 } = useDetalheEvento(props, emit)
 </script>
@@ -36,6 +36,26 @@ const {
       <h4 class="detalhe__titulo">Blocos de datas</h4>
       <ul class="detalhe__blocos">
         <li v-for="(texto, i) in ocorrencias" :key="i">{{ texto }}</li>
+      </ul>
+    </section>
+
+    <section class="detalhe__secao">
+      <h4 class="detalhe__titulo">Histórico de status</h4>
+      <p v-if="historicoCarregando && historico.length === 0" class="detalhe__historico-vazio">
+        Carregando histórico…
+      </p>
+      <p v-else-if="historico.length === 0" class="detalhe__historico-vazio">
+        Nenhuma mudança de status registrada.
+      </p>
+      <ul v-else class="detalhe__historico">
+        <li v-for="(registro, i) in historico" :key="i" class="detalhe__historico-item">
+          <span class="detalhe__historico-quando">{{ registro.quando }}</span>
+          <span class="detalhe__historico-mudanca">{{ registro.mudanca }}</span>
+          <span class="detalhe__historico-por">por {{ registro.por }}</span>
+          <span v-if="registro.observacao !== null" class="detalhe__historico-observacao">
+            “{{ registro.observacao }}”
+          </span>
+        </li>
       </ul>
     </section>
 
