@@ -128,6 +128,7 @@ const {
       @mudar-pagina="mudarPagina"
       @abrir="abrir"
       @novo="abrirRascunho"
+      @conflito="$emit('conflito', $event)"
       @rascunho-editar="aoEditarCelulaRascunho"
       @rascunho-focar="aoFocarCelulaRascunho"
       @rascunho-sair="aoSairCelulaRascunho"

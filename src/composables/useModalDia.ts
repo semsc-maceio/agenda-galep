@@ -50,6 +50,8 @@ export interface ModalDiaEmits {
   (e: 'abrir', evento: Evento): void
   /** Evento criado pela linha de rascunho, com a primeira data (RF-2.3). */
   (e: 'criado', dataPrimeira: DataISO): void
+  /** Clique no indicador de conflito da linha (RF-4.8). */
+  (e: 'conflito', eventoId: string): void
 }
 
 export interface ModalDiaApi {

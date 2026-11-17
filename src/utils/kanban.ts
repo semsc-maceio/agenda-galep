@@ -245,6 +245,37 @@ export const ROTULOS_TIPO_CONFLITO: Readonly<Record<string, string>> = {
   COTACAO_MULTIPLA: 'Cotação múltipla',
 }
 
+/** Resumo do conflito de um evento, para os indicadores das outras telas (RF-4.8). */
+export interface ConflitoDoEvento {
+  readonly tipo: GrupoConflito['tipo']
+  readonly rotulo: string
+  /** Identificador da raia no kanban, para abrir já filtrado no grupo. */
+  readonly raiaId: string
+}
+
+/**
+ * Índice evento → conflito (RF-4.8): a partir dos grupos detectados, diz
+ * para cada evento qual é o tipo do seu conflito e em qual raia do kanban
+ * ele está. Um evento participa de um único grupo por período (os grupos
+ * não se cruzam), então o último grupo que o contém vale.
+ */
+export function indiceDeConflitos(
+  grupos: readonly GrupoConflito[],
+): ReadonlyMap<string, ConflitoDoEvento> {
+  const indice = new Map<string, ConflitoDoEvento>()
+  for (const grupo of grupos) {
+    const raiaId = idDaRaia(grupo)
+    for (const evento of grupo.eventos) {
+      indice.set(evento.id, {
+        tipo: grupo.tipo,
+        rotulo: ROTULOS_TIPO_CONFLITO[grupo.tipo] ?? '',
+        raiaId,
+      })
+    }
+  }
+  return indice
+}
+
 /**
  * Destinos de movimento de um card (RF-4.3): todas as colunas exceto a atual.
  */

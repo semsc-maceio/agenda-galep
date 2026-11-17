@@ -11,6 +11,7 @@ const {
   estado, mensagemErro,
   mesAnterior, proximoMes, aoSelecionarMes, aoSelecionarAno, irParaHoje,
   classeDia, rotuloDia, classeMarcador, rotuloMarcador, iconeStatus,
+  rotuloConflitoDia, abrirConflito,
   diaAberto, dadosDia, estadoDia, mensagemErroDia,
   abrirDia, fecharDia, diaAnterior, diaSeguinte,
   naturezas, tiposEspaco, bairros, eAdmin, dataInicial,
@@ -132,6 +133,13 @@ const {
                 class="calendario__marcador calendario__marcador--extra"
                 :title="`Mais ${dia.resumo.statusesExtras} status`"
               >+{{ dia.resumo.statusesExtras }}</span>
+              <span
+                v-if="rotuloConflitoDia(dia.data) !== ''"
+                class="calendario__marcador calendario__marcador--conflito"
+                :title="`Conflito de ocupação: ${rotuloConflitoDia(dia.data)} — abra o dia para ir ao kanban`"
+              >
+                <span aria-hidden="true">⚠</span> {{ rotuloConflitoDia(dia.data) }}
+              </span>
             </span>
 
             <span v-if="dia.resumo.continuacao" class="calendario__continua">↪ continua</span>
@@ -171,6 +179,7 @@ const {
         @dia-seguinte="diaSeguinte"
         @abrir="abrirDetalheEvento"
         @criado="aoCriadoNoDia"
+        @conflito="abrirConflito"
       />
     </Modal>
 

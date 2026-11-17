@@ -2635,3 +2635,95 @@ tbody tr.tabela__rascunho--ativa:hover .tabela__celula {
   font-size: 12.5px;
   color: #98a2b3;
 }
+
+/* Indicadores de conflito nas outras telas (RF-4.8) ------------------------- */
+
+.tabela__nota--conflito {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  margin-top: 4px;
+  padding: 1px 7px;
+  border: 1px solid #fecdca;
+  border-radius: 10px;
+  background: #fef3f2;
+  color: var(--cor-erro);
+  font-size: 11px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.tabela__nota--conflito:hover,
+.tabela__nota--conflito:focus-visible {
+  border-color: var(--cor-erro);
+  outline: none;
+  box-shadow: 0 0 0 3px rgb(180 35 24 / 0.12);
+}
+
+.calendario__marcador--conflito {
+  border: 1px solid #fecdca;
+  background: #fef3f2;
+  color: var(--cor-erro);
+}
+
+.kanban-foco {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 14px;
+  margin-bottom: 16px;
+  border: 1px solid #b2ddff;
+  border-radius: 8px;
+  background: #eff8ff;
+  color: #175cd3;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.detalhe__selos {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 6px;
+}
+
+.detalhe__conflito {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  height: 26px;
+  padding: 0 10px;
+  border-radius: 13px;
+  border: 1px solid transparent;
+  font-family: inherit;
+  font-size: 11.5px;
+  font-weight: 700;
+  letter-spacing: 0.03em;
+  cursor: pointer;
+}
+
+.detalhe__conflito--critico {
+  border-color: #fecdca;
+  background: #fef3f2;
+  color: var(--cor-erro);
+}
+
+.detalhe__conflito--atencao {
+  border-color: #fedf89;
+  background: #fffaeb;
+  color: #b54708;
+}
+
+.detalhe__conflito--cotacao-multipla {
+  border-color: #b2ddff;
+  background: #eff8ff;
+  color: var(--cor-primaria);
+}
+
+.detalhe__conflito:hover,
+.detalhe__conflito:focus-visible {
+  filter: brightness(0.96);
+  outline: none;
+  box-shadow: 0 0 0 3px rgb(11 92 173 / 0.12);
+}

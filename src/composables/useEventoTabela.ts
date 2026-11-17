@@ -32,6 +32,8 @@ export interface EventoTabelaEmits {
   (e: 'mudar-pagina', pagina: number): void
   (e: 'abrir', evento: Evento): void
   (e: 'novo'): void
+  /** Clique no indicador de conflito da linha (RF-4.8). */
+  (e: 'conflito', eventoId: string): void
   (e: 'rascunho-editar', campo: CampoEvento, evento: Event): void
   (e: 'rascunho-focar', campo: CampoEvento): void
   (e: 'rascunho-sair', campo: CampoEvento): void

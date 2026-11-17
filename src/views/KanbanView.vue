@@ -21,6 +21,7 @@ const {
   confirmarMover, cancelarMover, salvarObservacao, cancelarObservacao,
   confirmarLote, cancelarLote,
   eAdmin, eventoAtivo, formularioAberto, detalheAberto, mensagemAcao, tituloModal,
+  grupoFoco, limparFoco,
   abrirDetalhe, editarEventoAtivo, fecharEdicao,
   aoSalvarEvento, aoExcluirEvento, limparMensagem,
 } = useKanban()
@@ -124,6 +125,12 @@ const {
         </span>
       </p>
     </section>
+
+    <p v-if="grupoFoco !== null" class="kanban-foco" role="status">
+      Exibindo somente o grupo escolhido em outra tela.
+      <button type="button" class="aviso-acao__acao" @click="limparFoco">Mostrar todos os conflitos</button>
+      <button type="button" class="aviso-acao__fechar" aria-label="Limpar foco" @click="limparFoco">×</button>
+    </p>
 
     <p v-if="erroMovimento.length > 0" class="kanban-erro" role="alert">
       {{ erroMovimento }}

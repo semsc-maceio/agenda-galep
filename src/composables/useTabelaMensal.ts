@@ -10,6 +10,7 @@ import {
 } from '@/services/eventos'
 import { carregarBairros, carregarNaturezas } from '@/services/importacao-db'
 import { useAuthStore } from '@/stores/auth'
+import { useCacheConflitosStore } from '@/stores/cacheConflitos'
 import { useCacheEventosStore } from '@/stores/cacheEventos'
 import { useEdicaoEventos } from './useEdicaoEventos'
 import type { DestinoMensagem, ModoEdicao } from './useEdicaoEventos'
@@ -43,6 +44,7 @@ import type {
   LinhaTabela,
 } from '@/types/tabela'
 import { FILTROS_VAZIOS } from '@/types/tabela'
+import { indiceDeConflitos, ROTULOS_TIPO_CONFLITO } from '@/utils/kanban'
 
 /**
  * Estado completo da TabelaView (seção 8 + RF-G4/RT-8): navegação mensal com
@@ -123,6 +125,8 @@ export interface TabelaMensalApi {
   aoFocarCelulaRascunho(campo: CampoEvento): void
   aoSairCelulaRascunho(campo: CampoEvento): void
   aoTeclarCelulaRascunho(campo: CampoEvento, evento: KeyboardEvent): void
+  /** Abre o kanban filtrado no grupo do evento (RF-4.8). */
+  abrirConflito(eventoId: string): Promise<void>
   irParaMesDaMensagem(): void
 }
 
@@ -130,6 +134,7 @@ export function useTabelaMensal(): TabelaMensalApi {
   const route = useRoute()
   const router = useRouter()
   const cacheEventos = useCacheEventosStore()
+  const cacheConflitos = useCacheConflitosStore()
   const auth = useAuthStore()
 
   const hoje = hojeMaceio()
@@ -299,6 +304,9 @@ export function useTabelaMensal(): TabelaMensalApi {
       void carregarMes()
       if (escopo.value === 'TODOS') void executarBuscaTodos()
       void carregarAuxiliares()
+      // A detecção de conflitos depende de status/datas/horário/endereço.
+      cacheConflitos.invalidar()
+      void cacheConflitos.carregar(ano.value, mes.value).catch(() => undefined)
     },
   })
 
@@ -314,6 +322,8 @@ export function useTabelaMensal(): TabelaMensalApi {
       void carregarMes()
       if (escopo.value === 'TODOS') void executarBuscaTodos()
       void carregarAuxiliares()
+      cacheConflitos.invalidar()
+      void cacheConflitos.carregar(ano.value, mes.value).catch(() => undefined)
       const partes = dataPrimeira.split('-')
       const anoEvento = Number(partes[0])
       const mesEvento = Number(partes[1])
@@ -357,6 +367,34 @@ export function useTabelaMensal(): TabelaMensalApi {
 
   const cacheEntrada = computed(() => cacheEventos.entradaDe(ano.value, mes.value))
 
+  // -------------------------------------------------------------------------
+  // Indicadores de conflito (RF-4.8): detecção sob demanda do mês exibido,
+  // compartilhada com o kanban via cacheConflitos.
+  // -------------------------------------------------------------------------
+
+  const indiceConflitos = computed(() =>
+    indiceDeConflitos(cacheConflitos.entradaDe(ano.value, mes.value)?.grupos ?? []),
+  )
+
+  watch([ano, mes], () => {
+    void cacheConflitos.carregar(ano.value, mes.value).catch(() => undefined)
+  }, { immediate: true })
+
+  /** Abre o kanban já filtrado no grupo do evento (RF-4.8). */
+  async function abrirConflito(eventoId: string): Promise<void> {
+    let conflito = indiceConflitos.value.get(eventoId)
+    if (conflito === undefined && cacheConflitos.entradaDe(ano.value, mes.value)?.estado !== 'PRONTO') {
+      // Detecção ainda em andamento: espera o mês ficar pronto para não perder o clique.
+      await cacheConflitos.carregar(ano.value, mes.value).catch(() => [])
+      conflito = indiceConflitos.value.get(eventoId)
+    }
+    if (conflito === undefined) return
+    void router.push({
+      path: '/kanban',
+      query: { ano: String(ano.value), mes: String(mes.value), grupo: conflito.raiaId },
+    })
+  }
+
   /** Indicadores RT-10 no contexto do mês em exibição. */
   function linhasDoMes(): readonly LinhaTabela<Evento>[] {
     const dados = cacheEntrada.value
@@ -383,6 +421,11 @@ export function useTabelaMensal(): TabelaMensalApi {
       }
       const noMes = ocorrencias.filter((o) => o.data.startsWith(prefixo)).length
       if (noMes > 1) indicadores.push({ tipo: 'N_DATAS', texto: `${noMes} datas` })
+      // Conflito do evento neste período (RF-4.8): ícone clicável com o tipo.
+      const conflito = indiceConflitos.value.get(evento.id)
+      if (conflito !== undefined) {
+        indicadores.push({ tipo: 'CONFLITO', texto: ROTULOS_TIPO_CONFLITO[conflito.tipo] ?? '' })
+      }
       return {
         item: evento,
         indicadores,
@@ -618,6 +661,7 @@ export function useTabelaMensal(): TabelaMensalApi {
     aoFocarCelulaRascunho: rascunho.aoFocarCelula,
     aoSairCelulaRascunho: rascunho.aoSairCelula,
     aoTeclarCelulaRascunho: rascunho.aoTeclarCelula,
+    abrirConflito,
     irParaMesDaMensagem,
   }
 }

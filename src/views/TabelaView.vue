@@ -21,6 +21,7 @@ const {
   aoSalvarEvento, aoExcluirEvento, limparMensagem,
   rascunhoAtivo, rascunhoVisao, destinoMensagem, salvarRascunho, descartarRascunho,
   aoEditarCelulaRascunho, aoFocarCelulaRascunho, aoSairCelulaRascunho, aoTeclarCelulaRascunho,
+  abrirConflito,
   irParaMesDaMensagem,
 } = useTabelaMensal()
 </script>
@@ -225,6 +226,7 @@ const {
         @mudar-pagina="mudarPagina"
         @abrir="abrirDetalheEvento"
         @novo="abrirNovoEvento"
+        @conflito="abrirConflito"
         @rascunho-editar="aoEditarCelulaRascunho"
         @rascunho-focar="aoFocarCelulaRascunho"
         @rascunho-sair="aoSairCelulaRascunho"

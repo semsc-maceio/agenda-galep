@@ -7,7 +7,9 @@ const props = defineProps<DetalheEventoProps>()
 const emit = defineEmits<DetalheEventoEmits>()
 
 const {
-  secoes, ocorrencias, historico, historicoCarregando, confirmandoExclusao, excluindo, erro,
+  secoes, ocorrencias, historico, historicoCarregando,
+  conflito, rotuloConflito, classeConflito, abrirConflito,
+  confirmandoExclusao, excluindo, erro,
   pedirExclusao, cancelarExclusao, confirmarExclusao, editar, fechar,
 } = useDetalheEvento(props, emit)
 </script>
@@ -19,7 +21,18 @@ const {
         <h3 class="detalhe__nome">{{ evento.nomeEvento }}</h3>
         <p class="detalhe__processo">{{ evento.numeroProcesso }}</p>
       </div>
-      <StatusBadge :status="evento.status" />
+      <div class="detalhe__selos">
+        <StatusBadge :status="evento.status" />
+        <button
+          v-if="conflito !== null"
+          type="button"
+          :class="classeConflito"
+          title="Abrir no kanban de conflitos, filtrado neste grupo"
+          @click="abrirConflito"
+        >
+          <span aria-hidden="true">⚠</span> Conflito: {{ rotuloConflito }}
+        </button>
+      </div>
     </header>
 
     <section v-for="secao in secoes" :key="secao.titulo" class="detalhe__secao">

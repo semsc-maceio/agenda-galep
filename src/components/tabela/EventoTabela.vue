@@ -92,7 +92,14 @@ const {
                   v-for="indicador in linha.indicadores"
                   :key="indicador.tipo"
                   class="tabela__nota"
-                >{{ indicador.texto }}</span>
+                  :class="{ 'tabela__nota--conflito': indicador.tipo === 'CONFLITO' }"
+                  :role="indicador.tipo === 'CONFLITO' ? 'button' : undefined"
+                  :tabindex="indicador.tipo === 'CONFLITO' ? 0 : undefined"
+                  :aria-label="indicador.tipo === 'CONFLITO' ? `Abrir o conflito ${indicador.texto} no kanban` : undefined"
+                  @click.stop="indicador.tipo === 'CONFLITO' && $emit('conflito', linha.item.id)"
+                  @keydown.enter.stop="indicador.tipo === 'CONFLITO' && $emit('conflito', linha.item.id)"
+                  @keydown.space.prevent.stop="indicador.tipo === 'CONFLITO' && $emit('conflito', linha.item.id)"
+                >{{ indicador.texto }} <span v-if="indicador.tipo === 'CONFLITO'" aria-hidden="true">⚠</span></span>
               </template>
               <TextoDestacado
                 v-else

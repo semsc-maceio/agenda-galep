@@ -11,6 +11,7 @@ import {
   filtrarRaias,
   grupoResolvido,
   idDaRaia,
+  indiceDeConflitos,
   montarRaias,
   textoDaJanela,
   textoDoBloco,
@@ -388,6 +389,49 @@ describe('destinosDe', () => {
       'AUTORIZADO',
       'INDEFERIDO',
     ])
+  })
+})
+
+describe('indiceDeConflitos', () => {
+  const critico = grupo({
+    chaveLocal: 'PRACA A',
+    tipo: 'CRITICO',
+    eventos: [
+      { id: 'e1', status: 'AUTORIZADO' },
+      { id: 'e2', status: 'PENDENTE' },
+    ],
+    blocos: [
+      { eventoId: 'e1', inicio: ['2026-11-14', 18 * 60], fim: ['2026-11-15', 0] },
+      { eventoId: 'e2', inicio: ['2026-11-14', 20 * 60], fim: ['2026-11-15', 0] },
+    ],
+  })
+  const atencao = grupo({
+    chaveLocal: 'PRACA B',
+    tipo: 'ATENCAO',
+    eventos: [
+      { id: 'e3', status: 'PENDENTE' },
+      { id: 'e4', status: 'PENDENTE' },
+    ],
+    blocos: [
+      { eventoId: 'e3', inicio: ['2026-11-20', 8 * 60], fim: ['2026-11-21', 0] },
+      { eventoId: 'e4', inicio: ['2026-11-20', 9 * 60], fim: ['2026-11-21', 0] },
+    ],
+  })
+
+  it('mapeia cada evento para o tipo e a raia do seu grupo', () => {
+    const indice = indiceDeConflitos([critico, atencao])
+    expect(indice.get('e1')).toEqual({
+      tipo: 'CRITICO',
+      rotulo: 'Crítico',
+      raiaId: idDaRaia(critico),
+    })
+    expect(indice.get('e3')?.rotulo).toBe('Atenção')
+    expect(indice.get('e3')?.raiaId).toBe(idDaRaia(atencao))
+  })
+
+  it('não inventa conflito para evento fora dos grupos', () => {
+    expect(indiceDeConflitos([critico]).get('e3')).toBeUndefined()
+    expect(indiceDeConflitos([]).size).toBe(0)
   })
 })
 

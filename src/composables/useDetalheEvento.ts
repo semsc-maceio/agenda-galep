@@ -1,15 +1,20 @@
 import { computed, ref, watch, type ComputedRef, type Ref } from 'vue'
+import { useRouter } from 'vue-router'
 import { carregarHistorico } from '@/services/conflitos'
 import { excluirEvento } from '@/services/eventos-mutacoes'
 import { useAuthStore } from '@/stores/auth'
+import { useCacheConflitosStore } from '@/stores/cacheConflitos'
 import type { Evento } from '@/types/evento'
+import { indiceDeConflitos, ROTULOS_TIPO_CONFLITO, type ConflitoDoEvento } from '@/utils/kanban'
+import { adicionarDias } from '@/utils/datas'
 import { formatarDataBR, formatarHora } from '@/utils/formatacao'
 
 /**
  * Modal de detalhe do evento (RF-1.4): todos os campos em modo leitura, as
- * ocorrências resolvidas, o histórico de status (RF-4.5) e a exclusão lógica
- * com confirmação — permitida apenas ao administrador (o botão só aparece
- * para ele e o serviço repete a checagem).
+ * ocorrências resolvidas, o histórico de status (RF-4.5), o indicador de
+ * conflito com clique para o kanban (RF-4.8) e a exclusão lógica com
+ * confirmação — permitida apenas ao administrador (o botão só aparece para
+ * ele e o serviço repete a checagem).
  */
 
 export interface DetalheEventoProps {
@@ -33,6 +38,13 @@ export interface SecaoDetalhe {
   readonly itens: readonly ItemDetalhe[]
 }
 
+/** Conflito do evento e o mês em que ele foi detectado (para abrir a raia). */
+export interface ConflitoDoDetalhe {
+  readonly conflito: ConflitoDoEvento
+  readonly ano: number
+  readonly mes: number
+}
+
 export interface ItemHistorico {
   /** Quando: data e hora da mudança. */
   readonly quando: string
@@ -49,6 +61,10 @@ export interface DetalheEventoApi {
   readonly ocorrencias: ComputedRef<readonly string[]>
   readonly historico: Ref<readonly ItemHistorico[]>
   readonly historicoCarregando: Ref<boolean>
+  readonly conflito: Ref<ConflitoDoDetalhe | null>
+  readonly rotuloConflito: ComputedRef<string>
+  readonly classeConflito: ComputedRef<string>
+  abrirConflito(): void
   readonly confirmandoExclusao: Ref<boolean>
   readonly excluindo: Ref<boolean>
   readonly erro: Ref<string>
@@ -71,6 +87,8 @@ export function useDetalheEvento(
   props: DetalheEventoProps,
   emit: DetalheEventoEmits,
 ): DetalheEventoApi {
+  const router = useRouter()
+  const cacheConflitos = useCacheConflitosStore()
   const auth = useAuthStore()
   const confirmandoExclusao = ref<boolean>(false)
   const excluindo = ref<boolean>(false)
@@ -215,19 +233,99 @@ export function useDetalheEvento(
     }
   }
 
+  // -------------------------------------------------------------------------
+  // Indicador de conflito (RF-4.8): badge clicável no cabeçalho do detalhe,
+  // baseado na detecção do mês da primeira data do evento (cache compartilhado
+  // com o kanban e as outras telas).
+  // -------------------------------------------------------------------------
+
+  const conflito = ref<ConflitoDoDetalhe | null>(null)
+
+  /** Meses que o evento ocupa, a partir dos blocos de datas (máx. 24). */
+  function mesesDoEvento(): readonly { ano: number; mes: number }[] {
+    const meses: { ano: number; mes: number }[] = []
+    const vistos = new Set<string>()
+    const adicionar = (data: string): void => {
+      const chave = data.slice(0, 7)
+      if (chave.length !== 7 || vistos.has(chave)) return
+      vistos.add(chave)
+      meses.push({ ano: Number(chave.slice(0, 4)), mes: Number(chave.slice(5, 7)) })
+    }
+    for (const bloco of props.evento.blocosDatas) {
+      let data = bloco.inicio
+      adicionar(data)
+      let guardas = 0
+      while (data < bloco.fim && guardas < 400 && meses.length < 24) {
+        data = adicionarDias(data, 1)
+        adicionar(data)
+        guardas += 1
+      }
+    }
+    return meses.sort((a, b) => a.ano - b.ano || a.mes - b.mes)
+  }
+
+  async function carregarConflito(): Promise<void> {
+    conflito.value = null
+    for (const { ano: anoMes, mes: mesMes } of mesesDoEvento()) {
+      try {
+        const grupos = await cacheConflitos.carregar(anoMes, mesMes)
+        const encontrado = indiceDeConflitos(grupos).get(props.evento.id)
+        if (encontrado !== undefined) {
+          conflito.value = { conflito: encontrado, ano: anoMes, mes: mesMes }
+          return
+        }
+      } catch {
+        // Indicador informativo: falha em um mês não bloqueia os demais.
+      }
+    }
+  }
+
+  const rotuloConflito = computed<string>(() => {
+    const c = conflito.value
+    return c === null ? '' : ROTULOS_TIPO_CONFLITO[c.conflito.tipo] ?? ''
+  })
+
+  /** Classe do badge por tipo, como nas raias do kanban. */
+  const classeConflito = computed<string>(() => {
+    const c = conflito.value
+    const sufixo = c === null ? 'atencao' : c.conflito.tipo.toLowerCase().replace('_', '-')
+    return `detalhe__conflito detalhe__conflito--${sufixo}`
+  })
+
   watch(
     () => props.evento.id,
     () => {
       void carregarHistoricoDoEvento()
+      void carregarConflito()
     },
     { immediate: true },
   )
+
+  function abrirConflito(): void {
+    const c = conflito.value
+    if (c === null) return
+    // Navegar para o kanban fecha o modal de detalhe, inclusive quando ele foi
+    // aberto de dentro do próprio kanban (a rota não muda, só a query).
+    emit('fechar')
+    void router.push({
+      path: '/kanban',
+      query: {
+        ano: String(c.ano),
+        mes: String(c.mes),
+        grupo: c.conflito.raiaId,
+      },
+    })
+  }
 
   return {
     secoes,
     ocorrencias,
     historico,
     historicoCarregando,
+    conflito,
+    rotuloConflito,
+    classeConflito,
+    abrirConflito,
     confirmandoExclusao,
     excluindo,
     erro,

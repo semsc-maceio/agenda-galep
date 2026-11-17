@@ -4,18 +4,20 @@ import { ICONES_STATUS, ROTULOS_STATUS } from '@/components/tabela/colunasEvento
 import { anosDisponiveis, carregarTiposEspaco, type EventosDoMes, type TipoEspaco } from '@/services/eventos'
 import { carregarBairros, carregarNaturezas } from '@/services/importacao-db'
 import { useAuthStore } from '@/stores/auth'
+import { useCacheConflitosStore } from '@/stores/cacheConflitos'
 import { useCacheEventosStore, type EntradaCache } from '@/stores/cacheEventos'
 import { useEdicaoEventos } from './useEdicaoEventos'
 import type { DestinoMensagem, ModoEdicao } from './useEdicaoEventos'
 import type { DiaCalendario, MarcadorStatus, ResumoDia } from '@/types/calendario'
 import { RESUMO_DIA_VAZIO } from '@/types/calendario'
 import type { Bairro, Natureza } from '@/types/catalogo'
-import { STATUSES_EVENTO } from '@/types/evento'
-import type { Evento, StatusEvento } from '@/types/evento'
+import { ORDEM_GRAVIDADE_CONFLITO, STATUSES_EVENTO } from '@/types/evento'
+import type { Evento, StatusEvento, TipoConflito } from '@/types/evento'
 import type { DataISO } from '@/types/tempo'
 import type { EstadoTabela } from '@/types/tabela'
 import { construirCalendario } from '@/utils/calendario'
-import { adicionarDias, hojeMaceio } from '@/utils/datas'
+import { indiceDeConflitos, ROTULOS_TIPO_CONFLITO } from '@/utils/kanban'
+import { adicionarDias, deInstante, hojeMaceio } from '@/utils/datas'
 import { DIAS_SEMANA_PT, formatarDataBR, formatarMesAno, MESES_PT, nomeMes } from '@/utils/formatacao'
 
 /**
@@ -56,6 +58,10 @@ export interface CalendarioApi {
   rotuloMarcador(marcador: MarcadorStatus): string
   iconeStatus(status: StatusEvento): string
   rotuloStatus(status: StatusEvento): string
+  /** Rótulo do conflito mais grave do dia ('' quando não há), RF-4.8. */
+  rotuloConflitoDia(data: DataISO): string
+  /** Abre o kanban filtrado no grupo do evento (RF-4.8). */
+  abrirConflito(eventoId: string): Promise<void>
   // Modal do dia
   readonly diaAberto: Ref<DataISO | null>
   readonly dadosDia: ComputedRef<EventosDoMes | null>
@@ -99,6 +105,7 @@ export function useCalendario(): CalendarioApi {
   const route = useRoute()
   const router = useRouter()
   const cacheEventos = useCacheEventosStore()
+  const cacheConflitos = useCacheConflitosStore()
   const auth = useAuthStore()
 
   const hoje = hojeMaceio()
@@ -249,6 +256,73 @@ export function useCalendario(): CalendarioApi {
   const tituloMes = computed<string>(() => `${capitalizar(nomeMes(mes.value))} de ${ano.value}`)
   const totalEventosMes = computed<number>(() => dadosMes.value?.eventos.length ?? 0)
 
+  // -------------------------------------------------------------------------
+  // Conflitos (RF-4.8): detecção do mês da grade, compartilhada com o kanban.
+  // O indicador das células é informativo; o clique do indicador na linha
+  // (modal do dia) abre o kanban já filtrado no grupo.
+  // -------------------------------------------------------------------------
+
+  watch([ano, mes], () => {
+    void cacheConflitos.carregar(ano.value, mes.value).catch(() => undefined)
+  }, { immediate: true })
+
+  /**
+   * Tipo de conflito mais grave por dia da grade (indicador informativo da
+   * célula, RF-4.8). Só o trecho de sobreposição conta: é ali que a disputa
+   * realmente acontece.
+   */
+  const conflitoPorDia = computed<ReadonlyMap<DataISO, TipoConflito>>(() => {
+    const grupos = cacheConflitos.entradaDe(ano.value, mes.value)?.grupos ?? []
+    const dias = new Map<DataISO, TipoConflito>()
+    for (const grupo of grupos) {
+      for (const bloco of grupo.blocos) {
+        let dia = deInstante(bloco.janelaSobreposicao.inicio).data
+        const fim = deInstante(
+          Math.max(bloco.janelaSobreposicao.fim - 1, bloco.janelaSobreposicao.inicio),
+        ).data
+        let guardas = 0
+        while (guardas < 400) {
+          const atual = dias.get(dia)
+          if (
+            atual === undefined ||
+            ORDEM_GRAVIDADE_CONFLITO[grupo.tipo] < ORDEM_GRAVIDADE_CONFLITO[atual]
+          ) {
+            dias.set(dia, grupo.tipo)
+          }
+          if (dia >= fim) break
+          dia = adicionarDias(dia, 1)
+          guardas += 1
+        }
+      }
+    }
+    return dias
+  })
+
+  /** Rótulo do conflito do dia ('' quando não há), para a célula da grade. */
+  function rotuloConflitoDia(data: DataISO): string {
+    const tipo = conflitoPorDia.value.get(data)
+    return tipo === undefined ? '' : ROTULOS_TIPO_CONFLITO[tipo] ?? ''
+  }
+
+  /** Abre o kanban já filtrado no grupo do evento (RF-4.8). */
+  async function abrirConflito(eventoId: string): Promise<void> {
+    // O modal do dia pode estar num mês vizinho: usa o mês do dia aberto.
+    const data = diaAberto.value
+    const anoAlvo = data !== null ? Number(data.slice(0, 4)) : ano.value
+    const mesAlvo = data !== null ? Number(data.slice(5, 7)) : mes.value
+    let grupos = cacheConflitos.entradaDe(anoAlvo, mesAlvo)?.grupos ?? []
+    if (cacheConflitos.entradaDe(anoAlvo, mesAlvo)?.estado !== 'PRONTO') {
+      grupos = await cacheConflitos.carregar(anoAlvo, mesAlvo).catch(() => [])
+    }
+    const conflito = indiceDeConflitos(grupos).get(eventoId)
+    if (conflito === undefined) return
+    fecharDia()
+    void router.push({
+      path: '/kanban',
+      query: { ano: String(anoAlvo), mes: String(mesAlvo), grupo: conflito.raiaId },
+    })
+  }
+
   const legenda: readonly ItemLegenda[] = STATUSES_EVENTO.map((status) => ({
     status,
     rotulo: ROTULOS_STATUS[status],
@@ -347,6 +421,8 @@ export function useCalendario(): CalendarioApi {
   async function garantirMesDe(data: DataISO): Promise<void> {
     const alvoAno = Number(data.slice(0, 4))
     const alvoMes = Number(data.slice(5, 7))
+    // Indicadores do dia (RF-4.8): o mês vizinho também precisa da detecção.
+    void cacheConflitos.carregar(alvoAno, alvoMes).catch(() => undefined)
     if (cacheEventos.entradaDe(alvoAno, alvoMes)?.estado === 'PRONTO') return
     try {
       await cacheEventos.carregar(alvoAno, alvoMes)
@@ -412,6 +488,19 @@ export function useCalendario(): CalendarioApi {
   // Edição de eventos e modais empilhados (RF-1.4/RF-1.5)
   // -------------------------------------------------------------------------
 
+  /** Recarrega a detecção do mês da grade e do mês do dia aberto (RF-4.9). */
+  function recarregarConflitos(): void {
+    cacheConflitos.invalidar()
+    void cacheConflitos.carregar(ano.value, mes.value).catch(() => undefined)
+    const data = diaAberto.value
+    if (data === null) return
+    const anoDia = Number(data.slice(0, 4))
+    const mesDia = Number(data.slice(5, 7))
+    if (anoDia !== ano.value || mesDia !== mes.value) {
+      void cacheConflitos.carregar(anoDia, mesDia).catch(() => undefined)
+    }
+  }
+
   const edicao = useEdicaoEventos({
     aoConcluir: () => {
       cacheEventos.invalidar()
@@ -419,6 +508,7 @@ export function useCalendario(): CalendarioApi {
       const data = diaAberto.value
       if (data !== null) void garantirMesDe(data)
       void carregarAuxiliares()
+      recarregarConflitos()
     },
   })
 
@@ -443,6 +533,7 @@ export function useCalendario(): CalendarioApi {
     const data = diaAberto.value
     if (data !== null) void garantirMesDe(data)
     void carregarAuxiliares()
+    recarregarConflitos()
     const partes = dataPrimeira.split('-')
     const anoEvento = Number(partes[0])
     const mesEvento = Number(partes[1])
@@ -496,6 +587,8 @@ export function useCalendario(): CalendarioApi {
     rotuloMarcador,
     iconeStatus,
     rotuloStatus,
+    rotuloConflitoDia,
+    abrirConflito,
     diaAberto,
     dadosDia,
     estadoDia,

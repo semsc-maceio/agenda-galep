@@ -23,7 +23,8 @@ export interface ColunaConfig<T> {
   readonly valorOrdenacao: (linha: LinhaTabela<T>) => string | number | null
 }
 
-/** Indicadores da linha (RT-10): continuação entre períodos e várias datas no mês. */
+/** Indicadores da linha (RT-10): continuação entre períodos, várias datas no
+ * mês e conflito de ocupação (RF-4.8, clicável — abre o kanban no grupo). */
 export interface IndicadorLinha {
   readonly tipo:
     | 'INICIA_EM_OUTRO_MES'
@@ -31,6 +32,7 @@ export interface IndicadorLinha {
     | 'CONTINUA_EM'
     | 'CONTINUACAO'
     | 'NAS_OBSERVACOES'
+    | 'CONFLITO'
   readonly texto: string
 }
 

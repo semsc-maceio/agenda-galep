@@ -7,8 +7,9 @@ import {
   type TipoEspaco,
 } from '@/services/eventos'
 import { carregarBairros, carregarNaturezas } from '@/services/importacao-db'
-import { detectarConflitos, mudarStatus } from '@/services/conflitos'
+import { mudarStatus } from '@/services/conflitos'
 import { useAuthStore } from '@/stores/auth'
+import { useCacheConflitosStore } from '@/stores/cacheConflitos'
 import { useCacheEventosStore } from '@/stores/cacheEventos'
 import { useEdicaoEventos } from './useEdicaoEventos'
 import type { Evento } from '@/types/evento'
@@ -122,6 +123,9 @@ export interface KanbanApi {
   readonly detalheAberto: ComputedRef<boolean>
   readonly mensagemAcao: Ref<string>
   readonly tituloModal: ComputedRef<string>
+  /** Foco por grupo (RF-4.8): id da raia vindo de outra tela, pela URL. */
+  readonly grupoFoco: Ref<string | null>
+  limparFoco(): void
   abrirDetalhe(evento: EventoConflitanteResumo): void
   editarEventoAtivo(): void
   fecharEdicao(): void
@@ -134,6 +138,7 @@ export function useKanban(): KanbanApi {
   const route = useRoute()
   const router = useRouter()
   const cacheEventos = useCacheEventosStore()
+  const cacheConflitos = useCacheConflitosStore()
   const auth = useAuthStore()
 
   const hoje = hojeMaceio()
@@ -153,9 +158,11 @@ export function useKanban(): KanbanApi {
   const filtros = ref<FiltrosKanban>({ ...FILTROS_KANBAN_VAZIOS })
   const busca = ref<string>('')
   const buscaAplicada = ref<string>('')
+  /** Foco por grupo (RF-4.8): a URL ?grupo=<raia> mostra só aquela raia. */
+  const grupoFoco = ref<string | null>(null)
 
   // -------------------------------------------------------------------------
-  // URL (RF-G4): ano, mês e busca
+  // URL (RF-G4): ano, mês, busca e foco por grupo
   // -------------------------------------------------------------------------
 
   function aplicarQuery(query: Record<string, unknown>): void {
@@ -168,6 +175,8 @@ export function useKanban(): KanbanApi {
       busca.value = qQuery
       buscaAplicada.value = qQuery
     }
+    const grupoQuery = query.grupo
+    grupoFoco.value = typeof grupoQuery === 'string' && grupoQuery.length > 0 ? grupoQuery : null
   }
 
   aplicarQuery(route.query as Record<string, unknown>)
@@ -187,12 +196,14 @@ export function useKanban(): KanbanApi {
         mes: String(mes.value),
       }
       if (buscaAplicada.value.length > 0) query.q = buscaAplicada.value
+      if (grupoFoco.value !== null) query.grupo = grupoFoco.value
       void router.replace({ query })
     },
   )
 
   // -------------------------------------------------------------------------
-  // Detecção (RF-4.9): RPC + cache do mês (detalhe e filtro de tipo de espaço)
+  // Detecção (RF-4.9): RPC via cache compartilhado + cache do mês (detalhe e
+  // filtro de tipo de espaço)
   // -------------------------------------------------------------------------
 
   async function carregar(): Promise<void> {
@@ -200,7 +211,7 @@ export function useKanban(): KanbanApi {
     mensagemErro.value = ''
     try {
       const [gruposNovos] = await Promise.all([
-        detectarConflitos(ano.value, mes.value),
+        cacheConflitos.carregar(ano.value, mes.value),
         cacheEventos.carregar(ano.value, mes.value).catch(() => null),
       ])
       grupos.value = gruposNovos
@@ -210,6 +221,12 @@ export function useKanban(): KanbanApi {
       estado.value = 'ERRO'
       mensagemErro.value = e instanceof Error ? e.message : 'Falha ao detectar conflitos.'
     }
+  }
+
+  /** Foco (RF-4.8): mostra só a raia indicada por outra tela. */
+  function limparFoco(): void {
+    grupoFoco.value = null
+    void router.replace({ query: { ano: String(ano.value), mes: String(mes.value) } })
   }
 
   watch([ano, mes], () => {
@@ -258,12 +275,15 @@ export function useKanban(): KanbanApi {
   // Pipeline: grupos → raias → filtros → busca → visão
   // -------------------------------------------------------------------------
 
-  const raiasFiltradas = computed<readonly RaiaKanban[]>(() =>
-    buscarRaias(
-      filtrarRaias(montarRaias(grupos.value, resolvidas.value), filtros.value, tipoEspacoPorEvento.value),
+  const raiasFiltradas = computed<readonly RaiaKanban[]>(() => {
+    const todas = montarRaias(grupos.value, resolvidas.value)
+    // Foco por grupo (RF-4.8): a raia indicada aparece mesmo com outros filtros.
+    if (grupoFoco.value !== null) return todas.filter((raia) => raia.id === grupoFoco.value)
+    return buscarRaias(
+      filtrarRaias(todas, filtros.value, tipoEspacoPorEvento.value),
       buscaAplicada.value,
-    ),
-  )
+    )
+  })
 
   const raiasBase = computed<readonly RaiaVisao[]>(() =>
     raiasFiltradas.value.map((raia) => ({
@@ -378,9 +398,17 @@ export function useKanban(): KanbanApi {
       const pendentes = grupoNovo.eventos.filter((e) => e.status === 'PENDENTE')
       if (pendentes.length > 0) lote.value = { raiaId } // RF-4.10
     }
-    // O status mudou no banco: o cache do mês (detalhe, indicadores) recarrega.
+    // O status mudou no banco: os caches (eventos e detecção, RF-4.9)
+    // recarregam em background e a detecção confirma o estado local.
     cacheEventos.invalidarMes(ano.value, mes.value)
     void cacheEventos.carregar(ano.value, mes.value).catch(() => undefined)
+    cacheConflitos.invalidarMes(ano.value, mes.value)
+    void cacheConflitos
+      .carregar(ano.value, mes.value)
+      .then((gruposNovos) => {
+        grupos.value = gruposNovos
+      })
+      .catch(() => undefined)
   }
 
   async function executarMover(
@@ -501,6 +529,13 @@ export function useKanban(): KanbanApi {
       }
       cacheEventos.invalidarMes(ano.value, mes.value)
       void cacheEventos.carregar(ano.value, mes.value).catch(() => undefined)
+      cacheConflitos.invalidarMes(ano.value, mes.value)
+      void cacheConflitos
+        .carregar(ano.value, mes.value)
+        .then((gruposNovos) => {
+          grupos.value = gruposNovos
+        })
+        .catch(() => undefined)
     } catch (e) {
       erroMovimento.value = e instanceof Error ? e.message : 'Falha no indeferimento em lote.'
       void carregar()
@@ -603,6 +638,7 @@ export function useKanban(): KanbanApi {
   }
 
   function recarregar(): void {
+    cacheConflitos.invalidarMes(ano.value, mes.value)
     void carregar()
   }
 
@@ -613,6 +649,8 @@ export function useKanban(): KanbanApi {
   const edicao = useEdicaoEventos({
     aoConcluir: () => {
       cacheEventos.invalidar()
+      // Datas/horário/endereço podem ter mudado: a detecção recomeça do zero.
+      cacheConflitos.invalidar()
       void carregar()
       void carregarAuxiliares()
     },
@@ -662,6 +700,8 @@ export function useKanban(): KanbanApi {
     detalheAberto: edicao.detalheAberto,
     mensagemAcao: edicao.mensagem,
     tituloModal,
+    grupoFoco,
+    limparFoco,
     abrirDetalhe,
     editarEventoAtivo: edicao.editar,
     fecharEdicao: edicao.fechar,
