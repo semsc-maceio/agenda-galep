@@ -17,7 +17,12 @@ import {
   validarCampos,
   type ValidacaoEvento,
 } from '@/utils/validacao-evento'
-import { mascararDataDigitada, mascararMomentoDigitado, eRemocao } from '@/utils/rascunho'
+import {
+  mascararDataDigitada,
+  mascararHorarioDigitado,
+  mascararMomentoDigitado,
+  eRemocao,
+} from '@/utils/rascunho'
 
 /**
  * Formulário de criação/edição de evento (RF-2.3): estado dos campos,
@@ -155,6 +160,7 @@ export function useFormularioEvento(
     let valor = alvo?.value ?? ''
     if (!eRemocao(evento)) {
       if (campo === 'datasTexto') valor = mascararDataDigitada(valor)
+      else if (campo === 'horarioTexto') valor = mascararHorarioDigitado(valor)
       else if (campo === 'montagemTexto' || campo === 'desmontagemTexto') {
         valor = mascararMomentoDigitado(valor)
       }

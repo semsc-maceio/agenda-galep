@@ -216,6 +216,27 @@ export function mascararMomentoDigitado(texto: string): string {
   return `${data} ${resto.slice(0, 2)}:${resto.slice(2)}`
 }
 
+/**
+ * Máscara do campo Horário (RF-2.3): "HH:MM ÀS HH:MM", com exceções por
+ * data ("; 21/11/2026: 14:00 ÀS 20:00"). Toda sequência de dígitos (com ou
+ * sem dois-pontos) vira HH:MM quando tem 3–4 casas e vira data quando tem
+ * 5–8 (data de exceção). Trechos adjacentes a barras — parte de uma data
+ * já formatada — ficam como estão; dois-pontos digitados depois da
+ * sequência são preservados ("21/11/2026:").
+ */
+export function mascararHorarioDigitado(texto: string): string {
+  return texto.replace(/[0-9:]+/gu, (trecho, deslocamento: number, completo: string) => {
+    const antes = deslocamento > 0 ? completo[deslocamento - 1] : undefined
+    const depois = completo[deslocamento + trecho.length]
+    if (antes === '/' || depois === '/') return trecho
+    const digitos = trecho.replace(/:/gu, '')
+    if (digitos.length <= 2) return trecho
+    const formatado =
+      digitos.length <= 4 ? formatarDigitosHora(digitos) : formatarDigitosData(digitos)
+    return `${formatado}${trecho.endsWith(':') ? ':' : ''}`
+  })
+}
+
 /** true quando o evento de input é uma remoção (Backspace/Delete). */
 export function eRemocao(evento: Event): boolean {
   if (typeof InputEvent === 'function' && evento instanceof InputEvent) {

@@ -23,6 +23,7 @@ import {
   emCaixaAlta,
   idDoCampo,
   mascararDataDigitada,
+  mascararHorarioDigitado,
   mascararMomentoDigitado,
   proximoCampo,
   tipoEspacoPrevisto,
@@ -253,6 +254,7 @@ export function useRascunhoTabela(opcoes: RascunhoTabelaOpcoes): RascunhoTabelaA
     let valor = alvo?.value ?? ''
     if (!eRemocao(evento)) {
       if (campo === 'datasTexto') valor = mascararDataDigitada(valor)
+      else if (campo === 'horarioTexto') valor = mascararHorarioDigitado(valor)
       else if (campo === 'montagemTexto' || campo === 'desmontagemTexto') {
         valor = mascararMomentoDigitado(valor)
       }

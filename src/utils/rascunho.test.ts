@@ -6,6 +6,7 @@ import {
   emCaixaAlta,
   idDoCampo,
   mascararDataDigitada,
+  mascararHorarioDigitado,
   mascararMomentoDigitado,
   proximoCampo,
   tipoEspacoPrevisto,
@@ -155,6 +156,46 @@ describe('mascararMomentoDigitado', () => {
     expect(mascararMomentoDigitado('12122026180099')).toBe('12/12/2026 18:00')
     expect(mascararMomentoDigitado('abc')).toBe('')
     expect(mascararMomentoDigitado('')).toBe('')
+  })
+})
+
+describe('mascararHorarioDigitado', () => {
+  it('formata a hora progressivamente (3–4 dígitos)', () => {
+    expect(mascararHorarioDigitado('1')).toBe('1')
+    expect(mascararHorarioDigitado('18')).toBe('18')
+    expect(mascararHorarioDigitado('183')).toBe('18:3')
+    expect(mascararHorarioDigitado('1830')).toBe('18:30')
+    expect(mascararHorarioDigitado('930')).toBe('9:30')
+    expect(mascararHorarioDigitado('0000')).toBe('00:00')
+  })
+
+  it('corrige o caso do print e mantém o ÀS como foi digitado', () => {
+    expect(mascararHorarioDigitado('1830 ÀS 0000')).toBe('18:30 ÀS 00:00')
+    expect(mascararHorarioDigitado('18:00 ÀS 22:00')).toBe('18:00 ÀS 22:00')
+  })
+
+  it('formata a data de exceção (5–8 dígitos) e preserva os dois-pontos', () => {
+    expect(mascararHorarioDigitado('21112026: 1400 ÀS 2000')).toBe(
+      '21/11/2026: 14:00 ÀS 20:00',
+    )
+    expect(mascararHorarioDigitado('21:00 ÀS 22:00; 21112026: 1400')).toBe(
+      '21:00 ÀS 22:00; 21/11/2026: 14:00',
+    )
+    expect(mascararHorarioDigitado('; 21112')).toBe('; 21/11/2')
+  })
+
+  it('não mexe em datas já com barras', () => {
+    expect(mascararHorarioDigitado('21/11/2026: 14:00 ÀS 20:00')).toBe(
+      '21/11/2026: 14:00 ÀS 20:00',
+    )
+    expect(mascararHorarioDigitado('21/11/202')).toBe('21/11/202')
+  })
+
+  it('é idempotente para o horário completo da especificação', () => {
+    expect(mascararHorarioDigitado('18:00 ÀS 22:00; 21/11/2026: 14:00 ÀS 20:00')).toBe(
+      '18:00 ÀS 22:00; 21/11/2026: 14:00 ÀS 20:00',
+    )
+    expect(mascararHorarioDigitado('')).toBe('')
   })
 })
 
