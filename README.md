@@ -70,7 +70,7 @@ supabase/
    em E lógico (ano/mês, bairro, status, natureza; ano nulo = todos os anos),
    mapa coroplético por bairro (escala verde → amarelo → laranja → vermelho
    relativa ao bairro com mais eventos no filtro, hover, contorno azul
-   para seleção, "Bairro não mapeado" em rosa — exibido só com 2+
-   registros) e RPC `dashboard_agregados`
+   para seleção, "Bairro não mapeado" em rosa — exibido quando há pelo
+   menos 1 registro) e RPC `dashboard_agregados`
    (só contagens, nunca linhas de eventos).
 7. Endurecimento: a11y, E2E, desempenho, segurança.

@@ -24,7 +24,7 @@ defineProps<{
       Escala relativa ao bairro com mais eventos no filtro (máx. {{ maximo }}
       {{ maximo === 1 ? 'evento' : 'eventos' }}).
     </p>
-    <p v-if="semBairro > 1" class="legenda-mapa__naomapeado">
+    <p v-if="semBairro > 0" class="legenda-mapa__naomapeado">
       <span class="legenda-mapa__naomapeado-cor" aria-hidden="true" />
       <span>Bairro não mapeado: <strong>{{ semBairro }}</strong> registros</span>
     </p>
