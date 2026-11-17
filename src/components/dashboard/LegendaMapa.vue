@@ -4,7 +4,7 @@ import type { FaixaEscala } from '@/utils/escalaMapa'
 defineProps<{
   /** Faixas da escala relativa ao máximo do filtro atual. */
   faixas: readonly FaixaEscala[]
-  /** Eventos com bairro não reconhecido (RF-3.2): indicador fora do mapa. */
+  /** Eventos com bairro não mapeado (RF-3.2): indicador fora do mapa. */
   semBairro: number
   /** Maior contagem de eventos entre os bairros do filtro atual. */
   maximo: number
@@ -24,8 +24,9 @@ defineProps<{
       Escala relativa ao bairro com mais eventos no filtro (máx. {{ maximo }}
       {{ maximo === 1 ? 'evento' : 'eventos' }}).
     </p>
-    <p class="legenda-mapa__desconhecido">
-      Bairro desconhecido: <strong>{{ semBairro }}</strong> {{ semBairro === 1 ? 'registro' : 'registros' }}
+    <p v-if="semBairro > 1" class="legenda-mapa__naomapeado">
+      <span class="legenda-mapa__naomapeado-cor" aria-hidden="true" />
+      <span>Bairro não mapeado: <strong>{{ semBairro }}</strong> registros</span>
     </p>
   </div>
 </template>

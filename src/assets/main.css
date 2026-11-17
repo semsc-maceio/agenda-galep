@@ -3209,15 +3209,26 @@ tbody tr.tabela__rascunho--ativa:hover .tabela__celula {
   line-height: 1.35;
 }
 
-.legenda-mapa__desconhecido {
+.legenda-mapa__naomapeado {
+  display: flex;
+  align-items: center;
+  gap: 6px;
   margin: 8px 0 0;
   padding-top: 8px;
   border-top: 1px solid #eef0f3;
-  color: #52606d;
+  color: #be185d;
   font-size: 11.5px;
 }
 
-.legenda-mapa__desconhecido strong {
-  color: #101828;
+.legenda-mapa__naomapeado-cor {
+  width: 18px;
+  height: 12px;
+  border: 1px solid rgb(16 24 40 / 0.15);
+  border-radius: 3px;
+  background: #ec4899;
+}
+
+.legenda-mapa__naomapeado strong {
+  color: #be185d;
   font-variant-numeric: tabular-nums;
 }
