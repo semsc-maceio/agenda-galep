@@ -63,6 +63,7 @@ export function useMapaCoropletico(props: MapaCoropleticoProps): MapaCoropletico
   let map: L.Map | null = null
   let camada: L.GeoJSON | null = null
   let iniciado = false
+  let observador: ResizeObserver | null = null
 
   function reestilizar(): void {
     if (camada === null) return
@@ -130,6 +131,11 @@ export function useMapaCoropletico(props: MapaCoropleticoProps): MapaCoropletico
       }
       reajustar()
       requestAnimationFrame(reajustar)
+      // O Leaflet só redesenha no resize da janela; uma mudança de largura
+      // do container (painel redimensionado) deixa a área da direita sem
+      // tiles. O ResizeObserver cobre esse caso (e a montagem inicial).
+      observador = new ResizeObserver(() => { mapa.invalidateSize() })
+      observador.observe(el)
       map = mapa
       estado.value = 'PRONTO'
     } catch (erro) {
@@ -150,6 +156,8 @@ export function useMapaCoropletico(props: MapaCoropleticoProps): MapaCoropletico
   watch(() => props.selecionados, reestilizar, { deep: true })
 
   onBeforeUnmount(() => {
+    observador?.disconnect()
+    observador = null
     map?.remove()
     map = null
     camada = null
