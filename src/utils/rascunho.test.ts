@@ -2,9 +2,11 @@ import { describe, expect, it } from 'vitest'
 import type { TipoEspaco } from '@/types/catalogo'
 import {
   celulaRascunho,
+  eRemocao,
   emCaixaAlta,
   idDoCampo,
   mascararDataDigitada,
+  mascararMomentoDigitado,
   proximoCampo,
   tipoEspacoPrevisto,
 } from './rascunho'
@@ -102,15 +104,66 @@ describe('mascararDataDigitada', () => {
     )
   })
 
-  it('formata só a última data digitada sem separadores', () => {
-    expect(mascararDataDigitada('20/11/2026,30112027')).toBe('20/11/2026,30/11/2027')
-    expect(mascararDataDigitada('20/11/2026 E 30112027')).toBe('20/11/2026 E 30/11/2027')
-    expect(mascararDataDigitada('20/11/2026 A 27')).toBe('20/11/2026 A 27')
+  it('se autocorrige quando as barras saem no meio da digitação', () => {
+    // Sequência com a primeira barra já inserida e dígitos soltos depois.
+    expect(mascararDataDigitada('30/112026')).toBe('30/11/2026')
+    expect(mascararDataDigitada('30/112')).toBe('30/11/2')
   })
 
-  it('preserva o texto quando a cauda tem outro conteúdo', () => {
+  it('transforma sequências longas em listas de datas', () => {
+    expect(mascararDataDigitada('3011202630112027')).toBe('30/11/2026, 30/11/2027')
+    expect(mascararDataDigitada('3011202630112')).toBe('30/11/2026, 30/11/2')
+    expect(mascararDataDigitada('20/11/2026,30112027')).toBe('20/11/2026,30/11/2027')
+    expect(mascararDataDigitada('20/11/2026 E 30112027')).toBe('20/11/2026 E 30/11/2027')
+  })
+
+  it('preserva o texto quando não é data', () => {
+    expect(mascararDataDigitada('30/11/2026 A 27')).toBe('30/11/2026 A 27')
     expect(mascararDataDigitada('30/11/2026 X')).toBe('30/11/2026 X')
-    expect(mascararDataDigitada('30112026X')).toBe('30112026X')
     expect(mascararDataDigitada('')).toBe('')
+  })
+})
+
+describe('mascararMomentoDigitado', () => {
+  it('formata a hora progressivamente (3–4 dígitos)', () => {
+    expect(mascararMomentoDigitado('1')).toBe('1')
+    expect(mascararMomentoDigitado('18')).toBe('18')
+    expect(mascararMomentoDigitado('915')).toBe('9:15')
+    expect(mascararMomentoDigitado('121')).toBe('12:1')
+    expect(mascararMomentoDigitado('1215')).toBe('12:15')
+  })
+
+  it('formata a data progressivamente (5–8 dígitos)', () => {
+    expect(mascararMomentoDigitado('12122')).toBe('12/12/2')
+    expect(mascararMomentoDigitado('12122026')).toBe('12/12/2026')
+  })
+
+  it('formata data e hora (9–12 dígitos)', () => {
+    expect(mascararMomentoDigitado('121220261')).toBe('12/12/2026 1')
+    expect(mascararMomentoDigitado('1212202618')).toBe('12/12/2026 18')
+    expect(mascararMomentoDigitado('12122026180')).toBe('12/12/2026 18:0')
+    expect(mascararMomentoDigitado('121220261800')).toBe('12/12/2026 18:00')
+  })
+
+  it('é idempotente para valores já formatados', () => {
+    expect(mascararMomentoDigitado('18:00')).toBe('18:00')
+    expect(mascararMomentoDigitado('30/11/2026')).toBe('30/11/2026')
+    expect(mascararMomentoDigitado('30/11/2026 18:00')).toBe('30/11/2026 18:00')
+  })
+
+  it('corta em 12 dígitos e limpa texto sem dígitos', () => {
+    expect(mascararMomentoDigitado('12122026180099')).toBe('12/12/2026 18:00')
+    expect(mascararMomentoDigitado('abc')).toBe('')
+    expect(mascararMomentoDigitado('')).toBe('')
+  })
+})
+
+describe('eRemocao', () => {
+  it('reconhece remoção pelo inputType e ignora outros eventos', () => {
+    const remocao = { inputType: 'deleteContentBackward' } as unknown as Event
+    const insercao = { inputType: 'insertText' } as unknown as Event
+    expect(eRemocao(remocao)).toBe(true)
+    expect(eRemocao(insercao)).toBe(false)
+    expect(eRemocao(new Event('input'))).toBe(false)
   })
 })

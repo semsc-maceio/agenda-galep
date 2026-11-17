@@ -11,9 +11,12 @@ const {
   busca, ordem, filtros, pagina,
   estado, mensagemErro, linhasPagina, termos, totalPaginas, textoMostrando,
   textoData, totalDia, temFiltro, statuses, rotulosStatus,
+  rascunhoAtivo, rascunhoVisao, rascunhoSalvando,
+  abrirRascunho, salvarRascunho, descartarRascunho,
+  aoEditarCelulaRascunho, aoFocarCelulaRascunho, aoSairCelulaRascunho, aoTeclarCelulaRascunho,
   aoDigitarBusca, aoMudarStatus, aoMudarNatureza, aoMudarTipoEspaco, aoAlternarPorte,
   limparFiltros, cicloOrdenacao, mudarPagina,
-  fechar, diaAnterior, diaSeguinte, abrir, novo,
+  fechar, diaAnterior, diaSeguinte, abrir,
 } = useModalDia(props, emit)
 </script>
 
@@ -32,7 +35,20 @@ const {
       <button type="button" class="modal-dia__seta" aria-label="Próximo dia" @click="diaSeguinte">
         ›
       </button>
-      <button type="button" class="botao-novo modal-dia__novo" @click="novo">
+      <div v-if="rascunhoAtivo" class="barra-filtros__rascunho" role="group" aria-label="Rascunho de novo evento">
+        <button
+          type="button"
+          class="botao-novo botao-novo--confirmar"
+          :disabled="rascunhoSalvando"
+          @click="salvarRascunho"
+        >
+          <span aria-hidden="true">✓</span> {{ rascunhoSalvando ? 'Salvando…' : 'Salvar' }}
+        </button>
+        <button type="button" class="botao-descartar" @click="descartarRascunho">
+          Descartar
+        </button>
+      </div>
+      <button v-else type="button" class="botao-novo modal-dia__novo" @click="abrirRascunho">
         <span aria-hidden="true">+</span> Novo evento
       </button>
     </header>
@@ -107,11 +123,17 @@ const {
       :total-paginas="totalPaginas"
       :mensagem-erro="mensagemErro"
       :permite-novo="true"
-      :rascunho="null"
+      :rascunho="rascunhoVisao"
       @ordenar="cicloOrdenacao"
       @mudar-pagina="mudarPagina"
       @abrir="abrir"
-      @novo="novo"
+      @novo="abrirRascunho"
+      @rascunho-editar="aoEditarCelulaRascunho"
+      @rascunho-focar="aoFocarCelulaRascunho"
+      @rascunho-sair="aoSairCelulaRascunho"
+      @rascunho-teclar="aoTeclarCelulaRascunho"
+      @rascunho-salvar="salvarRascunho"
+      @rascunho-descartar="descartarRascunho"
     />
 
     <footer class="modal-dia__rodape">

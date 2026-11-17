@@ -15,16 +15,26 @@ const {
   abrirDia, fecharDia, diaAnterior, diaSeguinte,
   naturezas, tiposEspaco, bairros, eAdmin, dataInicial,
   eventoAtivo, formularioAberto, detalheAberto, mensagemAcao, tituloModal, nivelEdicao,
-  abrirNovoEvento, abrirNovoNoDia, abrirDetalheEvento, editarEventoAtivo, fecharEdicao,
-  aoSalvarEvento, aoExcluirEvento, limparMensagem,
+  destinoMensagem, abrirNovoEvento, abrirDetalheEvento, editarEventoAtivo, fecharEdicao,
+  aoSalvarEvento, aoExcluirEvento, limparMensagem, aoCriadoNoDia, irParaMesDaMensagem,
 } = useCalendario()
 </script>
 
 <template>
   <main class="pagina">
     <p v-if="mensagemAcao.length > 0" class="aviso-acao" role="status">
-      {{ mensagemAcao }}
-      <button type="button" class="aviso-acao__fechar" aria-label="Fechar aviso" @click="limparMensagem">×</button>
+      <span class="aviso-acao__texto">{{ mensagemAcao }}</span>
+      <span class="aviso-acao__controles">
+        <button
+          v-if="destinoMensagem !== null"
+          type="button"
+          class="aviso-acao__acao"
+          @click="irParaMesDaMensagem"
+        >
+          Ir para o mês
+        </button>
+        <button type="button" class="aviso-acao__fechar" aria-label="Fechar aviso" @click="limparMensagem">×</button>
+      </span>
     </p>
 
     <header class="pagina__cabecalho">
@@ -160,7 +170,7 @@ const {
         @dia-anterior="diaAnterior"
         @dia-seguinte="diaSeguinte"
         @abrir="abrirDetalheEvento"
-        @novo="abrirNovoNoDia"
+        @criado="aoCriadoNoDia"
       />
     </Modal>
 

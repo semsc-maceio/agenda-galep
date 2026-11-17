@@ -153,34 +153,77 @@ export function idDoCampo(campo: CampoEvento): string {
   return `rascunho-${campo}`
 }
 
-/** Formata progressivamente uma sequência de dígitos como DD/MM/AAAA. */
+/**
+ * Formata 3–4 dígitos como HH:MM: as duas primeiras casas viram a hora
+ * quando formam uma hora válida (até 23); senão só a primeira ("915" →
+ * "9:15", "1215" → "12:15").
+ */
+function formatarDigitosHora(digitos: string): string {
+  const duas = digitos.slice(0, 2)
+  if (Number(duas) <= 23) {
+    return digitos.length === 3 ? `${duas}:${digitos.slice(2)}` : `${duas}:${digitos.slice(2, 4)}`
+  }
+  return digitos.length === 3
+    ? `${digitos.slice(0, 1)}:${digitos.slice(1)}`
+    : `${digitos.slice(0, 1)}:${digitos.slice(1, 3)}`
+}
+
+/** Formata dígitos em DD/MM/AAAA: cada grupo completo de 8 vira uma data. */
 function formatarDigitosData(digitos: string): string {
-  const dia = digitos.slice(0, 2)
-  const mes = digitos.slice(2, 4)
-  const ano = digitos.slice(4, 8)
-  let saida = dia
-  if (digitos.length > 2) saida += `/${mes}`
-  if (digitos.length > 4) saida += `/${ano}`
-  return saida
+  const partes: string[] = []
+  let resto = digitos
+  while (resto.length >= 8) {
+    const parte = resto.slice(0, 8)
+    resto = resto.slice(8)
+    partes.push(`${parte.slice(0, 2)}/${parte.slice(2, 4)}/${parte.slice(4, 8)}`)
+  }
+  if (resto.length > 0) {
+    const dia = resto.slice(0, 2)
+    if (resto.length <= 2) partes.push(dia)
+    else if (resto.length <= 4) partes.push(`${dia}/${resto.slice(2, 4)}`)
+    else partes.push(`${dia}/${resto.slice(2, 4)}/${resto.slice(4, 8)}`)
+  }
+  return partes.join(', ')
 }
 
 /**
- * Máscara de digitação do campo Datas (RF-2.3): a última sequência de
- * dígitos vira DD/MM/AAAA conforme a pessoa digita ("30112026" →
- * "30/11/2026"). Só o trecho final puro de dígitos é formatado — datas
- * já com barras e os separadores (vírgula, E, A, À) ficam como estão,
- * o que também preserva a remoção com Backspace.
+ * Máscara de digitação do campo Datas (RF-2.3): toda sequência de dígitos
+ * vira DD/MM/AAAA conforme a pessoa digita ("30112026" → "30/11/2026") e
+ * sequências maiores viram listas ("3011202630112027" →
+ * "30/11/2026, 30/11/2027"). Datas já com barras continuam iguais, então a
+ * máscara se autocorrige quando as barras saem no meio da digitação.
  */
 export function mascararDataDigitada(texto: string): string {
-  let corte = texto.length
-  while (corte > 0) {
-    const anterior = texto[corte - 1]
-    if (anterior === undefined || !/[0-9/]/u.test(anterior)) break
-    corte -= 1
+  return texto.replace(/[0-9/]+/gu, (trecho) =>
+    formatarDigitosData(trecho.replace(/\//gu, '')),
+  )
+}
+
+/**
+ * Máscara de Montagem/Desmontagem (RF-2.3): aceita só data, só hora ou data
+ * e hora. A quantidade de dígitos decide o formato: até 2 ficam crus, 3–4
+ * viram HH:MM, 5–8 viram DD/MM/AAAA e 9–12 viram DD/MM/AAAA HH:MM.
+ * Idempotente: "18:00", "30/11/2026" e "30/11/2026 18:00" não mudam.
+ */
+export function mascararMomentoDigitado(texto: string): string {
+  const digitos = texto.replace(/\D/gu, '').slice(0, 12)
+  if (digitos.length <= 2) return digitos.length === texto.length ? texto : digitos
+  if (digitos.length <= 4) return formatarDigitosHora(digitos)
+  if (digitos.length <= 8) return formatarDigitosData(digitos)
+  const data = `${digitos.slice(0, 2)}/${digitos.slice(2, 4)}/${digitos.slice(4, 8)}`
+  const resto = digitos.slice(8)
+  if (resto.length <= 2) return `${data} ${resto}`
+  return `${data} ${resto.slice(0, 2)}:${resto.slice(2)}`
+}
+
+/** true quando o evento de input é uma remoção (Backspace/Delete). */
+export function eRemocao(evento: Event): boolean {
+  if (typeof InputEvent === 'function' && evento instanceof InputEvent) {
+    return evento.inputType.startsWith('delete') || evento.inputType === 'historyUndo'
   }
-  const cauda = texto.slice(corte)
-  if (cauda.length < 3 || !/^\d+$/u.test(cauda)) return texto
-  return `${texto.slice(0, corte)}${formatarDigitosData(cauda)}`
+  // Ambientes sem InputEvent (testes em node): olha o inputType direto.
+  const tipo = (evento as { inputType?: unknown }).inputType
+  return typeof tipo === 'string' && (tipo.startsWith('delete') || tipo === 'historyUndo')
 }
 
 /**

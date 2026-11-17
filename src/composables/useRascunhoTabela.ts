@@ -19,9 +19,11 @@ import { formatarDataBR, formatarHora } from '@/utils/formatacao'
 import { eGrandePorte } from '@/utils/normalizacao'
 import {
   CAMPOS_NA_ORDEM,
+  eRemocao,
   emCaixaAlta,
   idDoCampo,
   mascararDataDigitada,
+  mascararMomentoDigitado,
   proximoCampo,
   tipoEspacoPrevisto,
 } from '@/utils/rascunho'
@@ -249,7 +251,12 @@ export function useRascunhoTabela(opcoes: RascunhoTabelaOpcoes): RascunhoTabelaA
   function aoEditarCelula(campo: CampoEvento, evento: Event): void {
     const alvo = evento.target as HTMLInputElement | HTMLSelectElement | null
     let valor = alvo?.value ?? ''
-    if (campo === 'datasTexto') valor = mascararDataDigitada(valor)
+    if (!eRemocao(evento)) {
+      if (campo === 'datasTexto') valor = mascararDataDigitada(valor)
+      else if (campo === 'montagemTexto' || campo === 'desmontagemTexto') {
+        valor = mascararMomentoDigitado(valor)
+      }
+    }
     valor = emCaixaAlta(campo, valor)
     if (alvo !== null && alvo.value !== valor) alvo.value = valor
     precisaConfirmar.value = false

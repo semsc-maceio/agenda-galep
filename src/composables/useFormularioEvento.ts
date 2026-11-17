@@ -17,7 +17,7 @@ import {
   validarCampos,
   type ValidacaoEvento,
 } from '@/utils/validacao-evento'
-import { mascararDataDigitada } from '@/utils/rascunho'
+import { mascararDataDigitada, mascararMomentoDigitado, eRemocao } from '@/utils/rascunho'
 
 /**
  * Formulário de criação/edição de evento (RF-2.3): estado dos campos,
@@ -153,7 +153,12 @@ export function useFormularioEvento(
   function aoEditarCampo(campo: CampoEvento, evento: Event): void {
     const alvo = evento.target as HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement | null
     let valor = alvo?.value ?? ''
-    if (campo === 'datasTexto') valor = mascararDataDigitada(valor)
+    if (!eRemocao(evento)) {
+      if (campo === 'datasTexto') valor = mascararDataDigitada(valor)
+      else if (campo === 'montagemTexto' || campo === 'desmontagemTexto') {
+        valor = mascararMomentoDigitado(valor)
+      }
+    }
     if (alvo !== null && alvo.value !== valor) alvo.value = valor
     precisaConfirmar.value = false
     campos.value = { ...campos.value, [campo]: valor }

@@ -4,6 +4,8 @@ import type { EventosDoMes, TipoEspaco } from '@/services/eventos'
 import type { Natureza } from '@/types/catalogo'
 import { STATUSES_EVENTO } from '@/types/evento'
 import type { Evento } from '@/types/evento'
+import type { CampoEvento } from '@/types/formulario'
+import type { RascunhoTabelaVisao } from '@/types/rascunho'
 import type { DataISO } from '@/types/tempo'
 import type {
   EstadoTabela,
@@ -23,6 +25,7 @@ import {
   textoMostrando as calcularTextoMostrando,
   type OrdenacaoTabela,
 } from '@/utils/tabela'
+import { useRascunhoTabela } from './useRascunhoTabela'
 
 /**
  * Modal do dia (RF-1.3): a tabela completa (seção 8) restrita aos eventos que
@@ -45,7 +48,8 @@ export interface ModalDiaEmits {
   (e: 'dia-anterior'): void
   (e: 'dia-seguinte'): void
   (e: 'abrir', evento: Evento): void
-  (e: 'novo'): void
+  /** Evento criado pela linha de rascunho, com a primeira data (RF-2.3). */
+  (e: 'criado', dataPrimeira: DataISO): void
 }
 
 export interface ModalDiaApi {
@@ -64,6 +68,17 @@ export interface ModalDiaApi {
   readonly temFiltro: ComputedRef<boolean>
   readonly statuses: typeof STATUSES_EVENTO
   readonly rotulosStatus: typeof ROTULOS_STATUS
+  // Linha de rascunho no fim da tabela (RF-2.3)
+  readonly rascunhoAtivo: Ref<boolean>
+  readonly rascunhoVisao: ComputedRef<RascunhoTabelaVisao | null>
+  readonly rascunhoSalvando: ComputedRef<boolean>
+  abrirRascunho(): void
+  salvarRascunho(): Promise<void>
+  descartarRascunho(): void
+  aoEditarCelulaRascunho(campo: CampoEvento, evento: Event): void
+  aoFocarCelulaRascunho(campo: CampoEvento): void
+  aoSairCelulaRascunho(campo: CampoEvento): void
+  aoTeclarCelulaRascunho(campo: CampoEvento, evento: KeyboardEvent): void
   aoDigitarBusca(evento: Event): void
   aoMudarStatus(evento: Event): void
   aoMudarNatureza(evento: Event): void
@@ -76,7 +91,6 @@ export interface ModalDiaApi {
   diaAnterior(): void
   diaSeguinte(): void
   abrir(evento: Evento): void
-  novo(): void
 }
 
 export function useModalDia(props: ModalDiaProps, emit: ModalDiaEmits): ModalDiaApi {
@@ -218,9 +232,16 @@ export function useModalDia(props: ModalDiaProps, emit: ModalDiaEmits): ModalDia
     emit('abrir', evento)
   }
 
-  function novo(): void {
-    emit('novo')
-  }
+  // -------------------------------------------------------------------------
+  // Linha de rascunho no fim da tabela (RF-2.3): vive fora do pipeline de
+  // dados; ao gravar, o calendário recarrega o mês e o dia (evento 'criado').
+  // -------------------------------------------------------------------------
+
+  const rascunho = useRascunhoTabela({
+    naturezas: computed(() => props.naturezas),
+    tiposEspaco: computed(() => props.tiposEspaco),
+    aoCriado: (dataPrimeira) => emit('criado', dataPrimeira),
+  })
 
   return {
     busca,
@@ -238,6 +259,16 @@ export function useModalDia(props: ModalDiaProps, emit: ModalDiaEmits): ModalDia
     temFiltro,
     statuses: STATUSES_EVENTO,
     rotulosStatus: ROTULOS_STATUS,
+    rascunhoAtivo: rascunho.ativo,
+    rascunhoVisao: rascunho.visao,
+    rascunhoSalvando: computed<boolean>(() => rascunho.visao.value?.salvando === true),
+    abrirRascunho: rascunho.abrir,
+    salvarRascunho: rascunho.salvar,
+    descartarRascunho: rascunho.descartar,
+    aoEditarCelulaRascunho: rascunho.aoEditarCelula,
+    aoFocarCelulaRascunho: rascunho.aoFocarCelula,
+    aoSairCelulaRascunho: rascunho.aoSairCelula,
+    aoTeclarCelulaRascunho: rascunho.aoTeclarCelula,
     aoDigitarBusca,
     aoMudarStatus,
     aoMudarNatureza,
@@ -250,6 +281,5 @@ export function useModalDia(props: ModalDiaProps, emit: ModalDiaEmits): ModalDia
     diaAnterior,
     diaSeguinte,
     abrir,
-    novo,
   }
 }

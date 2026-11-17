@@ -6,7 +6,7 @@ import { carregarBairros, carregarNaturezas } from '@/services/importacao-db'
 import { useAuthStore } from '@/stores/auth'
 import { useCacheEventosStore, type EntradaCache } from '@/stores/cacheEventos'
 import { useEdicaoEventos } from './useEdicaoEventos'
-import type { ModoEdicao } from './useEdicaoEventos'
+import type { DestinoMensagem, ModoEdicao } from './useEdicaoEventos'
 import type { DiaCalendario, MarcadorStatus, ResumoDia } from '@/types/calendario'
 import { RESUMO_DIA_VAZIO } from '@/types/calendario'
 import type { Bairro, Natureza } from '@/types/catalogo'
@@ -16,7 +16,7 @@ import type { DataISO } from '@/types/tempo'
 import type { EstadoTabela } from '@/types/tabela'
 import { construirCalendario } from '@/utils/calendario'
 import { adicionarDias, hojeMaceio } from '@/utils/datas'
-import { DIAS_SEMANA_PT, formatarDataBR, MESES_PT, nomeMes } from '@/utils/formatacao'
+import { DIAS_SEMANA_PT, formatarDataBR, formatarMesAno, MESES_PT, nomeMes } from '@/utils/formatacao'
 
 /**
  * Estado da visão Calendário (RF-1): grade mensal com navegação por mês/ano,
@@ -76,16 +76,19 @@ export interface CalendarioApi {
   readonly formularioAberto: ComputedRef<boolean>
   readonly detalheAberto: ComputedRef<boolean>
   readonly mensagemAcao: Ref<string>
+  readonly destinoMensagem: Ref<DestinoMensagem | null>
   readonly tituloModal: ComputedRef<string>
   readonly nivelEdicao: ComputedRef<number>
   abrirNovoEvento(): void
-  abrirNovoNoDia(): void
   abrirDetalheEvento(evento: Evento): void
   editarEventoAtivo(): void
   fecharEdicao(): void
   aoSalvarEvento(mensagem: string): void
   aoExcluirEvento(mensagem: string): void
   limparMensagem(): void
+  /** Chamado quando a linha de rascunho do dia grava um evento (RF-2.3). */
+  aoCriadoNoDia(dataPrimeira: DataISO): void
+  irParaMesDaMensagem(): void
 }
 
 function capitalizar(texto: string): string {
@@ -433,9 +436,37 @@ export function useCalendario(): CalendarioApi {
     edicao.abrirNovo()
   }
 
-  function abrirNovoNoDia(): void {
-    dataInicial.value = diaAberto.value ?? hoje
-    edicao.abrirNovo()
+  /** Evento gravado pela linha de rascunho do modal do dia (RF-2.3). */
+  function aoCriadoNoDia(dataPrimeira: DataISO): void {
+    cacheEventos.invalidar()
+    void carregarMes()
+    const data = diaAberto.value
+    if (data !== null) void garantirMesDe(data)
+    void carregarAuxiliares()
+    const partes = dataPrimeira.split('-')
+    const anoEvento = Number(partes[0])
+    const mesEvento = Number(partes[1])
+    if (!Number.isInteger(anoEvento) || !Number.isInteger(mesEvento)) {
+      edicao.notificar('Evento criado com sucesso.')
+      return
+    }
+    if (anoEvento !== ano.value || mesEvento !== mes.value) {
+      edicao.notificar(`Evento salvo em ${formatarMesAno(mesEvento, anoEvento)}.`, {
+        ano: anoEvento,
+        mes: mesEvento,
+      })
+      return
+    }
+    edicao.notificar('Evento criado com sucesso.')
+  }
+
+  function irParaMesDaMensagem(): void {
+    const destino = edicao.destino.value
+    if (destino === null) return
+    fecharDia()
+    ano.value = destino.ano
+    mes.value = destino.mes
+    edicao.limparMensagem()
   }
 
   function abrirDetalheEvento(evento: Evento): void {
@@ -483,15 +514,17 @@ export function useCalendario(): CalendarioApi {
     formularioAberto: edicao.formularioAberto,
     detalheAberto: edicao.detalheAberto,
     mensagemAcao: edicao.mensagem,
+    destinoMensagem: edicao.destino,
     tituloModal,
     nivelEdicao,
     abrirNovoEvento,
-    abrirNovoNoDia,
     abrirDetalheEvento,
     editarEventoAtivo: edicao.editar,
     fecharEdicao: edicao.fechar,
     aoSalvarEvento: edicao.aoSalvo,
     aoExcluirEvento: edicao.aoExcluido,
     limparMensagem: edicao.limparMensagem,
+    aoCriadoNoDia,
+    irParaMesDaMensagem,
   }
 }
