@@ -264,6 +264,17 @@ export async function carregarEventosDoMes(ano: number, mes: number): Promise<Ev
 }
 
 /**
+ * Um evento pelo id (kanban RF-4.2): o card carrega um resumo; o modal de
+ * detalhe precisa do evento completo, que pode não estar no cache do mês
+ * quando a primeira ocorrência é de outro mês.
+ */
+export async function carregarEvento(id: string): Promise<Evento> {
+  const { data, error } = await supabase.from('eventos').select(COLUNAS).eq('id', id).single()
+  if (error !== null) throw new Error(`Falha ao carregar o evento: ${error.message}`)
+  return converterEvento(data as unknown as LinhaEventoDb)
+}
+
+/**
  * Busca em todos os períodos (8.3): usa o texto de busca derivado com índice
  * trigram. Cada termo casa por trecho; os termos combinam por E lógico.
  */

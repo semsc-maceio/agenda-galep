@@ -2171,3 +2171,418 @@ tbody tr.tabela__rascunho--ativa:hover .tabela__celula {
     margin: 0 -22px -20px;
   }
 }
+
+/* ---------------------------------------------------------------------------
+   Kanban de conflitos (Feature 4, seção 7.6)
+   --------------------------------------------------------------------------- */
+
+.kanban {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  padding-bottom: 40px;
+}
+
+.kanban__contadores {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 12px 0 0;
+}
+
+.kanban__contador {
+  display: inline-flex;
+  align-items: center;
+  height: 26px;
+  padding: 0 10px;
+  border-radius: 13px;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.kanban__contador--critico {
+  background: #fef3f2;
+  color: var(--cor-erro);
+}
+
+.kanban__contador--atencao {
+  background: #fffaeb;
+  color: #b54708;
+}
+
+.kanban__contador--cotacao {
+  background: #eff8ff;
+  color: var(--cor-primaria);
+}
+
+.kanban__contador--resolvidos {
+  background: #ecfdf3;
+  color: #067647;
+}
+
+.kanban-erro {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 12px 16px;
+  margin-bottom: 16px;
+  border: 1px solid #fda29b;
+  border-radius: 8px;
+  background: #fef3f2;
+  color: var(--cor-erro);
+  font-size: 13.5px;
+  font-weight: 600;
+}
+
+.kanban__estado {
+  padding: 48px 0;
+  text-align: center;
+  color: var(--cor-texto-suave);
+  font-size: 14px;
+}
+
+.kanban__estado--erro {
+  color: var(--cor-erro);
+}
+
+/* Raia (RF-4.1) ------------------------------------------------------------ */
+
+.raia {
+  border: 1px solid #e7eaee;
+  border-top-width: 3px;
+  border-radius: 10px;
+  background: #fff;
+  box-shadow: var(--sombra);
+}
+
+.raia--critico {
+  border-top-color: #d92d20;
+}
+
+.raia--atencao {
+  border-top-color: #f79009;
+}
+
+.raia--cotacao-multipla {
+  border-top-color: var(--cor-primaria);
+}
+
+.raia--resolvida {
+  opacity: 0.75;
+}
+
+.raia__cabecalho {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 12px 16px;
+  border-bottom: 1px solid #eef0f3;
+}
+
+.raia__identificacao {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.raia__local {
+  font-size: 14.5px;
+  font-weight: 700;
+  color: #101828;
+}
+
+.raia__sub {
+  font-size: 12.5px;
+  color: #7b8794;
+}
+
+.raia__marcas {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 8px;
+}
+
+.raia__tipo {
+  display: inline-flex;
+  align-items: center;
+  height: 24px;
+  padding: 0 10px;
+  border-radius: 12px;
+  font-size: 11.5px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.raia--critico .raia__tipo {
+  background: #fef3f2;
+  color: var(--cor-erro);
+}
+
+.raia--atencao .raia__tipo {
+  background: #fffaeb;
+  color: #b54708;
+}
+
+.raia--cotacao-multipla .raia__tipo {
+  background: #eff8ff;
+  color: var(--cor-primaria);
+}
+
+.raia__resolvida {
+  display: inline-flex;
+  align-items: center;
+  height: 24px;
+  padding: 0 10px;
+  border-radius: 12px;
+  background: #ecfdf3;
+  color: #067647;
+  font-size: 11.5px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+/* Colunas (RF-4.2) ---------------------------------------------------------- */
+
+.raia__colunas {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(220px, 1fr));
+  gap: 12px;
+  padding: 12px 16px 16px;
+  overflow-x: auto;
+}
+
+.raia__coluna {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 220px;
+  padding: 10px;
+  border-radius: 8px;
+  background: #f8fafc;
+}
+
+.raia__coluna-titulo {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0;
+  font-size: 11.5px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: #667085;
+}
+
+.raia__coluna-contagem {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 20px;
+  height: 18px;
+  padding: 0 5px;
+  border-radius: 9px;
+  background: #e7eaee;
+  font-size: 11px;
+  color: #475467;
+}
+
+.raia__coluna-vazia {
+  margin: 0;
+  text-align: center;
+  color: #c7cdd4;
+}
+
+/* Card (RF-4.2) -------------------------------------------------------------- */
+
+.card-conflito {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 10px 12px;
+  border: 1px solid #e7eaee;
+  border-radius: 8px;
+  background: #fff;
+  cursor: pointer;
+}
+
+.card-conflito:hover {
+  border-color: var(--cor-primaria);
+  box-shadow: 0 0 0 3px rgb(11 92 173 / 0.1);
+}
+
+.card-conflito:focus-visible {
+  outline: 2px solid var(--cor-primaria);
+  outline-offset: 2px;
+}
+
+.card-conflito--movendo {
+  opacity: 0.6;
+}
+
+.card-conflito--arrastando {
+  opacity: 0.4;
+}
+
+.card-conflito__topo {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.card-conflito__processo {
+  font-size: 11.5px;
+  font-weight: 700;
+  color: #475467;
+  letter-spacing: 0.02em;
+}
+
+.card-conflito__nome {
+  margin: 0;
+  font-size: 13.5px;
+  font-weight: 700;
+  color: #101828;
+}
+
+.card-conflito__bloco {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 2px 0;
+  padding: 4px 8px;
+  border-radius: 6px;
+  background: #eff8ff;
+  color: var(--cor-primaria);
+  font-size: 12.5px;
+  font-weight: 700;
+}
+
+.card-conflito__linha {
+  margin: 0;
+  font-size: 12.5px;
+  color: #344054;
+}
+
+.card-conflito__linha--extra {
+  font-size: 12px;
+}
+
+.card-conflito__linha--suave {
+  color: #98a2b3;
+}
+
+.card-conflito__rodape {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-top: 6px;
+}
+
+.card-conflito__selo {
+  display: inline-flex;
+  align-items: center;
+  height: 22px;
+  padding: 0 8px;
+  border-radius: 11px;
+  background: #fffaeb;
+  color: #b54708;
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.card-conflito__mover {
+  position: relative;
+}
+
+.card-conflito__mover summary {
+  padding: 3px 6px;
+  border-radius: 6px;
+  color: var(--cor-primaria);
+  font-size: 11.5px;
+  font-weight: 700;
+  cursor: pointer;
+  list-style: none;
+}
+
+.card-conflito__mover summary::-webkit-details-marker {
+  display: none;
+}
+
+.card-conflito__mover[open] summary {
+  background: #eff8ff;
+}
+
+.card-conflito__menu {
+  position: absolute;
+  right: 0;
+  bottom: calc(100% + 4px);
+  z-index: 20;
+  display: flex;
+  flex-direction: column;
+  min-width: 140px;
+  padding: 4px;
+  border: 1px solid #e7eaee;
+  border-radius: 8px;
+  background: #fff;
+  box-shadow: 0 8px 24px rgb(31 41 51 / 0.18);
+}
+
+.card-conflito__acao {
+  padding: 7px 10px;
+  border: none;
+  border-radius: 6px;
+  background: transparent;
+  color: #344054;
+  font-size: 12.5px;
+  text-align: left;
+}
+
+.card-conflito__acao:hover {
+  background: #f5f7fa;
+  color: var(--cor-primaria);
+}
+
+/* Diálogos de movimento ------------------------------------------------------ */
+
+.kanban__dialogo-texto {
+  margin: 0 0 16px;
+  font-size: 13.5px;
+  color: #344054;
+}
+
+.kanban__dialogo-acoes {
+  display: flex;
+  gap: 10px;
+  justify-content: flex-end;
+}
+
+.kanban__dialogo-campo {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-bottom: 16px;
+  font-size: 12.5px;
+  color: #475467;
+}
+
+.kanban__dialogo-textarea {
+  padding: 8px 10px;
+  border: 1px solid #dfe4ea;
+  border-radius: 8px;
+  font-family: inherit;
+  font-size: 13px;
+  text-transform: uppercase;
+  resize: vertical;
+}
+
+.kanban__dialogo-textarea:focus {
+  border-color: var(--cor-primaria);
+  outline: none;
+  box-shadow: 0 0 0 3px rgb(11 92 173 / 0.12);
+}
