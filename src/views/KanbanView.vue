@@ -42,22 +42,24 @@ const {
       </p>
       <div class="pagina__titulo-linha">
         <h1 class="pagina__titulo">Kanban de conflitos</h1>
-        <div class="mes">
-          <button type="button" class="mes__seta" aria-label="Mês anterior" @click="mesAnterior">‹</button>
-          <div class="mes__seletor">
-            <select class="mes__campo" :value="mes" aria-label="Mês" @change="aoSelecionarMes">
-              <option v-for="(nome, indice) in MESES_PT" :key="indice" :value="indice + 1">
-                {{ nome }}
-              </option>
-            </select>
-            <select class="mes__campo" :value="ano" aria-label="Ano" @change="aoSelecionarAno">
-              <option v-for="opcao in anos" :key="opcao" :value="opcao">{{ opcao }}</option>
-            </select>
+        <div class="pagina__acoes">
+          <div class="mes">
+            <button type="button" class="mes__seta" aria-label="Mês anterior" @click="mesAnterior">‹</button>
+            <div class="mes__seletor">
+              <select class="mes__campo" :value="mes" aria-label="Mês" @change="aoSelecionarMes">
+                <option v-for="(nome, indice) in MESES_PT" :key="indice" :value="indice + 1">
+                  {{ nome }}
+                </option>
+              </select>
+              <select class="mes__campo" :value="ano" aria-label="Ano" @change="aoSelecionarAno">
+                <option v-for="opcao in anos" :key="opcao" :value="opcao">{{ opcao }}</option>
+              </select>
+            </div>
+            <button type="button" class="mes__seta" aria-label="Próximo mês" @click="proximoMes">›</button>
+            <button type="button" class="botao-hoje" @click="irParaHoje">Hoje</button>
           </div>
-          <button type="button" class="mes__seta" aria-label="Próximo mês" @click="proximoMes">›</button>
-          <button type="button" class="botao-hoje" @click="irParaHoje">Hoje</button>
+          <button type="button" class="botao-hoje" @click="recarregar">Recarregar</button>
         </div>
-        <button type="button" class="botao-hoje" @click="recarregar">Recarregar</button>
       </div>
     </header>
 
