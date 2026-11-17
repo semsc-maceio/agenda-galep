@@ -40,7 +40,7 @@ const { estado, mensagemErro, painel, aoMontar, zoomIn, zoomOut } = useMapaCorop
       <button type="button" class="mapa-coropletico__zoom" aria-label="Afastar o mapa" @click="zoomOut">−</button>
     </div>
     <div v-if="painel !== null" class="mapa-coropletico__painel" role="status">
-      <p class="mapa-coropletico__painel-titulo">Eventos por bairro</p>
+      <p class="mapa-coropletico__painel-titulo">Bairro</p>
       <p class="mapa-coropletico__painel-nome">{{ painel.nome }}</p>
       <p class="mapa-coropletico__painel-total">
         {{ painel.total }} {{ painel.total === 1 ? 'evento' : 'eventos' }}
