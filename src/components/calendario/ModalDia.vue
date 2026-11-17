@@ -107,6 +107,7 @@ const {
       :total-paginas="totalPaginas"
       :mensagem-erro="mensagemErro"
       :permite-novo="true"
+      :rascunho="null"
       @ordenar="cicloOrdenacao"
       @mudar-pagina="mudarPagina"
       @abrir="abrir"

@@ -9,6 +9,7 @@ import {
   instanteParaTimestamp,
   parseDatas,
 } from '@/utils/datas'
+import { chaveComparacao } from '@/utils/normalizacao'
 
 /**
  * Consulta de eventos. O cache por ano/mês (stores/cacheEventos) compartilha
@@ -192,19 +193,29 @@ async function ocorrenciasPorIds(ids: readonly string[]): Promise<Map<string, Oc
   return mapa
 }
 
-/** Catálogo de tipos de espaço, para os filtros da tabela (RT-4). */
-export interface TipoEspaco {
+/** Catálogo de tipos de espaço (RT-4 e prévia da linha de rascunho, RF-2.3). */
+import type { TipoEspaco } from '@/types/catalogo'
+
+export type { TipoEspaco }
+
+interface LinhaTipoEspaco {
   readonly id: string
   readonly nome: string
+  readonly palavras_chave: readonly string[]
 }
 
 export async function carregarTiposEspaco(): Promise<readonly TipoEspaco[]> {
   const { data, error } = await supabase
     .from('tipos_espaco')
-    .select('id, nome')
+    .select('id, nome, palavras_chave')
     .order('nome')
   if (error !== null) throw new Error(`Falha ao carregar tipos de espaço: ${error.message}`)
-  return (data ?? []) as TipoEspaco[]
+  const linhas: readonly LinhaTipoEspaco[] = data ?? []
+  return linhas.map((linha) => ({
+    id: linha.id,
+    nome: linha.nome,
+    palavrasChave: linha.palavras_chave.map((palavra) => chaveComparacao(palavra)),
+  }))
 }
 
 /** Último dia do mês em ISO. */

@@ -1,6 +1,8 @@
 import { computed, type ComputedRef } from 'vue'
 import type { ColunaConfig, EstadoTabela, LinhaTabela } from '@/types/tabela'
 import type { Evento } from '@/types/evento'
+import type { CampoEvento } from '@/types/formulario'
+import type { RascunhoTabelaVisao } from '@/types/rascunho'
 import type { OrdenacaoTabela } from '@/utils/tabela'
 
 /**
@@ -21,6 +23,8 @@ export interface EventoTabelaProps {
   readonly mensagemErro: string
   /** Mostra a linha de rascunho no fim da tabela (RF-2.3). */
   readonly permiteNovo: boolean
+  /** Rascunho aberto na tabela; null = linha só de convite. */
+  readonly rascunho: RascunhoTabelaVisao | null
 }
 
 export interface EventoTabelaEmits {
@@ -28,10 +32,19 @@ export interface EventoTabelaEmits {
   (e: 'mudar-pagina', pagina: number): void
   (e: 'abrir', evento: Evento): void
   (e: 'novo'): void
+  (e: 'rascunho-editar', campo: CampoEvento, evento: Event): void
+  (e: 'rascunho-focar', campo: CampoEvento): void
+  (e: 'rascunho-sair', campo: CampoEvento): void
+  (e: 'rascunho-teclar', campo: CampoEvento, evento: KeyboardEvent): void
+  (e: 'rascunho-salvar'): void
+  (e: 'rascunho-descartar'): void
 }
 
 export interface EventoTabelaApi {
   readonly listaPaginas: ComputedRef<readonly number[]>
+  readonly rascunhoAtual: ComputedRef<RascunhoTabelaVisao | null>
+  readonly rascunhoAtivo: ComputedRef<boolean>
+  readonly mostrarTabela: ComputedRef<boolean>
   ariaSort(coluna: ColunaConfig<Evento>): 'ascending' | 'descending' | 'none'
   classeColuna(coluna: ColunaConfig<Evento>): string
   rotuloOrdenacao(coluna: ColunaConfig<Evento>): string
@@ -42,6 +55,12 @@ export interface EventoTabelaApi {
   aoClicarLinha(evento: Evento): void
   aoClicarProcesso(domEvento: Event, evento: Evento): void
   aoNovo(): void
+  aoEditarRascunho(campo: CampoEvento, evento: Event): void
+  aoFocarRascunho(campo: CampoEvento): void
+  aoSairRascunho(campo: CampoEvento): void
+  aoTeclarRascunho(campo: CampoEvento, evento: KeyboardEvent): void
+  aoSalvarRascunho(): void
+  aoDescartarRascunho(): void
   mensagemVazia(estado: EstadoTabela): string
 }
 
@@ -51,6 +70,13 @@ export function useEventoTabela(
   props: EventoTabelaProps,
   emit: EventoTabelaEmits,
 ): EventoTabelaApi {
+  const rascunhoAtual = computed<RascunhoTabelaVisao | null>(() => props.rascunho)
+  const rascunhoAtivo = computed<boolean>(() => rascunhoAtual.value !== null)
+  /** Com rascunho aberto a tabela aparece mesmo em período vazio. */
+  const mostrarTabela = computed<boolean>(
+    () => props.estado === 'PRONTO' || rascunhoAtivo.value,
+  )
+
   /** Janela de páginas ao redor da atual, com a primeira e a última fixas. */
   const listaPaginas = computed<readonly number[]>(() => {
     const total = props.totalPaginas
@@ -116,6 +142,9 @@ export function useEventoTabela(
   }
 
   function aoClicarLinha(evento: Evento): void {
+    // Com rascunho aberto o detalhe é acessado pelo botão do processo/
+    // expandir; clicar na linha não interrompe a edição (RF-2.4).
+    if (rascunhoAtivo.value) return
     emit('abrir', evento)
   }
 
@@ -127,6 +156,30 @@ export function useEventoTabela(
 
   function aoNovo(): void {
     emit('novo')
+  }
+
+  function aoEditarRascunho(campo: CampoEvento, evento: Event): void {
+    emit('rascunho-editar', campo, evento)
+  }
+
+  function aoFocarRascunho(campo: CampoEvento): void {
+    emit('rascunho-focar', campo)
+  }
+
+  function aoSairRascunho(campo: CampoEvento): void {
+    emit('rascunho-sair', campo)
+  }
+
+  function aoTeclarRascunho(campo: CampoEvento, evento: KeyboardEvent): void {
+    emit('rascunho-teclar', campo, evento)
+  }
+
+  function aoSalvarRascunho(): void {
+    emit('rascunho-salvar')
+  }
+
+  function aoDescartarRascunho(): void {
+    emit('rascunho-descartar')
   }
 
   function aoClicarPagina(pagina: number): void {
@@ -143,6 +196,9 @@ export function useEventoTabela(
 
   return {
     listaPaginas,
+    rascunhoAtual,
+    rascunhoAtivo,
+    mostrarTabela,
     ariaSort,
     classeColuna,
     rotuloOrdenacao,
@@ -153,6 +209,12 @@ export function useEventoTabela(
     aoClicarLinha,
     aoClicarProcesso,
     aoNovo,
+    aoEditarRascunho,
+    aoFocarRascunho,
+    aoSairRascunho,
+    aoTeclarRascunho,
+    aoSalvarRascunho,
+    aoDescartarRascunho,
     mensagemVazia,
   }
 }

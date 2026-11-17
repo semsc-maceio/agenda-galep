@@ -1,0 +1,345 @@
+import {
+  computed,
+  nextTick,
+  onScopeDispose,
+  ref,
+  watch,
+  type ComputedRef,
+  type Ref,
+} from 'vue'
+import { ROTULOS_STATUS } from '@/components/tabela/colunasEvento'
+import { criarEvento, verificarConflitos } from '@/services/eventos-mutacoes'
+import type { Natureza, TipoEspaco } from '@/types/catalogo'
+import { STATUSES_EVENTO } from '@/types/evento'
+import type { CampoEvento, CamposEvento, ConflitoPrevisto } from '@/types/formulario'
+import type { RascunhoTabelaVisao } from '@/types/rascunho'
+import type { DataISO } from '@/types/tempo'
+import { deInstante, hojeMaceio } from '@/utils/datas'
+import { formatarDataBR, formatarHora } from '@/utils/formatacao'
+import { eGrandePorte } from '@/utils/normalizacao'
+import {
+  CAMPOS_NA_ORDEM,
+  emCaixaAlta,
+  idDoCampo,
+  proximoCampo,
+  tipoEspacoPrevisto,
+} from '@/utils/rascunho'
+import {
+  camposNovoEvento,
+  validarCampos,
+  type ValidacaoEvento,
+} from '@/utils/validacao-evento'
+
+/**
+ * Estado da linha de rascunho no fim da tabela (RF-2.3). A linha não entra em
+ * filtro, busca, ordenação nem paginação: vive fora do pipeline de dados e só
+ * grava quando todas as obrigatórias estão válidas. A verificação de conflitos
+ * é a mesma do formulário (RF-4.11), com espera de 450 ms.
+ */
+
+export interface RascunhoTabelaOpcoes {
+  readonly naturezas: Ref<readonly Natureza[]>
+  readonly tiposEspaco: Ref<readonly TipoEspaco[]>
+  /** Chamado após a gravação, com a primeira data do evento criado. */
+  readonly aoCriado: (dataPrimeira: DataISO) => void
+}
+
+export interface RascunhoTabelaApi {
+  readonly ativo: Ref<boolean>
+  readonly visao: ComputedRef<RascunhoTabelaVisao | null>
+  abrir(): void
+  descartar(): void
+  salvar(): Promise<void>
+  aoEditarCelula(campo: CampoEvento, evento: Event): void
+  aoFocarCelula(campo: CampoEvento): void
+  aoSairCelula(campo: CampoEvento): void
+  aoTeclarCelula(campo: CampoEvento, evento: KeyboardEvent): void
+}
+
+const ATRASO_CONFLITOS_MS = 450
+
+export function useRascunhoTabela(opcoes: RascunhoTabelaOpcoes): RascunhoTabelaApi {
+  const ativo = ref<boolean>(false)
+  const campos = ref<CamposEvento>(camposNovoEvento())
+  const tocados = ref<Set<CampoEvento>>(new Set())
+  const tentouSalvar = ref<boolean>(false)
+  const salvando = ref<boolean>(false)
+  const erroGeral = ref<string>('')
+  const conflitos = ref<readonly ConflitoPrevisto[]>([])
+  const conferindoConflitos = ref<boolean>(false)
+  const conflitosConferidos = ref<boolean>(false)
+  const precisaConfirmar = ref<boolean>(false)
+  const erroConflito = ref<string>('')
+  /** Valores da célula no momento em que recebeu o foco (base do Esc). */
+  const fotografia = ref<CamposEvento | null>(null)
+
+  const validacao = computed<ValidacaoEvento>(() => validarCampos(campos.value))
+
+  const tipoEspaco = computed<string>(() =>
+    tipoEspacoPrevisto(campos.value.endereco, opcoes.tiposEspaco.value),
+  )
+
+  const grandePorte = computed<boolean>(() => eGrandePorte(validacao.value.publico))
+
+  const textoOcorrencias = computed<string>(() => {
+    const lista = validacao.value.ocorrencias
+    if (lista.length === 0) return ''
+    const datas = lista.map((ocorrencia) => formatarDataBR(ocorrencia.data))
+    return `${lista.length} ${lista.length === 1 ? 'data' : 'datas'}: ${datas.join(', ')}`
+  })
+
+  const conflitosTexto = computed<readonly string[]>(() =>
+    conflitos.value.map((conflito) => {
+      const inicio = deInstante(conflito.inicio)
+      const fim = deInstante(conflito.fim)
+      return `${conflito.numeroProcesso} · ${conflito.nomeEvento} · ${formatarDataBR(inicio.data)} ${formatarHora(inicio.minutos)} às ${formatarDataBR(fim.data)} ${formatarHora(fim.minutos)}`
+    }),
+  )
+
+  const mensagemConflito = computed<string>(() => {
+    if (erroConflito.value.length > 0) return erroConflito.value
+    if (campos.value.endereco.trim().length === 0 || validacao.value.ocupacao.length === 0) {
+      return 'Preencha endereço, datas e horário para verificar conflitos.'
+    }
+    if (conferindoConflitos.value) return 'Verificando conflitos de local…'
+    if (!conflitosConferidos.value) return ''
+    if (conflitos.value.length === 0) return 'Nenhum conflito de local no período informado.'
+    return `${conflitos.value.length} ${conflitos.value.length === 1 ? 'evento já ocupa' : 'eventos já ocupam'} este local no período informado.`
+  })
+
+  const resumoPendente = computed<string>(() => {
+    const total = Object.keys(validacao.value.erros).length
+    if (total === 0) return 'Linha válida — confirme para gravar o evento.'
+    if (!tentouSalvar.value && tocados.value.size === 0) {
+      return 'Preencha a linha e confirme com ✓ ou Ctrl+Enter.'
+    }
+    return `${total} ${total === 1 ? 'campo precisa' : 'campos precisam'} de ajuste para gravar.`
+  })
+
+  function erroDe(campo: CampoEvento): string {
+    if (!tentouSalvar.value && !tocados.value.has(campo)) return ''
+    return validacao.value.erros[campo] ?? ''
+  }
+
+  const visao = computed<RascunhoTabelaVisao | null>(() => {
+    if (!ativo.value) return null
+    const erros: Partial<Record<CampoEvento, string>> = {}
+    for (const campo of CAMPOS_NA_ORDEM) {
+      const mensagem = erroDe(campo)
+      if (mensagem.length > 0) erros[campo] = mensagem
+    }
+    return {
+      campos: campos.value,
+      erros,
+      naturezas: opcoes.naturezas.value,
+      statuses: STATUSES_EVENTO,
+      rotulosStatus: ROTULOS_STATUS,
+      tipoEspaco: tipoEspaco.value,
+      grandePorte: grandePorte.value,
+      ocorrencias: textoOcorrencias.value,
+      resumo: resumoPendente.value,
+      mensagemConflito: mensagemConflito.value,
+      conflitos: conflitosTexto.value,
+      salvando: salvando.value,
+      erroGeral: erroGeral.value,
+      precisaConfirmar: precisaConfirmar.value,
+      valido: validacao.value.valido,
+    }
+  })
+
+  // -------------------------------------------------------------------------
+  // Prévia de conflitos (debounce): só a última resposta vale.
+  // -------------------------------------------------------------------------
+
+  let tokenConflitos = 0
+  let timerConflitos: ReturnType<typeof setTimeout> | undefined
+
+  function cancelarConflitos(): void {
+    tokenConflitos += 1
+    if (timerConflitos !== undefined) {
+      clearTimeout(timerConflitos)
+      timerConflitos = undefined
+    }
+    conferindoConflitos.value = false
+  }
+
+  async function conferirConflitos(): Promise<void> {
+    if (!ativo.value) return
+    const atual = validacao.value
+    if (atual.ocupacao.length === 0 || campos.value.endereco.trim().length === 0) {
+      conflitos.value = []
+      conflitosConferidos.value = false
+      erroConflito.value = ''
+      return
+    }
+    const meuToken = ++tokenConflitos
+    conferindoConflitos.value = true
+    erroConflito.value = ''
+    try {
+      const lista = await verificarConflitos(campos.value.endereco, atual.ocupacao, null)
+      if (meuToken !== tokenConflitos) return
+      conflitos.value = lista
+      conflitosConferidos.value = true
+    } catch (e) {
+      if (meuToken !== tokenConflitos) return
+      erroConflito.value = e instanceof Error ? e.message : 'Falha ao verificar conflitos.'
+    } finally {
+      if (meuToken === tokenConflitos) conferindoConflitos.value = false
+    }
+  }
+
+  watch(
+    () => [
+      campos.value.endereco,
+      campos.value.datasTexto,
+      campos.value.horarioTexto,
+      campos.value.montagemTexto,
+      campos.value.desmontagemTexto,
+    ],
+    () => {
+      if (!ativo.value) return
+      if (timerConflitos !== undefined) clearTimeout(timerConflitos)
+      precisaConfirmar.value = false
+      timerConflitos = setTimeout(() => {
+        void conferirConflitos()
+      }, ATRASO_CONFLITOS_MS)
+    },
+  )
+
+  onScopeDispose(cancelarConflitos)
+
+  // -------------------------------------------------------------------------
+  // Abrir, editar e descartar
+  // -------------------------------------------------------------------------
+
+  function limparEstado(): void {
+    ativo.value = false
+    campos.value = camposNovoEvento()
+    tocados.value = new Set<CampoEvento>()
+    tentouSalvar.value = false
+    salvando.value = false
+    erroGeral.value = ''
+    conflitos.value = []
+    conferindoConflitos.value = false
+    conflitosConferidos.value = false
+    precisaConfirmar.value = false
+    erroConflito.value = ''
+    fotografia.value = null
+    cancelarConflitos()
+  }
+
+  function abrir(): void {
+    if (ativo.value) {
+      document.getElementById(idDoCampo('numeroProcesso'))?.focus()
+      return
+    }
+    limparEstado()
+    ativo.value = true
+    fotografia.value = { ...campos.value }
+    void nextTick(() => {
+      document.getElementById(idDoCampo('numeroProcesso'))?.focus()
+    })
+  }
+
+  function descartar(): void {
+    limparEstado()
+  }
+
+  function aoEditarCelula(campo: CampoEvento, evento: Event): void {
+    const alvo = evento.target as HTMLInputElement | HTMLSelectElement | null
+    const valor = emCaixaAlta(campo, alvo?.value ?? '')
+    if (alvo !== null && alvo.value !== valor) alvo.value = valor
+    precisaConfirmar.value = false
+    campos.value = { ...campos.value, [campo]: valor }
+  }
+
+  function aoFocarCelula(_campo: CampoEvento): void {
+    fotografia.value = { ...campos.value }
+  }
+
+  function aoSairCelula(campo: CampoEvento): void {
+    tocados.value.add(campo)
+  }
+
+  function restaurarCelula(campo: CampoEvento, evento: KeyboardEvent): void {
+    const anterior = fotografia.value
+    if (anterior === null) return
+    const valor = anterior[campo]
+    const alvo = evento.target as HTMLInputElement | HTMLSelectElement | null
+    if (alvo !== null) alvo.value = valor
+    precisaConfirmar.value = false
+    campos.value = { ...campos.value, [campo]: valor }
+  }
+
+  function focarPrimeiroErro(): void {
+    const campo = validacao.value.primeiroErro
+    if (campo === null) return
+    document.getElementById(idDoCampo(campo))?.focus()
+  }
+
+  function aoTeclarCelula(campo: CampoEvento, evento: KeyboardEvent): void {
+    if ((evento.ctrlKey || evento.metaKey) && evento.key === 'Enter') {
+      evento.preventDefault()
+      void salvar()
+      return
+    }
+    if (evento.key === 'Escape') {
+      evento.preventDefault()
+      restaurarCelula(campo, evento)
+      return
+    }
+    if (evento.key !== 'Enter') return
+    evento.preventDefault()
+    const proximo = proximoCampo(campo)
+    if (proximo === null) {
+      const alvo = document.getElementById(idDoCampo(campo))
+      if (alvo instanceof HTMLElement) alvo.blur()
+      return
+    }
+    document.getElementById(idDoCampo(proximo))?.focus()
+  }
+
+  // -------------------------------------------------------------------------
+  // Gravação
+  // -------------------------------------------------------------------------
+
+  async function salvar(): Promise<void> {
+    if (!ativo.value || salvando.value) return
+    tentouSalvar.value = true
+    if (!validacao.value.valido) {
+      focarPrimeiroErro()
+      return
+    }
+    salvando.value = true
+    erroGeral.value = ''
+    try {
+      const lista = await verificarConflitos(campos.value.endereco, validacao.value.ocupacao, null)
+      conflitos.value = lista
+      conflitosConferidos.value = true
+      if (lista.length > 0 && !precisaConfirmar.value) {
+        precisaConfirmar.value = true
+        return
+      }
+      const dataPrimeira = validacao.value.ocorrencias[0]?.data ?? hojeMaceio()
+      await criarEvento(campos.value)
+      limparEstado()
+      opcoes.aoCriado(dataPrimeira)
+    } catch (e) {
+      erroGeral.value = e instanceof Error ? e.message : 'Não foi possível gravar o evento.'
+    } finally {
+      salvando.value = false
+    }
+  }
+
+  return {
+    ativo,
+    visao,
+    abrir,
+    descartar,
+    salvar,
+    aoEditarCelula,
+    aoFocarCelula,
+    aoSairCelula,
+    aoTeclarCelula,
+  }
+}

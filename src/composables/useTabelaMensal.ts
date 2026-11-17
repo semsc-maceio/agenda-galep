@@ -12,14 +12,15 @@ import { carregarBairros, carregarNaturezas } from '@/services/importacao-db'
 import { useAuthStore } from '@/stores/auth'
 import { useCacheEventosStore } from '@/stores/cacheEventos'
 import { useEdicaoEventos } from './useEdicaoEventos'
-import type { ModoEdicao } from './useEdicaoEventos'
+import type { DestinoMensagem, ModoEdicao } from './useEdicaoEventos'
+import { useRascunhoTabela } from './useRascunhoTabela'
 import {
   adicionarDias,
   diasDaOcorrencia,
   diasDesdeEpoca,
   hojeMaceio,
 } from '@/utils/datas'
-import { formatarDataBR, nomeMes } from '@/utils/formatacao'
+import { formatarDataBR, formatarMesAno, nomeMes } from '@/utils/formatacao'
 import {
   buscarLinhas,
   filtrarEventos,
@@ -33,6 +34,8 @@ import {
 import { STATUSES_EVENTO } from '@/types/evento'
 import type { Evento } from '@/types/evento'
 import type { Bairro, Natureza } from '@/types/catalogo'
+import type { CampoEvento } from '@/types/formulario'
+import type { RascunhoTabelaVisao } from '@/types/rascunho'
 import type {
   EstadoTabela,
   FiltrosEvento,
@@ -110,6 +113,17 @@ export interface TabelaMensalApi {
   aoSalvarEvento(mensagem: string): void
   aoExcluirEvento(mensagem: string): void
   limparMensagem(): void
+  // Linha de rascunho na tabela (RF-2.3)
+  readonly rascunhoAtivo: Ref<boolean>
+  readonly rascunhoVisao: ComputedRef<RascunhoTabelaVisao | null>
+  readonly destinoMensagem: Ref<DestinoMensagem | null>
+  salvarRascunho(): Promise<void>
+  descartarRascunho(): void
+  aoEditarCelulaRascunho(campo: CampoEvento, evento: Event): void
+  aoFocarCelulaRascunho(campo: CampoEvento): void
+  aoSairCelulaRascunho(campo: CampoEvento): void
+  aoTeclarCelulaRascunho(campo: CampoEvento, evento: KeyboardEvent): void
+  irParaMesDaMensagem(): void
 }
 
 export function useTabelaMensal(): TabelaMensalApi {
@@ -287,6 +301,48 @@ export function useTabelaMensal(): TabelaMensalApi {
       void carregarAuxiliares()
     },
   })
+
+  // -------------------------------------------------------------------------
+  // Linha de rascunho da tabela (RF-2.3): vive fora do pipeline de dados
+  // -------------------------------------------------------------------------
+
+  const rascunho = useRascunhoTabela({
+    naturezas,
+    tiposEspaco,
+    aoCriado: (dataPrimeira) => {
+      cacheEventos.invalidar()
+      void carregarMes()
+      if (escopo.value === 'TODOS') void executarBuscaTodos()
+      void carregarAuxiliares()
+      const partes = dataPrimeira.split('-')
+      const anoEvento = Number(partes[0])
+      const mesEvento = Number(partes[1])
+      if (!Number.isInteger(anoEvento) || !Number.isInteger(mesEvento)) {
+        edicao.notificar('Evento criado com sucesso.')
+        return
+      }
+      if (anoEvento !== ano.value || mesEvento !== mes.value) {
+        edicao.notificar(`Evento salvo em ${formatarMesAno(mesEvento, anoEvento)}.`, {
+          ano: anoEvento,
+          mes: mesEvento,
+        })
+        return
+      }
+      edicao.notificar('Evento criado com sucesso.')
+    },
+  })
+
+  function abrirNovoEvento(): void {
+    rascunho.abrir()
+  }
+
+  function irParaMesDaMensagem(): void {
+    const destino = edicao.destino.value
+    if (destino === null) return
+    escopo.value = 'MES'
+    irParaMes(destino.ano, destino.mes)
+    edicao.limparMensagem()
+  }
 
   const eAdmin = computed<boolean>(() => auth.eAdmin)
 
@@ -546,12 +602,22 @@ export function useTabelaMensal(): TabelaMensalApi {
     detalheAberto: edicao.detalheAberto,
     mensagemAcao: edicao.mensagem,
     tituloModal,
-    abrirNovoEvento: edicao.abrirNovo,
+    abrirNovoEvento,
     abrirDetalheEvento: edicao.abrirDetalhe,
     editarEventoAtivo: edicao.editar,
     fecharEdicao: edicao.fechar,
     aoSalvarEvento: edicao.aoSalvo,
     aoExcluirEvento: edicao.aoExcluido,
     limparMensagem: edicao.limparMensagem,
+    rascunhoAtivo: rascunho.ativo,
+    rascunhoVisao: rascunho.visao,
+    destinoMensagem: edicao.destino,
+    salvarRascunho: rascunho.salvar,
+    descartarRascunho: rascunho.descartar,
+    aoEditarCelulaRascunho: rascunho.aoEditarCelula,
+    aoFocarCelulaRascunho: rascunho.aoFocarCelula,
+    aoSairCelulaRascunho: rascunho.aoSairCelula,
+    aoTeclarCelulaRascunho: rascunho.aoTeclarCelula,
+    irParaMesDaMensagem,
   }
 }

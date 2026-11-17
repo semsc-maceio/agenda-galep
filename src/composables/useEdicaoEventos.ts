@@ -9,6 +9,12 @@ import type { Evento } from '@/types/evento'
 
 export type ModoEdicao = 'FECHADO' | 'FORMULARIO' | 'DETALHE'
 
+/** Mês de destino oferecido na notificação "Ir para o mês" (RF-2.3). */
+export interface DestinoMensagem {
+  readonly ano: number
+  readonly mes: number
+}
+
 export interface EdicaoEventosOpcoes {
   /** Chamado após salvar/excluir: invalida o cache e recarrega os dados. */
   readonly aoConcluir: () => void
@@ -20,12 +26,14 @@ export interface EdicaoEventosApi {
   readonly formularioAberto: ComputedRef<boolean>
   readonly detalheAberto: ComputedRef<boolean>
   readonly mensagem: Ref<string>
+  readonly destino: Ref<DestinoMensagem | null>
   abrirNovo(): void
   abrirDetalhe(evento: Evento): void
   editar(): void
   fechar(): void
   aoSalvo(mensagem: string): void
   aoExcluido(mensagem: string): void
+  notificar(texto: string, destino?: DestinoMensagem | null): void
   limparMensagem(): void
 }
 
@@ -35,22 +43,26 @@ export function useEdicaoEventos(opcoes: EdicaoEventosOpcoes): EdicaoEventosApi 
   const modo = ref<ModoEdicao>('FECHADO')
   const eventoAtivo = ref<Evento | null>(null)
   const mensagem = ref<string>('')
+  const destino = ref<DestinoMensagem | null>(null)
   let timerMensagem: ReturnType<typeof setTimeout> | undefined
 
   const formularioAberto = computed<boolean>(() => modo.value === 'FORMULARIO')
   const detalheAberto = computed<boolean>(() => modo.value === 'DETALHE')
 
-  function mostrarMensagem(texto: string): void {
+  function notificar(texto: string, novoDestino: DestinoMensagem | null = null): void {
     if (timerMensagem !== undefined) clearTimeout(timerMensagem)
     mensagem.value = texto
+    destino.value = novoDestino
     timerMensagem = setTimeout(() => {
       mensagem.value = ''
+      destino.value = null
     }, DURACAO_MENSAGEM_MS)
   }
 
   function limparMensagem(): void {
     if (timerMensagem !== undefined) clearTimeout(timerMensagem)
     mensagem.value = ''
+    destino.value = null
   }
 
   function abrirNovo(): void {
@@ -74,13 +86,13 @@ export function useEdicaoEventos(opcoes: EdicaoEventosOpcoes): EdicaoEventosApi 
 
   function aoSalvo(texto: string): void {
     fechar()
-    mostrarMensagem(texto)
+    notificar(texto)
     opcoes.aoConcluir()
   }
 
   function aoExcluido(texto: string): void {
     fechar()
-    mostrarMensagem(texto)
+    notificar(texto)
     opcoes.aoConcluir()
   }
 
@@ -94,12 +106,14 @@ export function useEdicaoEventos(opcoes: EdicaoEventosOpcoes): EdicaoEventosApi 
     formularioAberto,
     detalheAberto,
     mensagem,
+    destino,
     abrirNovo,
     abrirDetalhe,
     editar,
     fechar,
     aoSalvo,
     aoExcluido,
+    notificar,
     limparMensagem,
   }
 }

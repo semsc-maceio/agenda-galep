@@ -19,14 +19,27 @@ const {
   eAdmin, bairros, eventoAtivo, formularioAberto, detalheAberto, mensagemAcao, tituloModal,
   abrirNovoEvento, abrirDetalheEvento, editarEventoAtivo, fecharEdicao,
   aoSalvarEvento, aoExcluirEvento, limparMensagem,
+  rascunhoAtivo, rascunhoVisao, destinoMensagem, salvarRascunho, descartarRascunho,
+  aoEditarCelulaRascunho, aoFocarCelulaRascunho, aoSairCelulaRascunho, aoTeclarCelulaRascunho,
+  irParaMesDaMensagem,
 } = useTabelaMensal()
 </script>
 
 <template>
   <main class="pagina">
     <p v-if="mensagemAcao.length > 0" class="aviso-acao" role="status">
-      {{ mensagemAcao }}
-      <button type="button" class="aviso-acao__fechar" aria-label="Fechar aviso" @click="limparMensagem">×</button>
+      <span class="aviso-acao__texto">{{ mensagemAcao }}</span>
+      <span class="aviso-acao__controles">
+        <button
+          v-if="destinoMensagem !== null"
+          type="button"
+          class="aviso-acao__acao"
+          @click="irParaMesDaMensagem"
+        >
+          Ir para o mês
+        </button>
+        <button type="button" class="aviso-acao__fechar" aria-label="Fechar aviso" @click="limparMensagem">×</button>
+      </span>
     </p>
 
     <header class="pagina__cabecalho">
@@ -103,7 +116,21 @@ const {
           </button>
         </div>
 
+        <div v-if="rascunhoAtivo" class="barra-filtros__rascunho" role="group" aria-label="Rascunho de novo evento">
+          <button
+            type="button"
+            class="botao-novo botao-novo--confirmar"
+            :disabled="rascunhoVisao?.salvando === true"
+            @click="salvarRascunho"
+          >
+            <span aria-hidden="true">✓</span> {{ rascunhoVisao?.salvando === true ? 'Salvando…' : 'Salvar' }}
+          </button>
+          <button type="button" class="botao-descartar" @click="descartarRascunho">
+            Descartar
+          </button>
+        </div>
         <button
+          v-else
           type="button"
           class="botao-novo"
           @click="abrirNovoEvento"
@@ -193,10 +220,17 @@ const {
         :total-paginas="totalPaginas"
         :mensagem-erro="mensagemErro"
         :permite-novo="true"
+        :rascunho="rascunhoVisao"
         @ordenar="cicloOrdenacao"
         @mudar-pagina="mudarPagina"
         @abrir="abrirDetalheEvento"
         @novo="abrirNovoEvento"
+        @rascunho-editar="aoEditarCelulaRascunho"
+        @rascunho-focar="aoFocarCelulaRascunho"
+        @rascunho-sair="aoSairCelulaRascunho"
+        @rascunho-teclar="aoTeclarCelulaRascunho"
+        @rascunho-salvar="salvarRascunho"
+        @rascunho-descartar="descartarRascunho"
       />
     </section>
 

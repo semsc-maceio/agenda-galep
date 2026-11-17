@@ -9,8 +9,10 @@ const props = defineProps<EventoTabelaProps>()
 const emit = defineEmits<EventoTabelaEmits>()
 
 const {
-  listaPaginas, ariaSort, classeColuna, rotuloAbrir,
+  listaPaginas, rascunhoAtual, rascunhoAtivo, mostrarTabela, ariaSort, classeColuna, rotuloAbrir,
   aoClicarColuna, aoTeclarColuna, aoClicarPagina, aoClicarLinha, aoClicarProcesso, aoNovo,
+  aoEditarRascunho, aoFocarRascunho, aoSairRascunho, aoTeclarRascunho,
+  aoSalvarRascunho, aoDescartarRascunho,
   mensagemVazia,
 } = useEventoTabela(props, emit)
 </script>
@@ -18,7 +20,7 @@ const {
 <template>
   <div class="tabela-evento">
     <div
-      v-if="estado === 'PRONTO'"
+      v-if="mostrarTabela"
       class="tabela-evento__scroll"
       tabindex="0"
       role="region"
@@ -60,14 +62,26 @@ const {
               :class="classeColuna(coluna)"
             >
               <template v-if="coluna.chave === 'numeroProcesso'">
-                <button
-                  type="button"
-                  class="tabela__processo"
-                  :aria-label="rotuloAbrir(linha.item)"
-                  @click="aoClicarProcesso($event, linha.item)"
-                >
-                  <TextoDestacado :texto="coluna.formatar(linha)" :termos="termos" />
-                </button>
+                <span class="tabela__processo-celula">
+                  <button
+                    type="button"
+                    class="tabela__processo"
+                    :aria-label="rotuloAbrir(linha.item)"
+                    @click="aoClicarProcesso($event, linha.item)"
+                  >
+                    <TextoDestacado :texto="coluna.formatar(linha)" :termos="termos" />
+                  </button>
+                  <button
+                    v-if="rascunhoAtivo"
+                    type="button"
+                    class="tabela__expandir"
+                    :aria-label="rotuloAbrir(linha.item)"
+                    title="Abrir detalhe"
+                    @click="aoClicarProcesso($event, linha.item)"
+                  >
+                    ↗
+                  </button>
+                </span>
               </template>
               <template v-else-if="coluna.chave === 'nomeEvento'">
                 <span class="tabela__nome">
@@ -88,9 +102,16 @@ const {
             </td>
           </tr>
           <LinhaRascunho
-            v-if="permiteNovo"
-            :colunas="colunas.length"
+            v-if="permiteNovo || rascunhoAtual !== null"
+            :colunas="colunas"
+            :rascunho="rascunhoAtual"
             @novo="aoNovo"
+            @editar="aoEditarRascunho"
+            @focar="aoFocarRascunho"
+            @sair="aoSairRascunho"
+            @teclar="aoTeclarRascunho"
+            @salvar="aoSalvarRascunho"
+            @descartar="aoDescartarRascunho"
           />
         </tbody>
       </table>
@@ -101,7 +122,7 @@ const {
     </p>
 
     <footer
-      v-if="estado === 'PRONTO' && totalPaginas > 0"
+      v-if="mostrarTabela && totalPaginas > 0"
       class="tabela-evento__rodape"
     >
       <span class="tabela-evento__mostrando">{{ textoMostrando }}</span>

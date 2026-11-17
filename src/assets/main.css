@@ -1581,6 +1581,257 @@ thead .tabela__celula--fixa {
   color: #98a2b3;
 }
 
+/* Linha de rascunho editável (RF-2.3): fundo hachurado e editores por célula */
+tbody tr.tabela__rascunho--ativa .tabela__celula {
+  padding: 7px 8px;
+  vertical-align: top;
+  white-space: normal;
+  border-bottom: 1px solid #fdba74;
+  background-color: #fff7ed;
+  background-image: repeating-linear-gradient(
+    45deg,
+    rgba(249, 115, 22, 0.1) 0 6px,
+    rgba(255, 247, 237, 0) 6px 12px
+  );
+}
+
+tbody tr.tabela__rascunho--ativa:hover .tabela__celula {
+  background-color: #ffedd5;
+}
+
+.rascunho__editor {
+  display: block;
+  width: 100%;
+  min-width: 0;
+  height: 30px;
+  padding: 0 7px;
+  border: 1px solid #e4e7ec;
+  border-radius: 6px;
+  background: #fff;
+  color: var(--cor-texto);
+  font-family: inherit;
+  font-size: 12px;
+  line-height: 28px;
+}
+
+.rascunho__editor:focus {
+  outline: 2px solid var(--cor-primaria);
+  outline-offset: -1px;
+}
+
+.rascunho__editor--select {
+  padding-right: 4px;
+}
+
+.rascunho__editor--status {
+  height: 26px;
+  margin-top: 5px;
+  font-size: 11px;
+  line-height: 24px;
+}
+
+.rascunho__editor--erro {
+  border-color: var(--cor-erro);
+  background: #fef3f2;
+}
+
+.rascunho__erro {
+  display: block;
+  margin-top: 3px;
+  color: var(--cor-erro);
+  font-size: 10.5px;
+  line-height: 1.3;
+  white-space: normal;
+}
+
+.tabela__rascunho-acoes td {
+  padding: 0;
+  border-bottom: 1px solid #fdba74;
+  background: #fff7ed;
+}
+
+.rascunho-acoes {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 16px;
+  padding: 10px 14px;
+  background-image: repeating-linear-gradient(
+    45deg,
+    rgba(249, 115, 22, 0.06) 0 6px,
+    rgba(255, 247, 237, 0) 6px 12px
+  );
+}
+
+.rascunho-acoes__previa {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  margin: 0;
+  color: #7c2d12;
+  font-size: 11.5px;
+}
+
+.rascunho-acoes__previa strong {
+  font-weight: 700;
+}
+
+.rascunho-acoes__porte {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: #ffedd5;
+  color: #9a3412;
+  font-size: 10.5px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.rascunho-acoes__resumo {
+  flex: 1 1 240px;
+  margin: 0;
+  color: #667085;
+  font-size: 11.5px;
+}
+
+.rascunho-acoes__conflito {
+  display: flex;
+  flex-basis: 100%;
+  flex-wrap: wrap;
+  gap: 4px 10px;
+  color: #b54708;
+  font-size: 11.5px;
+}
+
+.rascunho-acoes__lista {
+  width: 100%;
+  margin: 2px 0 0;
+  padding-left: 18px;
+}
+
+.rascunho-acoes__erro {
+  flex-basis: 100%;
+  margin: 0;
+  color: var(--cor-erro);
+  font-size: 11.5px;
+  font-weight: 600;
+}
+
+.rascunho-acoes__botoes {
+  display: flex;
+  gap: 8px;
+  margin-left: auto;
+}
+
+.botao-confirmar,
+.botao-descartar {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 42px;
+  padding: 0 16px;
+  border-radius: 8px;
+  font-family: inherit;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.botao-confirmar {
+  border: none;
+  background: #067647;
+  color: #fff;
+}
+
+.botao-confirmar:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.botao-descartar {
+  border: 1px solid #fda29b;
+  background: #fff;
+  color: var(--cor-erro);
+}
+
+.botao-descartar:hover {
+  background: #fef3f2;
+}
+
+.rascunho-acoes .botao-confirmar,
+.rascunho-acoes .botao-descartar {
+  height: 32px;
+  padding: 0 12px;
+  font-size: 11px;
+}
+
+.barra-filtros__rascunho {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.botao-novo--confirmar {
+  background: #067647;
+}
+
+.botao-novo--confirmar span {
+  font-size: 15px;
+}
+
+.tabela__processo-celula {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.tabela__expandir {
+  display: inline-grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  padding: 0;
+  border: 1px solid #c8d5e5;
+  border-radius: 5px;
+  background: #fff;
+  color: var(--cor-primaria);
+  font-size: 12px;
+  line-height: 1;
+}
+
+.tabela__expandir:hover {
+  background: #eff6ff;
+}
+
+.aviso-acao__texto {
+  flex: 1 1 auto;
+}
+
+.aviso-acao__controles {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.aviso-acao__acao {
+  padding: 3px 10px;
+  border: 1px solid #abefc6;
+  border-radius: 6px;
+  background: #fff;
+  color: #067647;
+  font-family: inherit;
+  font-size: 11.5px;
+  font-weight: 700;
+}
+
+.aviso-acao__acao:hover {
+  background: #dcfae6;
+}
+
 /* -------------------------------------------------------------------------
    Marco 4 — calendário: grade mensal, indicadores e modal do dia
    ------------------------------------------------------------------------- */
