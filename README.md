@@ -63,6 +63,12 @@ supabase/
    detalhe com edição/exclusão e verificação prévia de conflitos de local.
 4. ✅ **Calendário** — grade mensal, indicadores por status, modal do dia e
    modais empilhados.
-5. Conflitos: detecção no banco, kanban, histórico de status.
-6. Dashboard: cartões, agregações e mapa coroplético.
+5. ✅ **Conflitos** — detecção no banco (`detectar_conflitos`), kanban por
+   local/horário com faixas de atenção e histórico de status.
+6. ✅ **Dashboard** — cartões "Próximos 7 dias" e "Eventos no mês" com
+   contagem por status (clique leva à tabela filtrada), filtros combináveis
+   em E lógico (ano/mês, bairro, status, natureza; ano nulo = todos os anos),
+   mapa coroplético por bairro (8 faixas sequenciais, hover, contorno azul
+   para seleção, desconhecidos fora do mapa) e RPC `dashboard_agregados`
+   (só contagens, nunca linhas de eventos).
 7. Endurecimento: a11y, E2E, desempenho, segurança.

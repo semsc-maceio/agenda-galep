@@ -33,7 +33,7 @@ import {
   type OrdenacaoTabela,
 } from '@/utils/tabela'
 import { STATUSES_EVENTO } from '@/types/evento'
-import type { Evento } from '@/types/evento'
+import type { Evento, StatusEvento } from '@/types/evento'
 import type { Bairro, Natureza } from '@/types/catalogo'
 import type { CampoEvento } from '@/types/formulario'
 import type { RascunhoTabelaVisao } from '@/types/rascunho'
@@ -176,6 +176,13 @@ export function useTabelaMensal(): TabelaMensalApi {
       busca.value = qQuery
       buscaAplicada.value = qQuery
     }
+    const statusQuery = query.status
+    if (typeof statusQuery === 'string' && statusQuery.length > 0) {
+      const statuses = statusQuery
+        .split(',')
+        .filter((s): s is StatusEvento => (STATUSES_EVENTO as readonly string[]).includes(s))
+      filtros.value = { ...filtros.value, status: statuses }
+    }
     const ordQuery = query.ord
     const dirQuery = query.dir
     if (typeof ordQuery === 'string' && COLUNA_POR_CHAVE.has(ordQuery)) {
@@ -196,7 +203,7 @@ export function useTabelaMensal(): TabelaMensalApi {
   )
 
   watch(
-    [ano, mes, pagina, ordem, buscaAplicada, escopo],
+    [ano, mes, pagina, ordem, buscaAplicada, escopo, filtros],
     () => {
       const query: Record<string, string> = {
         ano: String(ano.value),
@@ -209,6 +216,7 @@ export function useTabelaMensal(): TabelaMensalApi {
         query.dir = ordem.value.direcao
       }
       if (buscaAplicada.value.length > 0) query.q = buscaAplicada.value
+      if (filtros.value.status.length > 0) query.status = filtros.value.status.join(',')
       void router.replace({ query })
     },
   )
