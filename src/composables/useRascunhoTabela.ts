@@ -21,6 +21,7 @@ import {
   CAMPOS_NA_ORDEM,
   emCaixaAlta,
   idDoCampo,
+  mascararDataDigitada,
   proximoCampo,
   tipoEspacoPrevisto,
 } from '@/utils/rascunho'
@@ -247,7 +248,9 @@ export function useRascunhoTabela(opcoes: RascunhoTabelaOpcoes): RascunhoTabelaA
 
   function aoEditarCelula(campo: CampoEvento, evento: Event): void {
     const alvo = evento.target as HTMLInputElement | HTMLSelectElement | null
-    const valor = emCaixaAlta(campo, alvo?.value ?? '')
+    let valor = alvo?.value ?? ''
+    if (campo === 'datasTexto') valor = mascararDataDigitada(valor)
+    valor = emCaixaAlta(campo, valor)
     if (alvo !== null && alvo.value !== valor) alvo.value = valor
     precisaConfirmar.value = false
     campos.value = { ...campos.value, [campo]: valor }

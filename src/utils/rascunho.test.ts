@@ -4,6 +4,7 @@ import {
   celulaRascunho,
   emCaixaAlta,
   idDoCampo,
+  mascararDataDigitada,
   proximoCampo,
   tipoEspacoPrevisto,
 } from './rascunho'
@@ -81,5 +82,35 @@ describe('idDoCampo', () => {
   it('gera um id estável para foco e erros', () => {
     expect(idDoCampo('numeroProcesso')).toBe('rascunho-numeroProcesso')
     expect(idDoCampo('status')).toBe('rascunho-status')
+  })
+})
+
+describe('mascararDataDigitada', () => {
+  it('formata os dígitos digitados progressivamente', () => {
+    expect(mascararDataDigitada('3')).toBe('3')
+    expect(mascararDataDigitada('30')).toBe('30')
+    expect(mascararDataDigitada('301')).toBe('30/1')
+    expect(mascararDataDigitada('3011')).toBe('30/11')
+    expect(mascararDataDigitada('30112')).toBe('30/11/2')
+    expect(mascararDataDigitada('30112026')).toBe('30/11/2026')
+  })
+
+  it('não mexe em datas já com barras', () => {
+    expect(mascararDataDigitada('20/11/2026')).toBe('20/11/2026')
+    expect(mascararDataDigitada('20/11/2026, 25/11/2026 A 27/11/2026')).toBe(
+      '20/11/2026, 25/11/2026 A 27/11/2026',
+    )
+  })
+
+  it('formata só a última data digitada sem separadores', () => {
+    expect(mascararDataDigitada('20/11/2026,30112027')).toBe('20/11/2026,30/11/2027')
+    expect(mascararDataDigitada('20/11/2026 E 30112027')).toBe('20/11/2026 E 30/11/2027')
+    expect(mascararDataDigitada('20/11/2026 A 27')).toBe('20/11/2026 A 27')
+  })
+
+  it('preserva o texto quando a cauda tem outro conteúdo', () => {
+    expect(mascararDataDigitada('30/11/2026 X')).toBe('30/11/2026 X')
+    expect(mascararDataDigitada('30112026X')).toBe('30112026X')
+    expect(mascararDataDigitada('')).toBe('')
   })
 })
