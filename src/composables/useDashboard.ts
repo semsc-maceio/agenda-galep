@@ -1,0 +1,298 @@
+import { computed, ref, watch, type ComputedRef, type Ref } from 'vue'
+import { useRouter } from 'vue-router'
+import { useAuthStore } from '@/stores/auth'
+import { carregarDashboard } from '@/services/dashboard'
+import { anosDisponiveis } from '@/services/eventos'
+import { carregarBairros, carregarNaturezas } from '@/services/importacao-db'
+import { STATUSES_EVENTO, ORDEM_STATUS } from '@/types/evento'
+import { ROTULOS_STATUS } from '@/components/tabela/colunasEvento'
+import type { StatusEvento } from '@/types/evento'
+import type { DashboardAgregados } from '@/types/dashboard'
+import type { Natureza, Bairro } from '@/types/catalogo'
+import { chaveComparacao } from '@/utils/normalizacao'
+import { MESES_PT } from '@/utils/formatacao'
+
+/**
+ * Dashboard (Feature 3, seção 7.5): cartões de resumo, mapa coroplético e
+ * filtros (RF-3.4). Toda a contagem é feita no servidor pela RPC
+ * `dashboard_agregados` (RF-3.5); este composable só guarda o estado e
+ * dispara a recarga.
+ */
+
+export type EstadoDashboard = 'CARREGANDO' | 'ERRO' | 'PRONTO'
+
+/** Uma linha de status de um cartão (RF-3.1). */
+export interface LinhaCartao {
+  readonly status: StatusEvento
+  readonly rotulo: string
+  readonly total: number
+  /** Largura da barra em % do maior valor do cartão (0-100). */
+  readonly largura: number
+}
+
+export interface CartaoPronto {
+  readonly total: number
+  readonly linhas: readonly LinhaCartao[]
+}
+
+const ANO_MINIMO = 1970
+
+export interface DashboardApi {
+  readonly ano: Ref<number | null>
+  readonly mes: Ref<number | null>
+  readonly bairrosSelecionados: Ref<string[]>
+  readonly status: Ref<StatusEvento | ''>
+  readonly naturezaId: Ref<string>
+  readonly buscaBairro: Ref<string>
+  readonly anos: Ref<readonly number[]>
+  readonly anosCarregando: Ref<boolean>
+  readonly meses: typeof MESES_PT
+  readonly naturezas: Ref<readonly Natureza[]>
+  readonly bairrosComSelecao: ComputedRef<readonly BairroFiltro[]>
+  readonly dados: Ref<DashboardAgregados | null>
+  readonly estado: Ref<EstadoDashboard>
+  readonly mensagemErro: Ref<string>
+  readonly cartao7Dias: ComputedRef<CartaoPronto>
+  readonly cartaoNoMes: ComputedRef<CartaoPronto>
+  readonly contagensMapa: ComputedRef<Readonly<Record<string, number>>>
+  readonly nomesMapa: ComputedRef<Readonly<Record<string, string>>>
+  readonly rotuloPeriodoMapa: ComputedRef<string>
+  readonly rotuloNoMes: ComputedRef<string>
+  readonly periodo7Dias: ComputedRef<string>
+  readonly semBairro: ComputedRef<number>
+  readonly eAdmin: ComputedRef<boolean>
+  readonly catalogoSemPoligono: ComputedRef<readonly string[]>
+  selecionarAno(evento: Event): void
+  selecionarMes(evento: Event): void
+  alternarBairro(chave: string): void
+  selecionarStatus(evento: Event): void
+  selecionarNatureza(evento: Event): void
+  buscarBairro(evento: Event): void
+  limparFiltros(): void
+  recarregar(): Promise<void>
+  irParaTabela(statusLinha: StatusEvento): void
+}
+
+/** Bairro do catálogo com a flag de seleção para o filtro (RF-3.4). */
+export interface BairroFiltro extends Bairro {
+  readonly selecionado: boolean
+}
+
+const CARTAO_VAZIO: CartaoPronto = { total: 0, linhas: [] }
+
+function montarCartao(porStatus: readonly { readonly status: StatusEvento; readonly total: number }[]): CartaoPronto {
+  const maior = Math.max(1, ...porStatus.map((l) => l.total))
+  const linhas = [...porStatus]
+    .sort((a, b) => ORDEM_STATUS[a.status] - ORDEM_STATUS[b.status])
+    .map((l) => ({
+      status: l.status,
+      rotulo: ROTULOS_STATUS[l.status],
+      total: l.total,
+      largura: Math.round((l.total / maior) * 100),
+    }))
+  return { total: linhas.reduce((soma, l) => soma + l.total, 0), linhas }
+}
+
+export function useDashboard(): DashboardApi {
+  const router = useRouter()
+  const auth = useAuthStore()
+  const anoCorrente = new Date().getFullYear()
+
+  const ano = ref<number | null>(anoCorrente)
+  const mes = ref<number | null>(null)
+  const bairrosSelecionados = ref<string[]>([])
+  const status = ref<StatusEvento | ''>('')
+  const naturezaId = ref<string>('')
+  const buscaBairro = ref<string>('')
+
+  const anos = ref<readonly number[]>([anoCorrente])
+  const anosCarregando = ref<boolean>(true)
+  const naturezas = ref<readonly Natureza[]>([])
+  const bairrosOpcoes = ref<readonly Bairro[]>([])
+  const dados = ref<DashboardAgregados | null>(null)
+  const estado = ref<EstadoDashboard>('CARREGANDO')
+  const mensagemErro = ref<string>('')
+
+  const eAdmin = computed<boolean>(() => auth.eAdmin)
+
+  // Catálogos independentes: uma falha não impede as outras (nem o mapa).
+  void anosDisponiveis().then(
+    (lista) => { anos.value = lista.filter((a) => a >= ANO_MINIMO) },
+    () => { /* mantém só o ano corrente */ },
+  ).finally(() => { anosCarregando.value = false })
+  void carregarNaturezas().then(
+    (lista) => { naturezas.value = lista },
+    () => { /* natureza é filtro opcional */ },
+  )
+  void carregarBairros().then(
+    (lista) => { bairrosOpcoes.value = lista },
+    () => { /* o mapa ainda funciona sem a lista do filtro */ },
+  )
+
+  let token = 0
+  let agendado: ReturnType<typeof setTimeout> | null = null
+
+  async function carregar(): Promise<void> {
+    const meu = ++token
+    estado.value = dados.value === null ? 'CARREGANDO' : estado.value
+    mensagemErro.value = ''
+    try {
+      const resultado = await carregarDashboard({
+        ano: ano.value,
+        mes: mes.value,
+        bairros: bairrosSelecionados.value,
+        status: status.value,
+        naturezaId: naturezaId.value,
+      })
+      if (meu !== token) return
+      dados.value = resultado
+      estado.value = 'PRONTO'
+    } catch (e) {
+      if (meu !== token) return
+      mensagemErro.value = e instanceof Error ? e.message : 'Falha ao carregar o dashboard.'
+      estado.value = 'ERRO'
+    }
+  }
+
+  function agendar(): void {
+    if (agendado !== null) clearTimeout(agendado)
+    agendado = setTimeout(() => { void carregar() }, 150)
+  }
+
+  watch([ano, mes, bairrosSelecionados, status, naturezaId], agendar)
+
+  const bairrosComSelecao = computed<readonly BairroFiltro[]>(() => {
+    const busca = chaveComparacao(buscaBairro.value)
+    const selecionados = bairrosSelecionados.value
+    const base = busca.length === 0
+      ? bairrosOpcoes.value
+      : bairrosOpcoes.value.filter((b) => chaveComparacao(b.nome).includes(busca))
+    return base.map((b) => ({ ...b, selecionado: selecionados.includes(b.chave) }))
+  })
+
+  const cartao7Dias = computed<CartaoPronto>(() =>
+    dados.value === null ? CARTAO_VAZIO : montarCartao(dados.value.proximos7Dias.porStatus))
+  const cartaoNoMes = computed<CartaoPronto>(() =>
+    dados.value === null ? CARTAO_VAZIO : montarCartao(dados.value.noMes.porStatus))
+
+  const contagensMapa = computed<Readonly<Record<string, number>>>(() => {
+    const mapa: Record<string, number> = {}
+    if (dados.value !== null) {
+      for (const b of dados.value.mapa.porBairro) mapa[b.chave] = b.total
+    }
+    return mapa
+  })
+
+  const nomesMapa = computed<Readonly<Record<string, string>>>(() => {
+    const mapa: Record<string, string> = {}
+    for (const b of bairrosOpcoes.value) mapa[b.chave] = b.nome
+    if (dados.value !== null) {
+      for (const b of dados.value.mapa.porBairro) mapa[b.chave] = b.nome
+    }
+    return mapa
+  })
+
+  const rotuloPeriodoMapa = computed<string>(() => {
+    if (ano.value === null) return 'Todos os anos'
+    if (mes.value === null) return `Ano de ${ano.value}`
+    return `${MESES_PT[mes.value - 1] ?? ''} de ${ano.value}`
+  })
+
+  const rotuloNoMes = computed<string>(() => {
+    const noMes = dados.value?.noMes
+    if (noMes === undefined) return 'Mês corrente'
+    return `${MESES_PT[noMes.mes - 1] ?? ''} de ${noMes.ano}`
+  })
+
+  function diaMes(iso: string): string {
+    return `${iso.slice(8, 10)}/${iso.slice(5, 7)}`
+  }
+
+  const periodo7Dias = computed<string>(() => {
+    const cartao = dados.value?.proximos7Dias
+    if (cartao === undefined || cartao.inicio.length === 0) return 'Hoje e os 6 dias seguintes'
+    return `${diaMes(cartao.inicio)} a ${diaMes(cartao.fim)}`
+  })
+
+  const semBairro = computed<number>(() => dados.value?.mapa.semBairro ?? 0)
+
+  const catalogoSemPoligono = computed<readonly string[]>(
+    () => dados.value?.catalogoSemPoligono ?? [])
+
+  function selecionarAno(evento: Event): void {
+    const valor = (evento.target as HTMLSelectElement | null)?.value ?? ''
+    if (valor === 'todos') { ano.value = null; return }
+    const numero = Number(valor)
+    if (Number.isInteger(numero) && numero >= ANO_MINIMO) ano.value = numero
+  }
+
+  function selecionarMes(evento: Event): void {
+    const valor = (evento.target as HTMLSelectElement | null)?.value ?? ''
+    if (valor === 'todos') { mes.value = null; return }
+    const numero = Number(valor)
+    if (Number.isInteger(numero) && numero >= 1 && numero <= 12) mes.value = numero
+  }
+
+  function alternarBairro(chave: string): void {
+    const atual = bairrosSelecionados.value
+    bairrosSelecionados.value = atual.includes(chave)
+      ? atual.filter((c) => c !== chave)
+      : [...atual, chave]
+  }
+
+  function selecionarStatus(evento: Event): void {
+    const valor = (evento.target as HTMLSelectElement | null)?.value ?? ''
+    const encontrado = STATUSES_EVENTO.find((s) => s === valor)
+    status.value = encontrado ?? ''
+  }
+
+  function selecionarNatureza(evento: Event): void {
+    const valor = (evento.target as HTMLSelectElement | null)?.value ?? ''
+    naturezaId.value = valor
+  }
+
+  function buscarBairro(evento: Event): void {
+    const valor = (evento.target as HTMLInputElement | null)?.value ?? ''
+    buscaBairro.value = valor
+  }
+
+  function limparFiltros(): void {
+    ano.value = new Date().getFullYear()
+    mes.value = null
+    bairrosSelecionados.value = []
+    status.value = ''
+    naturezaId.value = ''
+    buscaBairro.value = ''
+  }
+
+  function recarregar(): Promise<void> {
+    return carregar()
+  }
+
+  /** RF-3.1 (desejável): leva à tabela filtrada por status e mês corrente. */
+  function irParaTabela(statusLinha: StatusEvento): void {
+    const agora = new Date()
+    void router.push({
+      path: '/tabela',
+      query: {
+        ano: String(agora.getFullYear()),
+        mes: String(agora.getMonth() + 1),
+        status: statusLinha,
+      },
+    })
+  }
+
+  // Carga inicial (sem esperar os catálogos).
+  void carregar()
+
+  return {
+    ano, mes, bairrosSelecionados, status, naturezaId, buscaBairro,
+    anos, anosCarregando, meses: MESES_PT, naturezas, bairrosComSelecao,
+    dados, estado, mensagemErro,
+    cartao7Dias, cartaoNoMes, contagensMapa, nomesMapa, rotuloPeriodoMapa,
+    rotuloNoMes, periodo7Dias, semBairro,
+    eAdmin, catalogoSemPoligono,
+    selecionarAno, selecionarMes, alternarBairro, selecionarStatus, selecionarNatureza,
+    buscarBairro, limparFiltros, recarregar, irParaTabela,
+  }
+}
