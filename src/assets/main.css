@@ -2789,7 +2789,7 @@ tbody tr.tabela__rascunho--ativa:hover .tabela__celula {
 
 .dashboard__mapa-cabecalho {
   display: flex;
-  align-items: baseline;
+  align-items: center;
   justify-content: space-between;
   gap: 12px;
   margin-bottom: 12px;
@@ -3253,4 +3253,132 @@ tbody tr.tabela__rascunho--ativa:hover .tabela__celula {
   top: 12px;
   outline: 2px solid #fff;
   outline-offset: 2px;
+}
+
+/* --- Maximizar visualização (calendário, tabela, mapa) --- */
+
+.botao-maximizar {
+  display: grid;
+  place-items: center;
+  flex: 0 0 auto;
+  width: 34px;
+  height: 34px;
+  border: 1px solid #dfe4ea;
+  border-radius: 8px;
+  background: #fff;
+  color: #5b6776;
+  cursor: pointer;
+}
+
+.botao-maximizar:hover {
+  border-color: var(--cor-primaria);
+  color: var(--cor-primaria);
+}
+
+.botao-maximizar:focus-visible {
+  outline: 2px solid var(--cor-primaria);
+  outline-offset: 2px;
+}
+
+.botao-maximizar svg {
+  width: 17px;
+  height: 17px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.calendario-card__acoes,
+.tabela-card__acoes {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+/* Cartão ocupando a viewport inteira (Esc ou o botão restauram). */
+.cartao--maximizado {
+  position: fixed;
+  inset: 0;
+  z-index: 80;
+  margin: 0;
+  padding: 16px 20px;
+  border: none;
+  border-radius: 0;
+  overflow: auto;
+  display: flex;
+  flex-direction: column;
+}
+
+.cartao--maximizado .calendario {
+  flex: 1 1 auto;
+  height: auto;
+  min-height: 0;
+}
+
+.cartao--maximizado .tabela-evento {
+  display: flex;
+  flex-direction: column;
+  flex: 1 1 auto;
+  min-height: 0;
+}
+
+.cartao--maximizado .tabela-evento__scroll {
+  max-height: none;
+  flex: 1 1 auto;
+  min-height: 0;
+}
+
+.cartao--maximizado .mapa-coropletico {
+  display: flex;
+  flex-direction: column;
+  flex: 1 1 auto;
+  min-height: 0;
+}
+
+.cartao--maximizado .mapa-coropletico__canvas {
+  height: auto;
+  flex: 1 1 auto;
+  min-height: 0;
+}
+
+/* --- Calendário com altura fixa (base: novembro/2026, 5 linhas) --- */
+
+.calendario {
+  height: 670px;
+}
+
+.calendario__cabecalho {
+  flex: 0 0 auto;
+}
+
+.calendario__semana {
+  flex: 1 1 0;
+  min-height: 0;
+}
+
+.calendario__dia {
+  height: 100%;
+  min-height: 0;
+  overflow: hidden;
+}
+
+/* Meses com 6 linhas: grade mais compacta para caber na mesma altura. */
+.calendario--compacto .calendario__dia {
+  padding: 5px 10px;
+  gap: 4px;
+}
+
+.calendario--compacto .calendario__numero {
+  font-size: 12px;
+}
+
+.calendario--compacto .calendario__marcador {
+  padding: 0 5px;
+  font-size: 9px;
+}
+
+.calendario--compacto .calendario__continua {
+  font-size: 9px;
 }

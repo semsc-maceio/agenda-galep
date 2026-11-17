@@ -2,6 +2,7 @@
 import CartaoResumo from '@/components/dashboard/CartaoResumo.vue'
 import FiltrosDashboard from '@/components/dashboard/FiltrosDashboard.vue'
 import MapaCoropletico from '@/components/dashboard/MapaCoropletico.vue'
+import BotaoMaximizar from '@/components/ui/BotaoMaximizar.vue'
 import { useDashboard } from '@/composables/useDashboard'
 
 const {
@@ -12,6 +13,7 @@ const {
   rotuloPeriodoMapa,
   rotuloNoMes, periodo7Dias, semBairro,
   eAdmin, catalogoSemPoligono,
+  maximizado, alternarMaximizar,
   selecionarAno, selecionarMes, selecionarStatus, selecionarNatureza,
   buscarBairro, alternarBairro, limparFiltros, recarregar, irParaTabela,
 } = useDashboard()
@@ -74,10 +76,17 @@ const {
         />
       </section>
 
-      <section class="dashboard__mapa cartao" aria-label="Mapa de eventos por bairro">
+      <section
+        class="dashboard__mapa cartao"
+        :class="{ 'cartao--maximizado': maximizado }"
+        aria-label="Mapa de eventos por bairro"
+      >
         <header class="dashboard__mapa-cabecalho">
-          <h2 class="dashboard__mapa-titulo">Mapa por bairro</h2>
-          <p class="dashboard__mapa-periodo">{{ rotuloPeriodoMapa }}</p>
+          <div>
+            <h2 class="dashboard__mapa-titulo">Mapa por bairro</h2>
+            <p class="dashboard__mapa-periodo">{{ rotuloPeriodoMapa }}</p>
+          </div>
+          <BotaoMaximizar :maximizado="maximizado" @alternar="alternarMaximizar" />
         </header>
         <MapaCoropletico
           :contagens="contagensMapa"

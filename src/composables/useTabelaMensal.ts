@@ -15,6 +15,7 @@ import { useCacheEventosStore } from '@/stores/cacheEventos'
 import { useEdicaoEventos } from './useEdicaoEventos'
 import type { DestinoMensagem, ModoEdicao } from './useEdicaoEventos'
 import { useRascunhoTabela } from './useRascunhoTabela'
+import { useMaximizado } from './useMaximizado'
 import {
   adicionarDias,
   diasDaOcorrencia,
@@ -128,11 +129,15 @@ export interface TabelaMensalApi {
   /** Abre o kanban filtrado no grupo do evento (RF-4.8). */
   abrirConflito(eventoId: string): Promise<void>
   irParaMesDaMensagem(): void
+  /** true quando a tabela ocupa a viewport inteira (Esc desfaz). */
+  readonly maximizado: Readonly<Ref<boolean>>
+  alternarMaximizar(): void
 }
 
 export function useTabelaMensal(): TabelaMensalApi {
   const route = useRoute()
   const router = useRouter()
+  const { maximizado, alternarMaximizar } = useMaximizado()
   const cacheEventos = useCacheEventosStore()
   const cacheConflitos = useCacheConflitosStore()
   const auth = useAuthStore()
@@ -671,5 +676,7 @@ export function useTabelaMensal(): TabelaMensalApi {
     aoTeclarCelulaRascunho: rascunho.aoTeclarCelula,
     abrirConflito,
     irParaMesDaMensagem,
+    maximizado,
+    alternarMaximizar,
   }
 }

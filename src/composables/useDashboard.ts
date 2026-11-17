@@ -1,6 +1,7 @@
 import { computed, ref, watch, type ComputedRef, type Ref } from 'vue'
 import { useRouter } from 'vue-router'
 import { useAuthStore } from '@/stores/auth'
+import { useMaximizado } from './useMaximizado'
 import { carregarDashboard } from '@/services/dashboard'
 import { anosDisponiveis } from '@/services/eventos'
 import { carregarBairros, carregarNaturezas } from '@/services/importacao-db'
@@ -65,6 +66,9 @@ export interface DashboardApi {
   readonly rotuloNoMes: ComputedRef<string>
   readonly periodo7Dias: ComputedRef<string>
   readonly semBairro: ComputedRef<number>
+  /** true quando o mapa ocupa a viewport inteira (Esc desfaz). */
+  readonly maximizado: Readonly<Ref<boolean>>
+  alternarMaximizar(): void
   readonly eAdmin: ComputedRef<boolean>
   readonly catalogoSemPoligono: ComputedRef<readonly string[]>
   selecionarAno(evento: Event): void
@@ -101,6 +105,7 @@ function montarCartao(porStatus: readonly { readonly status: StatusEvento; reado
 export function useDashboard(): DashboardApi {
   const router = useRouter()
   const auth = useAuthStore()
+  const { maximizado, alternarMaximizar } = useMaximizado()
   const anoCorrente = new Date().getFullYear()
 
   const ano = ref<number | null>(anoCorrente)
@@ -310,6 +315,7 @@ export function useDashboard(): DashboardApi {
     rotuloPeriodoMapa,
     rotuloNoMes, periodo7Dias, semBairro,
     eAdmin, catalogoSemPoligono,
+    maximizado, alternarMaximizar,
     selecionarAno, selecionarMes, alternarBairro, selecionarStatus, selecionarNatureza,
     buscarBairro, limparFiltros, recarregar, irParaTabela,
   }

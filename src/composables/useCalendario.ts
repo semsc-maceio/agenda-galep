@@ -8,6 +8,7 @@ import { useCacheConflitosStore } from '@/stores/cacheConflitos'
 import { useCacheEventosStore, type EntradaCache } from '@/stores/cacheEventos'
 import { useEdicaoEventos } from './useEdicaoEventos'
 import type { DestinoMensagem, ModoEdicao } from './useEdicaoEventos'
+import { useMaximizado } from './useMaximizado'
 import type { DiaCalendario, MarcadorStatus, ResumoDia } from '@/types/calendario'
 import { RESUMO_DIA_VAZIO } from '@/types/calendario'
 import type { Bairro, Natureza } from '@/types/catalogo'
@@ -44,9 +45,14 @@ export interface CalendarioApi {
   readonly tituloMes: ComputedRef<string>
   readonly totalEventosMes: ComputedRef<number>
   readonly semanas: ComputedRef<readonly (readonly DiaCalendario[])[]>
+  /** Classe da grade: `calendario` ou `calendario calendario--compacto` (mês com 6 semanas). */
+  readonly classeGrade: ComputedRef<string>
   readonly legenda: readonly ItemLegenda[]
   readonly estado: ComputedRef<EstadoTabela>
   readonly mensagemErro: ComputedRef<string>
+  /** true quando o calendário ocupa a viewport inteira (Esc desfaz). */
+  readonly maximizado: Readonly<Ref<boolean>>
+  alternarMaximizar(): void
   mesAnterior(): void
   proximoMes(): void
   aoSelecionarMes(evento: Event): void
@@ -107,6 +113,7 @@ export function useCalendario(): CalendarioApi {
   const cacheEventos = useCacheEventosStore()
   const cacheConflitos = useCacheConflitosStore()
   const auth = useAuthStore()
+  const { maximizado, alternarMaximizar } = useMaximizado()
 
   const hoje = hojeMaceio()
   const ano = ref<number>(Number(hoje.slice(0, 4)))
@@ -254,6 +261,10 @@ export function useCalendario(): CalendarioApi {
   })
 
   const tituloMes = computed<string>(() => `${capitalizar(nomeMes(mes.value))} de ${ano.value}`)
+  /** Meses com 6 linhas da grade usam o modo compacto do CSS. */
+  const classeGrade = computed<string>(() =>
+    semanas.value.length >= 6 ? 'calendario calendario--compacto' : 'calendario',
+  )
   const totalEventosMes = computed<number>(() => dadosMes.value?.eventos.length ?? 0)
 
   // -------------------------------------------------------------------------
@@ -573,9 +584,12 @@ export function useCalendario(): CalendarioApi {
     tituloMes,
     totalEventosMes,
     semanas,
+    classeGrade,
     legenda,
     estado,
     mensagemErro: mensagemErroExibida,
+    maximizado,
+    alternarMaximizar,
     mesAnterior,
     proximoMes,
     aoSelecionarMes,

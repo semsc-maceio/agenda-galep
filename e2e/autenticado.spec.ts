@@ -42,4 +42,38 @@ test.describe('Área autenticada', () => {
     await page.goto('/dashboard')
     await expect(page.getByText('Bairro não mapeado')).toHaveCount(0)
   })
+
+  test('calendário mantém altura fixa entre um mês de 5 e um de 6 linhas', async ({ page }) => {
+    await page.goto('/calendario?ano=2026&mes=11')
+    const gradeNovembro = await page.locator('.calendario').boundingBox()
+    await page.goto('/calendario?ano=2027&mes=1')
+    const gradeJaneiro = await page.locator('.calendario').boundingBox()
+    expect(gradeNovembro).not.toBeNull()
+    expect(gradeJaneiro).not.toBeNull()
+    expect(gradeJaneiro?.height).toBe(gradeNovembro?.height)
+  })
+
+  test('maximizar expande o calendário para a viewport e Esc restaura', async ({ page }) => {
+    await page.goto('/calendario')
+    await page.getByRole('button', { name: 'Maximizar visualização' }).click()
+    await expect(page.locator('.cartao--maximizado')).toBeVisible()
+    await page.keyboard.press('Escape')
+    await expect(page.locator('.cartao--maximizado')).toHaveCount(0)
+  })
+
+  test('maximizar expande a tabela para a viewport e Esc restaura', async ({ page }) => {
+    await page.goto('/tabela')
+    await page.getByRole('button', { name: 'Maximizar visualização' }).click()
+    await expect(page.locator('.cartao--maximizado')).toBeVisible()
+    await page.keyboard.press('Escape')
+    await expect(page.locator('.cartao--maximizado')).toHaveCount(0)
+  })
+
+  test('maximizar expande o mapa para a viewport e Esc restaura', async ({ page }) => {
+    await page.goto('/dashboard')
+    await page.getByRole('button', { name: 'Maximizar visualização' }).click()
+    await expect(page.locator('.cartao--maximizado')).toBeVisible()
+    await page.keyboard.press('Escape')
+    await expect(page.locator('.cartao--maximizado')).toHaveCount(0)
+  })
 })

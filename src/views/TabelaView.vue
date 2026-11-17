@@ -3,6 +3,7 @@ import EventoTabela from '@/components/tabela/EventoTabela.vue'
 import DetalheEvento from '@/components/tabela/DetalheEvento.vue'
 import FormularioEvento from '@/components/tabela/FormularioEvento.vue'
 import Modal from '@/components/ui/Modal.vue'
+import BotaoMaximizar from '@/components/ui/BotaoMaximizar.vue'
 import { COLUNAS_EVENTO } from '@/components/tabela/colunasEvento'
 import { useTabelaMensal } from '@/composables/useTabelaMensal'
 import { MESES_PT } from '@/utils/formatacao'
@@ -12,6 +13,7 @@ const {
   estado, mensagemErro, avisoTodos, temFiltro,
   linhasPagina, termos, totalPaginas, textoResultados, totalRegistros, rotuloPeriodo,
   statuses, rotulosStatus, anos, naturezas, tiposEspaco,
+  maximizado, alternarMaximizar,
   aoDigitarBusca, aoSelecionarMes, aoSelecionarAno, aoMudarStatus,
   aoMudarNatureza, aoMudarTipoEspaco, aoAlternarPorte,
   limparFiltros, definirEscopo, cicloOrdenacao, mudarPagina,
@@ -193,7 +195,11 @@ const {
       <p v-if="avisoTodos.length > 0" class="barra-filtros__aviso" role="status">{{ avisoTodos }}</p>
     </section>
 
-    <section class="cartao tabela-card">
+    <section
+      class="cartao tabela-card"
+      :class="{ 'cartao--maximizado': maximizado }"
+      aria-label="Tabela de eventos"
+    >
       <header class="tabela-card__cabecalho">
         <div>
           <h2 class="tabela-card__titulo">Eventos cadastrados</h2>
@@ -201,13 +207,16 @@ const {
             {{ totalRegistros }} {{ totalRegistros === 1 ? 'registro' : 'registros' }} {{ rotuloPeriodo }}
           </p>
         </div>
-        <p class="tabela-card__dica">
-          <svg class="tabela-card__pino" viewBox="0 0 24 24" aria-hidden="true">
-            <path d="M9 4h6l-1 6 3 3v2H7v-2l3-3-1-6zM12 15v5" />
-          </svg>
-          Cabeçalho e processo fixos · Arraste para ver mais colunas
-          <span aria-hidden="true">→</span>
-        </p>
+        <div class="tabela-card__acoes">
+          <p class="tabela-card__dica">
+            <svg class="tabela-card__pino" viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M9 4h6l-1 6 3 3v2H7v-2l3-3-1-6zM12 15v5" />
+            </svg>
+            Cabeçalho e processo fixos · Arraste para ver mais colunas
+            <span aria-hidden="true">→</span>
+          </p>
+          <BotaoMaximizar :maximizado="maximizado" @alternar="alternarMaximizar" />
+        </div>
       </header>
 
       <EventoTabela

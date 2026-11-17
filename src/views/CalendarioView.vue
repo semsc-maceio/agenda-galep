@@ -3,11 +3,13 @@ import ModalDia from '@/components/calendario/ModalDia.vue'
 import DetalheEvento from '@/components/tabela/DetalheEvento.vue'
 import FormularioEvento from '@/components/tabela/FormularioEvento.vue'
 import StatusBadge from '@/components/tabela/StatusBadge.vue'
+import BotaoMaximizar from '@/components/ui/BotaoMaximizar.vue'
 import Modal from '@/components/ui/Modal.vue'
 import { useCalendario } from '@/composables/useCalendario'
 
 const {
-  ano, mes, meses, diasSemana, anosOpcoes, tituloMes, totalEventosMes, semanas, legenda,
+  ano, mes, meses, diasSemana, anosOpcoes, tituloMes, totalEventosMes, semanas,
+  classeGrade, maximizado, alternarMaximizar, legenda,
   estado, mensagemErro,
   mesAnterior, proximoMes, aoSelecionarMes, aoSelecionarAno, irParaHoje,
   classeDia, rotuloDia, classeMarcador, rotuloMarcador, iconeStatus,
@@ -76,7 +78,11 @@ const {
       </div>
     </header>
 
-    <section class="cartao calendario-card" aria-label="Calendário mensal">
+    <section
+      class="cartao calendario-card"
+      :class="{ 'cartao--maximizado': maximizado }"
+      aria-label="Calendário mensal"
+    >
       <header class="calendario-card__cabecalho">
         <div>
           <h2 class="calendario-card__titulo">{{ tituloMes }}</h2>
@@ -84,14 +90,17 @@ const {
             {{ totalEventosMes }} {{ totalEventosMes === 1 ? 'evento' : 'eventos' }} no mês
           </p>
         </div>
-        <button type="button" class="botao-novo" @click="abrirNovoEvento">
-          <span aria-hidden="true">+</span> Novo evento
-        </button>
+        <div class="calendario-card__acoes">
+          <BotaoMaximizar :maximizado="maximizado" @alternar="alternarMaximizar" />
+          <button type="button" class="botao-novo" @click="abrirNovoEvento">
+            <span aria-hidden="true">+</span> Novo evento
+          </button>
+        </div>
       </header>
 
       <p v-if="estado === 'ERRO'" class="calendario__aviso" role="alert">{{ mensagemErro }}</p>
 
-      <div v-else class="calendario" role="grid" :aria-label="`Calendário de ${tituloMes}`">
+      <div v-else :class="classeGrade" role="grid" :aria-label="`Calendário de ${tituloMes}`">
         <div class="calendario__cabecalho" role="row">
           <span
             v-for="(letra, i) in diasSemana"
