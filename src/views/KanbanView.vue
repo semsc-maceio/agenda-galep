@@ -28,7 +28,7 @@ const {
 </script>
 
 <template>
-  <main class="pagina pagina-kanban">
+  <main id="conteudo-principal" tabindex="-1" class="pagina pagina-kanban">
     <p v-if="mensagemAcao.length > 0" class="aviso-acao" role="status">
       <span class="aviso-acao__texto">{{ mensagemAcao }}</span>
       <button type="button" class="aviso-acao__fechar" aria-label="Fechar aviso" @click="limparMensagem">×</button>

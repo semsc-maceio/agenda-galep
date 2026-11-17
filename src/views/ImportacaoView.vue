@@ -23,7 +23,7 @@ const previaProps = computed<ImportacaoPreviaProps>(() => ({
 </script>
 
 <template>
-  <main class="importacao">
+  <main id="conteudo-principal" tabindex="-1" class="importacao">
     <h1>Importação de CSV</h1>
 
     <ImportacaoArquivo

@@ -27,7 +27,7 @@ const {
 </script>
 
 <template>
-  <main class="pagina">
+  <main id="conteudo-principal" tabindex="-1" class="pagina">
     <p v-if="mensagemAcao.length > 0" class="aviso-acao" role="status">
       <span class="aviso-acao__texto">{{ mensagemAcao }}</span>
       <span class="aviso-acao__controles">

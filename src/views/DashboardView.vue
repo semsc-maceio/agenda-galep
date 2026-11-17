@@ -18,7 +18,7 @@ const {
 </script>
 
 <template>
-  <main class="pagina">
+  <main id="conteudo-principal" tabindex="-1" class="pagina">
     <header class="pagina__cabecalho">
       <p class="pagina__trilha">
         Gestão de autorizações

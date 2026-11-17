@@ -35,4 +35,10 @@ export default defineConfigWithVueTs(
       'prefer-const': 'error',
     },
   },
+
+  // Scripts de CLI rodam no Node e imprimem no stdout de propósito.
+  {
+    files: ['scripts/**/*.mjs'],
+    rules: { 'no-console': 'off' },
+  },
 )

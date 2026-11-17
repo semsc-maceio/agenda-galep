@@ -28,6 +28,8 @@ npm run lint       # ESLint
 npm run typecheck  # vue-tsc (strict)
 npm test           # Vitest (conversores de datas, normalização…)
 npm run build      # build de produção
+npm run test:bundle  # orçamento do bundle (gzip) pós-build — roda no CI
+npm run test:e2e   # Playwright (Chromium); ver seção "E2E" abaixo
 ```
 
 ## Configuração do ambiente
@@ -52,7 +54,24 @@ src/
   views/       telas por visão
 supabase/
   migrations/  esquema, catálogos, triggers de normalização e derivados
+e2e/         Playwright — fluxos de ponta a ponta (login, navegação, dashboard)
+scripts/     CLI Node fora do bundle (checagem de orçamento do bundle)
 ```
+
+## E2E (Playwright)
+
+`npm run test:e2e` sobe o dev server na porta 5199 e roda os testes de
+`e2e/`. Os testes públicos (redirecionamento para /login, erro de
+credenciais) sempre rodam. Os autenticados exigem um usuário de teste:
+
+1. Crie o usuário QA (ele não deve permanecer no projeto remoto):
+   `sed "s/DEFINIR_UMA_SENHA_FORTE/<senha>/" scripts/qa-e2e-criar.sql > /tmp/qa-criar.sql && supabase db query --remote --yes -f /tmp/qa-criar.sql`
+2. `E2E_EMAIL=qa-e2e@example.com E2E_PASSWORD=<senha> npm run test:e2e`
+3. Remova-o: `supabase db query --remote --yes -f scripts/qa-e2e-remover.sql`
+
+Sem `E2E_EMAIL`/`E2E_PASSWORD`, os testes autenticados são pulados
+graciosamente (os públicos continuam rodando). O CI não executa o E2E
+autenticado por não ter credenciais do projeto.
 
 ## Marcos
 
@@ -73,4 +92,23 @@ supabase/
    para seleção, "Bairro não mapeado" em rosa — exibido quando há pelo
    menos 1 registro) e RPC `dashboard_agregados`
    (só contagens, nunca linhas de eventos).
-7. Endurecimento: a11y, E2E, desempenho, segurança.
+7. ✅ **Endurecimento** — a11y: skip link "Pular para o conteúdo principal"
+   (`<main id="conteudo-principal" tabindex="-1">` em todas as telas) e
+   contraste de textos pequenos elevado (cinzas #52606d/#667085, ≥ 5:1 em
+   fundo branco). E2E: suíte Playwright (`e2e/`) cobrindo redirecionamento
+   de visitantes, erro de login acessível (`role="alert"`), dashboard
+   (cartões + mapa), navegação entre visões e a ausência do indicador
+   "Bairro não mapeado" quando zerado; testes autenticados via
+   `E2E_EMAIL`/`E2E_PASSWORD` com usuário QA descartável
+   (`scripts/qa-e2e-*.sql`). Desempenho: orçamento de bundle no CI
+   (`scripts/verificar-bundle.mjs`: entry ≤ 120 KB gzip, DashboardView ≤ 60 KB
+   gzip) e preconnect/meta description no `index.html`. Segurança: RLS
+   confirmado nas 11 tabelas públicas; migração `0010` revoga EXECUTE de
+   anon/PUBLIC nas RPCs internas (testado via HTTP: `dashboard_agregados`
+   anônima → 401; `e_admin()` permanece acessível para as policies);
+   `.env.example` sem segredos (a senha de banco que constava no histórico
+   precisa ser rotacionada); headers de segurança + CSP em `vercel.json`
+   (script-src 'self', frame-ancestors 'none', HSTS, cache imutável de
+   /assets/); `vitest` 5.x (elimina advisories críticos do tinypool) e
+   `npm audit --omit=dev` = 0 no CI. Advisories restantes (picomatch,
+   ReDoS) são dev-only, sem correção na faixa atual, aceitos.

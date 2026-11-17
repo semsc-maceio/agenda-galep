@@ -7,6 +7,7 @@ const { visaoAtiva, rotaPublica, usuarioEmail, eAdmin, trocarVisao, sair } = use
 </script>
 
 <template>
+  <a class="pular-conteudo" href="#conteudo-principal">Pular para o conteúdo principal</a>
   <BarraSuperior
     v-if="!rotaPublica"
     :visao-ativa="visaoAtiva"

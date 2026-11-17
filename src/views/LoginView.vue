@@ -5,7 +5,7 @@ const { email, senha, carregando, erro, podeEnviar, entrar } = useLogin()
 </script>
 
 <template>
-  <main class="login">
+  <main id="conteudo-principal" tabindex="-1" class="login">
     <form class="login__cartao" @submit.prevent="entrar">
       <h1>Agenda de Eventos · SEMSC</h1>
       <p class="login__dica">
