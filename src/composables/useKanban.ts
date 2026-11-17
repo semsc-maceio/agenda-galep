@@ -469,11 +469,13 @@ export function useKanban(): KanbanApi {
       })
       .map((p) => p.numeroProcesso)
     return (
-      `Indeferir em lote os ${pendentes.length} evento(s) pendente(s) restante(s) deste grupo? ` +
-      `O evento autorizado ${autorizado?.numeroProcesso ?? ''} ocupa: ${datas}. ` +
+      `Autorizar ${autorizado?.numeroProcesso ?? ''} ocupa o mesmo local e período (${datas}). ` +
       (conflitantes.length > 0
-        ? `Têm conflito de data com ele: ${conflitantes.join(', ')}.`
-        : 'Nenhum deles conflita diretamente com o autorizado.')
+        ? `Conflito de período (dia e horário) no mesmo local com: ${conflitantes.join(', ')}. `
+        : 'Nenhum pendente deste grupo conflita diretamente com ele. ') +
+      'Os que continuarem pendente não poderão ser autorizados enquanto ele estiver autorizado. ' +
+      'Indeferir é rejeitar formalmente o pedido — o cadastro segue ativo no histórico. ' +
+      'Você pode cancelar e avaliar cada um individualmente.'
     )
   })
 
