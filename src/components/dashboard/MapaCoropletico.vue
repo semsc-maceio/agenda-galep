@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import LegendaMapa from '@/components/dashboard/LegendaMapa.vue'
 import { useMapaCoropletico } from '@/composables/useMapaCoropletico'
+import type { FaixaEscala } from '@/utils/escalaMapa'
 
 const props = defineProps<{
   /** Contagem de eventos por chave de bairro; ausência = 0. */
@@ -11,6 +12,10 @@ const props = defineProps<{
   selecionados: readonly string[]
   /** Eventos com bairro não reconhecido (indicador fora do mapa). */
   semBairro: number
+  /** Faixas da escala relativa ao máximo do filtro atual. */
+  faixas: readonly FaixaEscala[]
+  /** Maior contagem de eventos entre os bairros do filtro atual. */
+  maximo: number
 }>()
 
 const { estado, mensagemErro, painel, aoMontar, zoomIn, zoomOut } = useMapaCoropletico(props)
@@ -41,6 +46,11 @@ const { estado, mensagemErro, painel, aoMontar, zoomIn, zoomOut } = useMapaCorop
         {{ painel.total }} {{ painel.total === 1 ? 'evento' : 'eventos' }}
       </p>
     </div>
-    <LegendaMapa class="mapa-coropletico__legenda" :sem-bairro="semBairro" />
+    <LegendaMapa
+      class="mapa-coropletico__legenda"
+      :faixas="faixas"
+      :maximo="maximo"
+      :sem-bairro="semBairro"
+    />
   </div>
 </template>

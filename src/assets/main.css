@@ -3202,6 +3202,13 @@ tbody tr.tabela__rascunho--ativa:hover .tabela__celula {
   border-radius: 3px;
 }
 
+.legenda-mapa__nota {
+  margin: 6px 0 0;
+  color: #7b8794;
+  font-size: 10.5px;
+  line-height: 1.35;
+}
+
 .legenda-mapa__desconhecido {
   margin: 8px 0 0;
   padding-top: 8px;

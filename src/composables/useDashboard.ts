@@ -10,6 +10,7 @@ import type { StatusEvento } from '@/types/evento'
 import type { DashboardAgregados } from '@/types/dashboard'
 import type { Natureza, Bairro } from '@/types/catalogo'
 import { chaveComparacao } from '@/utils/normalizacao'
+import { faixasRelativas, type FaixaEscala } from '@/utils/escalaMapa'
 import { MESES_PT } from '@/utils/formatacao'
 
 /**
@@ -56,6 +57,10 @@ export interface DashboardApi {
   readonly cartaoNoMes: ComputedRef<CartaoPronto>
   readonly contagensMapa: ComputedRef<Readonly<Record<string, number>>>
   readonly nomesMapa: ComputedRef<Readonly<Record<string, string>>>
+  /** Maior contagem entre os bairros do recorte atual (0 sem eventos). */
+  readonly maximoMapa: ComputedRef<number>
+  /** Faixas da escala relativa ao recorte atual (verde → vermelho). */
+  readonly faixasMapa: ComputedRef<readonly FaixaEscala[]>
   readonly rotuloPeriodoMapa: ComputedRef<string>
   readonly rotuloNoMes: ComputedRef<string>
   readonly periodo7Dias: ComputedRef<string>
@@ -192,6 +197,18 @@ export function useDashboard(): DashboardApi {
     return mapa
   })
 
+  const maximoMapa = computed<number>(() => {
+    let maior = 0
+    if (dados.value !== null) {
+      for (const b of dados.value.mapa.porBairro) {
+        if (b.total > maior) maior = b.total
+      }
+    }
+    return maior
+  })
+
+  const faixasMapa = computed<readonly FaixaEscala[]>(() => faixasRelativas(maximoMapa.value))
+
   const rotuloPeriodoMapa = computed<string>(() => {
     if (ano.value === null) return 'Todos os anos'
     if (mes.value === null) return `Ano de ${ano.value}`
@@ -289,7 +306,8 @@ export function useDashboard(): DashboardApi {
     ano, mes, bairrosSelecionados, status, naturezaId, buscaBairro,
     anos, anosCarregando, meses: MESES_PT, naturezas, bairrosComSelecao,
     dados, estado, mensagemErro,
-    cartao7Dias, cartaoNoMes, contagensMapa, nomesMapa, rotuloPeriodoMapa,
+    cartao7Dias, cartaoNoMes, contagensMapa, nomesMapa, maximoMapa, faixasMapa,
+    rotuloPeriodoMapa,
     rotuloNoMes, periodo7Dias, semBairro,
     eAdmin, catalogoSemPoligono,
     selecionarAno, selecionarMes, alternarBairro, selecionarStatus, selecionarNatureza,

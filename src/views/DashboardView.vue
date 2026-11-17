@@ -8,7 +8,8 @@ const {
   ano, mes, status, naturezaId, buscaBairro, bairrosSelecionados,
   anos, meses, naturezas, bairrosComSelecao,
   estado, mensagemErro,
-  cartao7Dias, cartaoNoMes, contagensMapa, nomesMapa, rotuloPeriodoMapa,
+  cartao7Dias, cartaoNoMes, contagensMapa, nomesMapa, maximoMapa, faixasMapa,
+  rotuloPeriodoMapa,
   rotuloNoMes, periodo7Dias, semBairro,
   eAdmin, catalogoSemPoligono,
   selecionarAno, selecionarMes, selecionarStatus, selecionarNatureza,
@@ -83,6 +84,8 @@ const {
           :nomes="nomesMapa"
           :selecionados="bairrosSelecionados"
           :sem-bairro="semBairro"
+          :faixas="faixasMapa"
+          :maximo="maximoMapa"
         />
       </section>
     </template>

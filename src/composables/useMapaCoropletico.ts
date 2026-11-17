@@ -1,13 +1,14 @@
 import { onBeforeUnmount, ref, watch, type Ref } from 'vue'
 import L from 'leaflet'
 import type { Feature, FeatureCollection, Polygon } from 'geojson'
-import { corDaContagem } from '@/utils/escalaMapa'
+import { corDaContagem, type FaixaEscala } from '@/utils/escalaMapa'
 import urlBairros from '@/assets/geo/bairros.json?url'
 
 /**
  * Mapa coroplético por bairro (RF-3.2/RF-3.3). O GeoJSON dos bairros de
  * Maceió é versionado em src/assets/geo/bairros.json e carregado sob
- * demanda (sem inflar o bundle); as cores vêm das contagens do servidor.
+ * demanda (sem inflar o bundle); as cores vêm das contagens do servidor em
+ * uma escala relativa ao máximo do filtro atual (verde → vermelho).
  * O componente .vue só monta o container (`:ref="aoMontar"`) e os controles;
  * todo o Leaflet vive aqui.
  */
@@ -24,6 +25,8 @@ export interface MapaCoropleticoProps {
   readonly nomes: Readonly<Record<string, string>>
   /** Chaves dos bairros selecionados no filtro (contorno azul, RF-3.3). */
   readonly selecionados: readonly string[]
+  /** Faixas da escala relativa ao máximo do filtro atual. */
+  readonly faixas: readonly FaixaEscala[]
 }
 
 export interface MapaCoropleticoApi {
@@ -46,7 +49,7 @@ const COR_SELECIONADO = '#1d4ed8'
 function estiloDe(props: MapaCoropleticoProps, chave: string): L.PathOptions {
   const selecionado = props.selecionados.includes(chave)
   return {
-    fillColor: corDaContagem(props.contagens[chave] ?? 0),
+    fillColor: corDaContagem(props.contagens[chave] ?? 0, props.faixas),
     fillOpacity: 0.92,
     color: selecionado ? COR_SELECIONADO : COR_CONTORNO,
     weight: selecionado ? 3 : 1,
@@ -143,6 +146,7 @@ export function useMapaCoropletico(props: MapaCoropleticoProps): MapaCoropletico
   }
 
   watch(() => props.contagens, reestilizar, { deep: true })
+  watch(() => props.faixas, reestilizar, { deep: true })
   watch(() => props.selecionados, reestilizar, { deep: true })
 
   onBeforeUnmount(() => {
