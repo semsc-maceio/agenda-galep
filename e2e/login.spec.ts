@@ -7,6 +7,11 @@ test.describe('Login', () => {
     await expect(page.getByRole('heading', { name: /Agenda de Eventos/ })).toBeVisible()
   })
 
+  test('visitante não autenticado não entra em /admin', async ({ page }) => {
+    await page.goto('/admin')
+    await expect(page).toHaveURL(/\/login/)
+  })
+
   test('credenciais inválidas exibem erro acessível', async ({ page }) => {
     await page.goto('/login')
     await page.getByLabel('E-mail').fill('ninguem@example.com')

@@ -15,6 +15,8 @@ export function useAppShell() {
     return (VISAOES.find((v) => v.id === primeira)?.id ?? 'calendario') as VisaoId
   })
 
+  const adminAtivo = computed<boolean>(() => rota.path.startsWith('/admin'))
+
   const rotaPublica = computed<boolean>(() => rota.meta.publica === true)
 
   function trocarVisao(id: VisaoId): void {
@@ -26,12 +28,18 @@ export function useAppShell() {
     void auth.sair().then(() => roteador.push('/login'))
   }
 
+  function abrirAdmin(): void {
+    void roteador.push('/admin')
+  }
+
   return {
     visaoAtiva,
+    adminAtivo,
     rotaPublica,
     usuarioEmail: computed(() => auth.usuarioEmail),
     eAdmin: computed(() => auth.eAdmin),
     trocarVisao,
+    abrirAdmin,
     sair,
   }
 }

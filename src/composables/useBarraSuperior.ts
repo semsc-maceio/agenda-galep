@@ -12,11 +12,14 @@ export interface BarraSuperiorProps {
   readonly visaoAtiva: VisaoId
   readonly usuarioEmail: string
   readonly eAdmin: boolean
+  /** Marca a rota /admin como ativa na barra (RF-G1). */
+  readonly adminAtivo: boolean
 }
 
 export interface BarraSuperiorEmits {
   (e: 'trocar-visao', id: VisaoId): void
   (e: 'sair'): void
+  (e: 'abrir-admin'): void
 }
 
 export interface BarraSuperiorApi {
@@ -27,6 +30,7 @@ export interface BarraSuperiorApi {
   readonly menuAberto: Ref<boolean>
   alternarMenu(): void
   selecionarVisao(id: VisaoId): void
+  abrirAdmin(): void
   sair(): void
 }
 
@@ -49,6 +53,11 @@ export function useBarraSuperior(
     emit('trocar-visao', id)
   }
 
+  function abrirAdmin(): void {
+    menuAberto.value = false
+    emit('abrir-admin')
+  }
+
   function sair(): void {
     menuAberto.value = false
     emit('sair')
@@ -62,6 +71,7 @@ export function useBarraSuperior(
     menuAberto,
     alternarMenu,
     selecionarVisao,
+    abrirAdmin,
     sair,
   }
 }

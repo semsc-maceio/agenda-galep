@@ -7,7 +7,7 @@ const emit = defineEmits<BarraSuperiorEmits>()
 
 const {
   visoes, nomeUsuario, papelUsuario, iniciais, menuAberto,
-  alternarMenu, selecionarVisao, sair,
+  alternarMenu, selecionarVisao, abrirAdmin, sair,
 } = useBarraSuperior(props, emit)
 </script>
 
@@ -40,6 +40,20 @@ const {
         </button>
       </div>
     </nav>
+
+    <button
+      v-if="eAdmin"
+      type="button"
+      class="topo__admin"
+      :class="{ 'topo__admin--ativo': adminAtivo }"
+      :aria-current="adminAtivo ? 'page' : undefined"
+      @click="abrirAdmin"
+    >
+      <svg class="topo__icone" viewBox="0 0 24 24" aria-hidden="true">
+        <path d="M12 3l7 3v5c0 4.5-3 8.5-7 10-4-1.5-7-5.5-7-10V6l7-3z" />
+      </svg>
+      Administração
+    </button>
 
     <div class="topo__usuario">
       <button

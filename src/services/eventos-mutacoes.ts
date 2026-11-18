@@ -4,6 +4,7 @@ import type { CamposEvento, ConflitoPrevisto } from '@/types/formulario'
 import type { IntervaloAbsoluto } from '@/types/tempo'
 import { instanteDeTimestamp, instanteParaTimestamp } from '@/utils/datas'
 import { parsePublico } from '@/utils/validacao-evento'
+import { traduzirErroImpedimento } from '@/utils/impedimentos'
 
 /**
  * Gravação de eventos (Marco 3): criar, editar e excluir logicamente. Os
@@ -125,6 +126,8 @@ export async function verificarConflitos(
 
 /** Mensagens do banco (RAISE das funções e violações de restrição) em pt-BR. */
 export function traduzirErroBanco(mensagem: string): string {
+  const impedimento = traduzirErroImpedimento(mensagem)
+  if (impedimento !== null) return impedimento
   if (mensagem.startsWith('AUTORIZACAO_BLOQUEADA|')) {
     const partes = mensagem.split('|')
     const processo = partes[1] ?? ''

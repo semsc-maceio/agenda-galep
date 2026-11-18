@@ -3,7 +3,8 @@ import BarraSuperior from '@/components/layout/BarraSuperior.vue'
 import RodapeApp from '@/components/layout/RodapeApp.vue'
 import { useAppShell } from '@/composables/useAppShell'
 
-const { visaoAtiva, rotaPublica, usuarioEmail, eAdmin, trocarVisao, sair } = useAppShell()
+const { visaoAtiva, adminAtivo, rotaPublica, usuarioEmail, eAdmin, trocarVisao, abrirAdmin, sair } =
+  useAppShell()
 </script>
 
 <template>
@@ -11,9 +12,11 @@ const { visaoAtiva, rotaPublica, usuarioEmail, eAdmin, trocarVisao, sair } = use
   <BarraSuperior
     v-if="!rotaPublica"
     :visao-ativa="visaoAtiva"
+    :admin-ativo="adminAtivo"
     :usuario-email="usuarioEmail"
     :e-admin="eAdmin"
     @trocar-visao="trocarVisao"
+    @abrir-admin="abrirAdmin"
     @sair="sair"
   />
   <RouterView />

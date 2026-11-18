@@ -102,8 +102,8 @@ autenticado por não ter credenciais do projeto.
    `E2E_EMAIL`/`E2E_PASSWORD` com usuário QA descartável
    (`scripts/qa-e2e-*.sql`). Desempenho: orçamento de bundle no CI
    (`scripts/verificar-bundle.mjs`: entry ≤ 120 KB gzip, DashboardView ≤ 60 KB
-   gzip) e preconnect/meta description no `index.html`. Segurança: RLS
-   confirmado nas 11 tabelas públicas; migração `0010` revoga EXECUTE de
+   gzip, AdminView ≤ 45 KB gzip) e preconnect/meta description no `index.html`. Segurança: RLS
+   confirmado nas 12 tabelas públicas; migração `0010` revoga EXECUTE de
    anon/PUBLIC nas RPCs internas (testado via HTTP: `dashboard_agregados`
    anônima → 401; `e_admin()` permanece acessível para as policies);
    `.env.example` sem segredos (a senha de banco que constava no histórico
@@ -112,3 +112,15 @@ autenticado por não ter credenciais do projeto.
    /assets/); `vitest` 5.x (elimina advisories críticos do tinypool) e
    `npm audit --omit=dev` = 0 no CI. Advisories restantes (picomatch,
    ReDoS) são dev-only, sem correção na faixa atual, aceitos.
+8. ✅ **Área administrativa (`/admin`, só para ADMIN)** — item
+   "Administração" na barra superior, visível apenas para administradores.
+   Abas: Importação (atalho + registro das cargas), Bairros (criação e
+   apelidos), Naturezas (criar/renomear/ativar/inativar), Tipos de espaço
+   (palavras-chave, com reclassificação dos eventos existentes no banco e
+   relatório de prefixos OUTROS), Exceções de local, Abreviações de
+   logradouro, Impedimentos (bloqueio de eventos por local e período —
+   obra, determinação superior; o banco recusa gravar/editar/autorizar
+   eventos sobrepostos) e Usuários (papel EQUIPE/ADMIN). Banco: migração
+   `0011` (tabela `impedimentos`, triggers `recalcular_impedimento`/
+   `verificar_impedimento`, RPCs `reclassificar_tipo_espaco` e
+   `prefixos_outros`).

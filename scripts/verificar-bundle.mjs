@@ -14,6 +14,7 @@ const ASSETS = join(process.cwd(), 'dist', 'assets')
 const ORCAMENTO = [
   ['index-', 120 * 1024], // entrada (vue + router + pinia + supabase-js)
   ['DashboardView-', 60 * 1024], // tela do mapa (leaflet + dashboard)
+  ['AdminView-', 45 * 1024], // área administrativa (catálogos)
 ]
 
 const falhas = []

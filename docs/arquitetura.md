@@ -20,6 +20,7 @@
    - 6.5 [Kanban de conflitos](#65-kanban-de-conflitos)
    - 6.6 [Importação CSV](#66-importação-csv)
    - 6.7 [Modais de detalhe e edição](#67-modais-de-detalhe-e-edição)
+   - 6.8 [Área administrativa](#68-área-administrativa)
 7. [Fluxos de dados e sincronização](#7-fluxos-de-dados-e-sincronização)
 8. [Qualidade, testes e processo](#8-qualidade-testes-e-processo)
 9. [Deploy e infraestrutura](#9-deploy-e-infraestrutura)
@@ -117,7 +118,7 @@ src/main.ts
    - `/login` marcada `publica: true`;
    - rotas de visão (`/calendario`, `/tabela`, `/kanban`, `/dashboard`) exigem
      sessão autenticada;
-   - `/importacao` marca `requerAdmin: true` (só `ADMIN`);
+   - `/importacao` e `/admin` marcam `requerAdmin: true` (só `ADMIN`);
    - usuário autenticado tentando acessar rota pública é redirecionado para
      `/calendario`;
    - usuário não autenticado em rota protegida vai para `/login` com query
@@ -155,10 +156,15 @@ Mapeamento das visões → composables:
 | Kanban conflitos | `/kanban` | `useKanban` |
 | Dashboard | `/dashboard` | `useDashboard` |
 | Importação | `/importacao` | `useImportacao` (+ filhos) |
+| Administração | `/admin` | `useAdmin` (abas via `?aba=`) + `useAdmin*` por aba |
 | Shell/layout | — | `useAppShell`, `useBarraSuperior` |
 
 Composables transversais: `useMaximizado`, `useModal`, `useModalDia`,
 `useEdicaoEventos`, `useFormularioEvento`, `useDetalheEvento`, `useLogin`.
+Composables da área administrativa (`composables/admin/`):
+`useAdminImportacao`, `useAdminBairros`, `useAdminNaturezas`,
+`useAdminTiposEspaco`, `useAdminExcecoes`, `useAdminAbreviacoes`,
+`useAdminImpedimentos`, `useAdminUsuarios`.
 
 ### 2.4 Serviços (camada de dados)
 
@@ -173,6 +179,9 @@ Composables transversais: `useMaximizado`, `useModal`, `useModalDia`,
   validação por linha).
 - `src/services/importacao-db.ts` — catálogos, gravação em lotes, registro de
   importação.
+- `src/services/admin.ts` — área administrativa: catálogos (bairro,
+  natureza, tipo de espaço), exceções, abreviações, impedimentos, usuários
+  e histórico de importações.
 - `src/services/dashboard.ts` — chamada RPC e normalização do resultado.
 
 ### 2.5 Stores (Pinia)
@@ -189,9 +198,9 @@ Composables transversais: `useMaximizado`, `useModal`, `useModalDia`,
 
 Cada view combina composable + componentes burros em
 `src/views/` (`CalendarioView.vue`, `TabelaView.vue`, `KanbanView.vue`,
-`DashboardView.vue`, `ImportacaoView.vue`, `LoginView.vue`) e
+`DashboardView.vue`, `ImportacaoView.vue`, `AdminView.vue`, `LoginView.vue`) e
 `src/components/` (subpastas `calendario/`, `tabela/`, `dashboard/`,
-`kanban/`, `importacao/`, `layout/`, `ui/`).
+`kanban/`, `importacao/`, `admin/`, `layout/`, `ui/`).
 
 ---
 
@@ -222,8 +231,9 @@ Cada view combina composable + componentes burros em
 ### 3.4 Erros
 
 - Erros de banco chegam como string com prefixo semântico (ex.:
-  `DATA_INVALIDA: …`, `HORARIO_AUSENTE: …`) e são traduzidos para português
-  amigável por `traduzirErroBanco`.
+  `DATA_INVALIDA: …`, `HORARIO_AUSENTE: …`, `IMPEDIMENTO|motivo|início|fim`) e
+  são traduzidos para português amigável por `traduzirErroBanco` (impedimentos
+  via `traduzirErroImpedimento`).
 
 ### 3.5 Qualidade / gate
 
@@ -258,6 +268,7 @@ E2E (Playwright): testes autenticados só rodam com credenciais
 | `0008_bairros_geo.sql` | Marco 6: catálogo de bairros vinculado ao GeoJSON — backfill dos 51 polígonos e vínculo de `eventos.bairro_id` |
 | `0009_dashboard.sql` | Marco 6: RPC `dashboard_agregados` (cartões, contagens por status e por bairro) |
 | `0010_revoga_exec_anon.sql` | Marco 7 (segurança): revoga `EXECUTE` de `anon`/`PUBLIC` nas RPCs internas |
+| `0011_area_admin.sql` | Marco 8 (administração): tabela `impedimentos` + RPCs `reclassificar_tipo_espaco` e `prefixos_outros` + triggers de bloqueio (`verificar_impedimento`) e recálculo (`recalcular_impedimento`) |
 
 ### 4.2 Enums
 
@@ -280,6 +291,7 @@ E2E (Playwright): testes autenticados só rodam com credenciais
 | `evento_ocupacoes` | Intervalo de ocupação por bloco (`evento_id`, `num_bloco`, `periodo tstzrange`) com índice GIST |
 | `importacoes` | Registro de execução: arquivo, contagens, `desfazer_ate` (7 dias) |
 | `historico_status` | `evento_id`, `anterior`, `novo`, `por`, `em`, `observacao` |
+| `impedimentos` | Marco 8: bloqueio de eventos por local e período (`endereco_base`, `local_chave` derivada, `motivo`, `inicio`/`fim` timestamptz, `ativo`, auditoria) |
 
 ### 4.4 Funções e triggers (fonte da verdade)
 
@@ -304,6 +316,13 @@ E2E (Playwright): testes autenticados só rodam com credenciais
     `primeira_data` e auditoria.
 - **Trigger `registrar_historico_status`** (`AFTER UPDATE OF status`) grava a
   mudança anterior→novo em `historico_status`.
+- **Trigger `recalcular_impedimento`** (`BEFORE INSERT OR UPDATE OF` nos
+  impedimentos, migração 0011) normaliza o endereço/motivo e deriva o
+  `local_chave` pela mesma regra dos eventos.
+- **Trigger `verificar_impedimento`** (`AFTER INSERT OR UPDATE OF` nos
+  eventos, migração 0011) recusa a gravação/edição e a entrada em
+  `AUTORIZADO` quando a ocupação do evento se sobrepõe a um impedimento
+  ativo no mesmo local; importa com a flag `app.pular_bloqueio_autorizacao`.
 
 ### 4.5 Row Level Security
 
@@ -317,6 +336,7 @@ Políticas por tabela (todas `TO authenticated`):
 | `bairros`, `naturezas`, `tipos_espaco`, `excecoes_local`, `abreviaturas_logradouro` | leitura liberada; escrita só `ADMIN` | só `ADMIN` | — |
 | `importacoes` | leitura liberada; escrita só `ADMIN` | só `ADMIN` | — |
 | `historico_status` | leitura liberada | insert liberado | — |
+| `impedimentos` | leitura liberada; escrita só `ADMIN` | só `ADMIN` | só `ADMIN` |
 
 A exclusão é **lógica**: o front grava `excluido_em/excluido_por`; DELETE físico
 é restrito a `ADMIN`.
@@ -330,7 +350,13 @@ A exclusão é **lógica**: o front grava `excluido_em/excluido_por`; DELETE fí
 | `mudar_status_evento(uuid, status_evento, text)` | Transiciona status, registra em `historico_status` (observação via GUC) e aplica o bloqueio de autorização conflitante. |
 | `conflitos_previstos(text, text[], uuid)` | Verifica conflitos do rascunho do formulário (`p_ignorar` evita auto-conflito). |
 | `dashboard_agregados(...)` | Agregados do dashboard: próximos 7 dias, mês corrente, contagens por status, por bairro e catálogo sem polígono. |
+| `reclassificar_tipo_espaco()` | Marco 8: reclassifica os eventos existentes quando o catálogo de tipos de espaço muda (seção 6.3 da spec); devolve quantos mudaram. Só `ADMIN`. |
+| `prefixos_outros(int)` | Marco 8: prefixos mais frequentes classificados como OUTROS, para ampliar o catálogo (seção 6.3 da spec). Só `ADMIN`. |
 | `e_admin()` | `SECURITY DEFINER`: checagem do papel do usuário autenticado (usada nas policies). |
+
+As RPCs novas do marco 8 têm `EXECUTE` revogado de `PUBLIC`/`anon` e liberado
+para `authenticated`; a checagem de papel (`e_admin()`) fica dentro de cada
+função (migração 0011).
 
 ### 4.7 Índices
 
@@ -420,7 +446,7 @@ Detalhes:
   papel `EQUIPE`.
 - Política RLS: tentativa de SELECT/UPDATE/DELETE em `eventos` exige usuário
   autenticado; exclusão lógica e DELETE físico restritos a `ADMIN`.
-- Guard global de rotas (`requerAdmin` em `/importacao`).
+- Guard global de rotas (`requerAdmin` em `/importacao` e `/admin`).
 
 ### 6.2 Calendário mensal
 
@@ -505,6 +531,53 @@ Detalhes:
 - Ao salvar: invalida cache de eventos/conflitos e recarrega; mensagens com
   destino de mês quando o evento criado/editado está em outro mês.
 
+### 6.8 Área administrativa
+
+Rota `/admin`, restrita a `ADMIN` (`requerAdmin` no guard, botão
+"Administração" na barra superior, visível só para admin). A aba ativa é
+sincronizada na URL (`?aba=`). Componentes burros em `components/admin/`;
+toda a lógica em `composables/admin/`; dados em `services/admin.ts`. Erros de
+RLS e duplicidade chegam traduzidos para pt-BR; erros de banco com prefixo
+(`IMPEDIMENTO|…`) são traduzidos por `traduzirErroImpedimento` dentro de
+`traduzirErroBanco`.
+
+Abas:
+
+- **Importação** — atalho para `/importacao` e registro das últimas cargas
+  (arquivo, data, quem importou — e-mail via `perfis` —, lidas/importadas/
+  rejeitadas; RF-0.7).
+- **Bairros** — criar bairro (nome imutável após criação: alimenta a chave e o
+  vínculo com o GeoJSON) e gerir apelidos (grafias reconhecidas na importação
+  e na edição). Bairros criados pela tela nascem sem polígono (marcados
+  "sem polígono"); o vínculo com o mapa é feito no catálogo por quem tiver
+  acesso ao banco.
+- **Naturezas** — criar, renomear inline e ativar/inativar (sem exclusão:
+  eventos gravados mantêm a natureza).
+- **Tipos de espaço** — editar nome e palavras-chave de cada tipo. Ao salvar,
+  o banco reclassifica os eventos existentes (`reclassificar_tipo_espaco`,
+  seção 6.3 da spec) e devolve quantos mudaram. Relatório "prefixos
+  classificados como OUTROS" (`prefixos_outros`, seção 6.3 da spec) mostra
+  onde o catálogo está falhando.
+- **Exceções de local** — grafias que a normalização não une
+  (`chave_origem` → `chave_destino`); só quando a regra automática falha.
+- **Abreviações** — expansão de logradouro (AV → AVENIDA…), usada na
+  derivação de Local.
+- **Impedimentos** (marco 8, adiantado do roadmap da spec) — bloqueios de
+  criar/editar eventos em um local por um período (obra, determinação
+  superior). O bloqueio é aplicado pelo banco (`verificar_impedimento`,
+  espelhando `verificar_autorizacao_conflitante` da migração 0007): ao
+  gravar/editar um evento cuja ocupação toca um impedimento ativo no mesmo
+  local, a transação falha com `IMPEDIMENTO|motivo|início|fim`; a entrada em
+  `AUTORIZADO` (kanban) também é recusada. A carga histórica de CSV não é
+  refeita (a importação pula o bloqueio via GUC). O formulário mostra a
+  prévia do `local_chave` (mesma regra dos eventos). Integração do
+  impedimento com o kanban (como mais um tipo de conflito) fica para a fase 2,
+  conforme a spec. Desativar (`ativo=false`) suspende o bloqueio sem perder o
+  histórico.
+- **Usuários** — papel `EQUIPE`/`ADMIN`; o próprio usuário logado não pode
+  ser promovido/rebaixado por esta tela (evita perda acidental de acesso;
+  mudança do próprio papel só via Supabase).
+
 ---
 
 ## 7. Fluxos de dados e sincronização
@@ -544,12 +617,14 @@ Detalhes:
 - Cobertura por utilitário: `src/utils/*.test.ts` (datas, csv, normalização,
   kanban, rascunho, tabela, calendário, escalaMapa, validação de evento…).
 - Serviços: `src/services/importacao.test.ts`.
-- Gate: `npx vitest run` (184 testes no estado atual).
+- Gate: `npx vitest run` (199 testes no estado atual). Os specs do Playwright
+  ficam fora do Vitest (`test.exclude` em `vite.config.ts`).
 
 ### 8.2 E2E (Playwright)
 
 - `e2e/login.spec.ts` e `e2e/autenticado.spec.ts`.
 - Cenários atuais: redirecionamento de visitante, credenciais inválidas,
+  redirecionamento de `/admin` para `/login` para visitante,
   carregamento do dashboard, navegação entre visões, indicador de bairro sem
   polígono, **altura fixa do calendário (mês de 5 × 6 linhas)**, **maximizar/
   restaurar** (calendário, tabela e mapa via botão e Esc).
@@ -559,7 +634,8 @@ Detalhes:
 ### 8.3 Checklist de qualidade no projeto
 
 - Type-check (`vue-tsc -b`) + ESLint `--max-warnings=0` + build + orçamento de
-  bundle (`npm run test:bundle`, orçamento atual ≈ 102,7 KB gzip na entry) no gate.
+  bundle (`npm run test:bundle`, orçamento atual ≈ 100,6 KB gzip na entry;
+  AdminView ≈ 10,2 KB gzip, limite 45 KB) no gate.
 
 ---
 
@@ -592,6 +668,7 @@ Detalhes:
 | `Bloco` | Bloco de datas do campo "Datas" (UNICA ou INTERVALO) |
 | `Conflito` | Sobreposição de ocupação no mesmo local no mesmo período |
 | `Autorização` | Transição para status `AUTORIZADO`; pode ser bloqueada por conflito pré-existente |
+| `Impedimento` | Marco 8: bloqueio de eventos em um local por um período (obra, determinação superior); aplicado no banco na gravação/edição e na entrada em `AUTORIZADO` |
 | `Exclusão lógica` | `excluido_em`/`excluido_por`: linha permanece no banco, invisível às leituras |
 | `GUC` | Variável de sessão do Postgres usada para passar a observação da decisão de status à trigger |
 
@@ -603,7 +680,7 @@ Detalhes:
 |---|---|
 | README (stack oficial, comandos, marcos) | `README.md` |
 | Este documento | `docs/arquitetura.md` |
-| Migrations do banco | `supabase/migrations/0001_*.sql` … `0010_*.sql` |
+| Migrations do banco | `supabase/migrations/0001_*.sql` … `0011_*.sql` |
 | Snippets de seed (dados fictícios) | `supabase/snippets/` |
 | Regra ".vue burros" | `eslint-rules/vue-no-logic.mjs` |
 | Orçamento de bundle | `scripts/verificar-bundle.mjs` (`npm run test:bundle`) |

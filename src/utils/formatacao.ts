@@ -2,6 +2,24 @@ import type { DataISO, HoraTexto, IntervaloHorario, Minutos } from '@/types/temp
 
 /** Formatação pt-BR (datas dd/mm/aaaa, horas HH:MM) usada por toda a interface. */
 
+const FUSO_MACEIO = 'America/Maceio'
+const formatadorDataHora = new Intl.DateTimeFormat('pt-BR', {
+  timeZone: FUSO_MACEIO,
+  day: '2-digit',
+  month: '2-digit',
+  year: 'numeric',
+  hour: '2-digit',
+  minute: '2-digit',
+})
+
+/** ISO timestamptz → 'DD/MM/AAAA HH:MM' em America/Maceio (vazio para entrada inválida). */
+export function formatarDataHoraBR(iso: string): string {
+  const instante = new Date(iso)
+  if (Number.isNaN(instante.getTime())) return ''
+  // Intl.DateTimeFormat insere vírgula após a data em pt-BR; o padrão da casa é sem vírgula.
+  return formatadorDataHora.format(instante).replace(', ', ' ')
+}
+
 export const MESES_PT = [
   'janeiro',
   'fevereiro',

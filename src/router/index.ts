@@ -40,6 +40,11 @@ export const router = createRouter({
       component: () => import('@/views/ImportacaoView.vue'),
       meta: { titulo: 'Importação de CSV', requerAdmin: true },
     },
+    {
+      path: '/admin',
+      component: () => import('@/views/AdminView.vue'),
+      meta: { titulo: 'Administração', requerAdmin: true },
+    },
     { path: '/:caminho(.*)*', redirect: '/calendario' },
   ],
 })
