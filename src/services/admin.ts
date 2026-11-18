@@ -7,7 +7,7 @@ import type {
 } from '@/types/admin'
 import type { Bairro, ExcecaoLocal, RegistroImportacao, TipoEspaco } from '@/types/catalogo'
 import { chaveComparacao, paraCaixaAlta } from '@/utils/normalizacao'
-import { normalizarListaAdmin } from '@/utils/impedimentos'
+import { normalizarListaAdmin, traduzirErroImpedimento } from '@/utils/impedimentos'
 
 /**
  * Área administrativa (Marco 8): catálogos, impedimentos e usuários. A
@@ -20,6 +20,11 @@ const COLUNAS_BAIRRO = 'id, nome, chave, apelidos, poligono_vinculado'
 
 /** Mensagem de erro comum ao RLS e a chaves duplicadas. */
 function traduzirErroAdmin(contexto: string, mensagem: string): string {
+  const impedimento = traduzirErroImpedimento(mensagem)
+  if (impedimento !== null) return impedimento
+  if (mensagem.startsWith('IMPEDIMENTO_ENDERECO|')) {
+    return 'Informe um endereço com logradouro e número válidos para o impedimento.'
+  }
   if (mensagem.includes('row-level security') || mensagem.includes('e_admin')) {
     return 'Apenas administradores podem gerenciar esta área.'
   }
