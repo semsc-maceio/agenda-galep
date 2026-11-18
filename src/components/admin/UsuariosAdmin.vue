@@ -19,8 +19,9 @@ const {
         <h2 id="admin-usuarios-titulo" class="admin-secao__titulo">Usuários e perfis</h2>
         <p class="admin-secao__dica">
           Quem acessa a agenda e com qual papel. <code>ADMIN</code> importa o CSV e gerencia os
-          catálogos; <code>EQUIPE</code> usa as visões e edita eventos. Contas novas são criadas no
-          Supabase (e-mail confirmado). O seu próprio papel não pode ser alterado por aqui.
+          catálogos; <code>EQUIPE</code> usa as visões e edita eventos. Contas são criadas e
+          removidas no Supabase Dashboard (Authentication → Users); aqui você só alterna o papel.
+          O seu próprio papel não pode ser alterado por esta tela.
         </p>
       </div>
     </div>
