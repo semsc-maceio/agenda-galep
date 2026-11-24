@@ -866,11 +866,14 @@ button:focus-visible {
 }
 
 .tabela {
-  width: max-content;
+  width: 100%;
   min-width: 100%;
   border-collapse: separate;
   border-spacing: 0;
   font-size: 13px;
+  /* Ocupa toda a largura do container, igual às outras páginas (calendário,
+     dashboard, kanban). O overflow do scroll continua permitindo ver colunas
+     extras quando o somatório delas exceder a largura disponível. */
 }
 
 .tabela__celula {
