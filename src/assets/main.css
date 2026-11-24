@@ -474,6 +474,7 @@ button:focus-visible {
 
 /* Tabela mensal (Marco 2, parte 2 — seção 8) */
 .pagina {
+  width: 100%;
   max-width: 1520px;
   margin: 0 auto;
   padding: 22px 40px 8px;
@@ -766,6 +767,7 @@ button:focus-visible {
 
 .tabela-card {
   overflow: hidden;
+  width: 100%;
 }
 
 .tabela-card__cabecalho {
