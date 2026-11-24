@@ -130,6 +130,20 @@ const {
             {{ dados.erroGeral }}
           </p>
           <div class="rascunho-acoes__conflito" role="status">
+            <span
+              v-if="dados.conflitos.length > 0"
+              class="rascunho-acoes__badge rascunho-acoes__badge--exato"
+              aria-label="Conflito exato de local"
+            >
+              Conflito exato
+            </span>
+            <span
+              v-else-if="dados.locaisParecidos.length > 0"
+              class="rascunho-acoes__badge rascunho-acoes__badge--parecido"
+              aria-label="Local parecido"
+            >
+              Local parecido
+            </span>
             <span>{{ dados.mensagemConflito }}</span>
             <ul v-if="dados.conflitos.length > 0" class="rascunho-acoes__lista">
               <li v-for="(conflito, i) in dados.conflitos" :key="i">{{ conflito }}</li>
@@ -141,8 +155,7 @@ const {
               <li v-for="(parecido, i) in dados.locaisParecidos" :key="i">{{ parecido }}</li>
             </ul>
             <span v-if="dados.locaisParecidos.length > 0" class="rascunho-acoes__dica">
-              Se for o mesmo lugar, um administrador pode unir as grafias em Admin › Exceções
-              de local.
+              Se for o mesmo lugar, é possível gerenciar os eventos na seção de conflitos.
             </span>
             <span v-if="dados.precisaConfirmar">Confirme novamente para salvar mesmo assim.</span>
           </div>
