@@ -232,6 +232,9 @@ as $$
   order by 1, 6;
 $$;
 
-revoke all on function public.locais_parecidos_previstos(text, text[], uuid) from public;
+revoke execute on function public.locais_parecidos_previstos(text, text[], uuid) from anon, public;
 grant execute on function public.locais_parecidos_previstos(text, text[], uuid)
   to authenticated;
+
+-- Função de trigger também não deve ser chamada direto pela API.
+revoke execute on function public.recalcular_chaves_por_excecao() from anon, public;
