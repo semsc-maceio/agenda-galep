@@ -6,7 +6,7 @@ import type {
   PrefixoOutros,
 } from '@/types/admin'
 import type { Bairro, ExcecaoLocal, RegistroImportacao, TipoEspaco } from '@/types/catalogo'
-import { chaveComparacao, paraCaixaAlta } from '@/utils/normalizacao'
+import { chaveComparacao, chaveLocal, paraCaixaAlta } from '@/utils/normalizacao'
 import { normalizarListaAdmin, traduzirErroImpedimento } from '@/utils/impedimentos'
 
 /**
@@ -175,8 +175,11 @@ export async function carregarExcecoes(): Promise<ExcecaoLocal[]> {
 }
 
 export async function criarExcecao(origem: string, destino: string): Promise<void> {
-  const chaveOrigem = chaveComparacao(origem)
-  const chaveDestino = chaveComparacao(destino)
+  // A exceção opera sobre o Local derivado, não sobre o texto digitado: a
+  // mesma normalização de `chave_local` é aplicada aqui para que a chave
+  // cadastrada case com a coluna `local_chave` dos eventos.
+  const chaveOrigem = chaveLocal(origem)
+  const chaveDestino = chaveLocal(destino)
   if (chaveOrigem.length === 0 || chaveDestino.length === 0) {
     throw new Error('Informe a grafia a corrigir e a grafia correta.')
   }

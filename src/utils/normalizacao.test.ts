@@ -59,6 +59,31 @@ describe('chaveLocal', () => {
     const resultado = aplicarExcecaoLocal(chave, excecoes)
     expect(resultado).toBe('TERMINAL INTEGRACAO')
   })
+
+  it('segue cadeia de exceções até a chave final', () => {
+    const chave = chaveLocal('Buraco da Bruxa')
+    const excecoes: readonly ExcecaoLocal[] = [
+      {
+        id: '1',
+        chaveOrigem: 'BURACO DA BRUXA',
+        chaveDestino: 'BAR BURACO DA BRUXA',
+      },
+      {
+        id: '2',
+        chaveOrigem: 'BAR BURACO DA BRUXA',
+        chaveDestino: 'BAR BURACO DA BRUXA ANTIGO',
+      },
+    ]
+    expect(aplicarExcecaoLocal(chave, excecoes)).toBe('BAR BURACO DA BRUXA ANTIGO')
+  })
+
+  it('não entra em laço quando o catálogo tem um ciclo', () => {
+    const excecoes: readonly ExcecaoLocal[] = [
+      { id: '1', chaveOrigem: 'A', chaveDestino: 'B' },
+      { id: '2', chaveOrigem: 'B', chaveDestino: 'A' },
+    ]
+    expect(aplicarExcecaoLocal('A', excecoes)).toBe('A')
+  })
 })
 
 describe('derivarTipoEspaco', () => {

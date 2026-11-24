@@ -4,8 +4,8 @@ import type { ExcecaoLocal } from '@/types/catalogo'
 
 /**
  * Aba Exceções de local (seção 6.2/6.3): grafias de endereço que a
- * normalização não une (ex.: "R DR JOAO" → "RUA DOUTOR JOAO"). Só se usa
- * quando a derivação automática falha; chave sem acentos, em caixa alta.
+ * normalização não une (ex.: "BURACO DA BRUXA" → "BAR BURACO DA BRUXA").
+ * A chave é o Local derivado; o banco aplica a exceção aos eventos já gravados.
  */
 export function useAdminExcecoes() {
   const excecoes = ref<readonly ExcecaoLocal[]>([])

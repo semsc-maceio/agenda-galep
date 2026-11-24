@@ -8,7 +8,8 @@ const emit = defineEmits<FormularioEventoEmits>()
 
 const {
   campos, subtitulo, salvando, erroGeral, avisos,
-  conflitos, conflitosTexto, mensagemConflito, erroConflito, precisaConfirmar,
+  conflitos, conflitosTexto, locaisParecidosTexto, mensagemConflito, erroConflito,
+  precisaConfirmar,
   resumoErros, textoOcorrencias, textoMontagem, textoDesmontagem, eGrandePorte,
   statuses, rotulosStatus,
   erroDe, aoEditarCampo, aoSairCampo, salvar, cancelar,
@@ -340,7 +341,10 @@ const {
 
     <section
       class="conflitos"
-      :class="{ 'conflitos--alerta': conflitos.length > 0 }"
+      :class="{
+        'conflitos--alerta': conflitos.length > 0,
+        'conflitos--parecido': conflitos.length === 0 && locaisParecidosTexto.length > 0,
+      }"
       aria-live="polite"
       aria-label="Conflitos de local"
     >
@@ -349,6 +353,13 @@ const {
       <ul v-if="conflitosTexto.length > 0" class="conflitos__lista">
         <li v-for="(texto, i) in conflitosTexto" :key="i">{{ texto }}</li>
       </ul>
+      <ul v-if="locaisParecidosTexto.length > 0" class="conflitos__lista conflitos__lista--parecido">
+        <li v-for="(texto, i) in locaisParecidosTexto" :key="i">{{ texto }}</li>
+      </ul>
+      <p v-if="locaisParecidosTexto.length > 0" class="conflitos__dica">
+        Se for o mesmo lugar, um administrador pode unir as grafias em Admin › Exceções de
+        local.
+      </p>
       <p v-if="precisaConfirmar" class="conflitos__confirmar" role="alert">
         Este evento se sobrepõe a outro no mesmo local. Use "Salvar mesmo assim" se a
         sobreposição for intencional.

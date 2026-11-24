@@ -269,6 +269,7 @@ E2E (Playwright): testes autenticados só rodam com credenciais
 | `0009_dashboard.sql` | Marco 6: RPC `dashboard_agregados` (cartões, contagens por status e por bairro) |
 | `0010_revoga_exec_anon.sql` | Marco 7 (segurança): revoga `EXECUTE` de `anon`/`PUBLIC` nas RPCs internas |
 | `0011_area_admin.sql` | Marco 8 (administração): tabela `impedimentos` + RPCs `reclassificar_tipo_espaco` e `prefixos_outros` + triggers de bloqueio (`verificar_impedimento`) e recálculo (`recalcular_impedimento`) |
+| `0012_locais_parecidos.sql` | Catálogo `excecoes_local` aplicado por `chave_local` (com cadeias e recálculo dos eventos/impedimentos existentes) + RPC `locais_parecidos_previstos` para a prévia avisar sobre grafias parecidas |
 
 ### 4.2 Enums
 
@@ -297,8 +298,10 @@ E2E (Playwright): testes autenticados só rodam com credenciais
 
 - **Normalização**: `normalizar_texto` (caixa alta, espaços) e `chave_comparacao`
   (normalização + `unaccent`, usada em catálogos e busca).
-- **Local**: `chave_local` (expande abreviações, separa logradouro/número),
-  `derivar_tipo_espaco` (palavras-chave → tipo de espaço; sem correspondência, nulo).
+- **Local**: `normalizar_local` (expande abreviações, separa logradouro/número)
+  e `chave_local` (aplica o catálogo `excecoes_local`, seguindo cadeias, sobre
+  a chave normalizada), `derivar_tipo_espaco` (palavras-chave → tipo de espaço;
+  sem correspondência, nulo).
 - **Datas**: `ler_data_brasil`, `expandir_datas` (blocos separados por `,`, `;` ou
   ` E `; intervalo com ` A `). Erros com prefixo: `DATA_INVALIDA`,
   `INTERVALO_INVALIDO`, `INTERVALO_LONGO` (>366 dias).
@@ -323,6 +326,10 @@ E2E (Playwright): testes autenticados só rodam com credenciais
   eventos, migração 0011) recusa a gravação/edição e a entrada em
   `AUTORIZADO` quando a ocupação do evento se sobrepõe a um impedimento
   ativo no mesmo local; importa com a flag `app.pular_bloqueio_autorizacao`.
+- **Trigger `recalcular_chaves_por_excecao`** (`AFTER INSERT OR UPDATE OR
+  DELETE` em `excecoes_local`, migração 0012) recalcula `local_chave` dos
+  eventos e impedimentos afetados, para a exceção valer imediatamente também
+  sobre os registros já gravados.
 
 ### 4.5 Row Level Security
 
@@ -349,6 +356,7 @@ A exclusão é **lógica**: o front grava `excluido_em/excluido_por`; DELETE fí
 | `detectar_conflitos(int, int)` | Retorna grupos de conflitos por ano/mês: chave de local, janela de sobreposição, eventos envolvidos, tipo (`CRITICO`/`ATENCAO`/`COTACAO_MULTIPLA`). |
 | `mudar_status_evento(uuid, status_evento, text)` | Transiciona status, registra em `historico_status` (observação via GUC) e aplica o bloqueio de autorização conflitante. |
 | `conflitos_previstos(text, text[], uuid)` | Verifica conflitos do rascunho do formulário (`p_ignorar` evita auto-conflito). |
+| `locais_parecidos_previstos(text, text[], uuid)` | Devolve eventos no mesmo período cujo Local é parecido (tokens contidos, conectivos ignorados), para a prévia avisar sobre grafias que a normalização não uniu; não bloqueia a gravação. |
 | `dashboard_agregados(...)` | Agregados do dashboard: próximos 7 dias, mês corrente, contagens por status, por bairro e catálogo sem polígono. |
 | `reclassificar_tipo_espaco()` | Marco 8: reclassifica os eventos existentes quando o catálogo de tipos de espaço muda (seção 6.3 da spec); devolve quantos mudaram. Só `ADMIN`. |
 | `prefixos_outros(int)` | Marco 8: prefixos mais frequentes classificados como OUTROS, para ampliar o catálogo (seção 6.3 da spec). Só `ADMIN`. |

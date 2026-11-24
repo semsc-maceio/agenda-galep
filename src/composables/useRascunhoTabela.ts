@@ -8,10 +8,15 @@ import {
   type Ref,
 } from 'vue'
 import { ROTULOS_STATUS } from '@/components/tabela/colunasEvento'
-import { criarEvento, verificarConflitos } from '@/services/eventos-mutacoes'
+import { criarEvento, verificarConflitos, verificarLocaisParecidos } from '@/services/eventos-mutacoes'
 import type { Natureza, TipoEspaco } from '@/types/catalogo'
 import { STATUSES_EVENTO } from '@/types/evento'
-import type { CampoEvento, CamposEvento, ConflitoPrevisto } from '@/types/formulario'
+import type {
+  CampoEvento,
+  CamposEvento,
+  ConflitoPrevisto,
+  LocalParecido,
+} from '@/types/formulario'
 import type { RascunhoTabelaVisao } from '@/types/rascunho'
 import type { DataISO } from '@/types/tempo'
 import { deInstante, hojeMaceio } from '@/utils/datas'
@@ -70,6 +75,7 @@ export function useRascunhoTabela(opcoes: RascunhoTabelaOpcoes): RascunhoTabelaA
   const salvando = ref<boolean>(false)
   const erroGeral = ref<string>('')
   const conflitos = ref<readonly ConflitoPrevisto[]>([])
+  const locaisParecidos = ref<readonly LocalParecido[]>([])
   const conferindoConflitos = ref<boolean>(false)
   const conflitosConferidos = ref<boolean>(false)
   const precisaConfirmar = ref<boolean>(false)
@@ -100,6 +106,14 @@ export function useRascunhoTabela(opcoes: RascunhoTabelaOpcoes): RascunhoTabelaA
     }),
   )
 
+  const locaisParecidosTexto = computed<readonly string[]>(() =>
+    locaisParecidos.value.map((parecido) => {
+      const inicio = deInstante(parecido.inicio)
+      const fim = deInstante(parecido.fim)
+      return `${parecido.numeroProcesso} · ${parecido.nomeEvento} · local "${parecido.endereco}" · ${formatarDataBR(inicio.data)} ${formatarHora(inicio.minutos)} às ${formatarDataBR(fim.data)} ${formatarHora(fim.minutos)}`
+    }),
+  )
+
   const mensagemConflito = computed<string>(() => {
     if (erroConflito.value.length > 0) return erroConflito.value
     if (campos.value.endereco.trim().length === 0 || validacao.value.ocupacao.length === 0) {
@@ -107,7 +121,13 @@ export function useRascunhoTabela(opcoes: RascunhoTabelaOpcoes): RascunhoTabelaA
     }
     if (conferindoConflitos.value) return 'Verificando conflitos de local…'
     if (!conflitosConferidos.value) return ''
-    if (conflitos.value.length === 0) return 'Nenhum conflito de local no período informado.'
+    if (conflitos.value.length === 0) {
+      if (locaisParecidos.value.length > 0) {
+        const total = locaisParecidos.value.length
+        return `Nenhum conflito exato de local. ${total} ${total === 1 ? 'evento está' : 'eventos estão'} em local parecido no período — confira se é o mesmo lugar.`
+      }
+      return 'Nenhum conflito de local no período informado.'
+    }
     return `${conflitos.value.length} ${conflitos.value.length === 1 ? 'evento já ocupa' : 'eventos já ocupam'} este local no período informado.`
   })
 
@@ -144,6 +164,7 @@ export function useRascunhoTabela(opcoes: RascunhoTabelaOpcoes): RascunhoTabelaA
       resumo: resumoPendente.value,
       mensagemConflito: mensagemConflito.value,
       conflitos: conflitosTexto.value,
+      locaisParecidos: locaisParecidosTexto.value,
       salvando: salvando.value,
       erroGeral: erroGeral.value,
       precisaConfirmar: precisaConfirmar.value,
@@ -172,6 +193,7 @@ export function useRascunhoTabela(opcoes: RascunhoTabelaOpcoes): RascunhoTabelaA
     const atual = validacao.value
     if (atual.ocupacao.length === 0 || campos.value.endereco.trim().length === 0) {
       conflitos.value = []
+      locaisParecidos.value = []
       conflitosConferidos.value = false
       erroConflito.value = ''
       return
@@ -179,11 +201,26 @@ export function useRascunhoTabela(opcoes: RascunhoTabelaOpcoes): RascunhoTabelaA
     const meuToken = ++tokenConflitos
     conferindoConflitos.value = true
     erroConflito.value = ''
+    locaisParecidos.value = []
     try {
       const lista = await verificarConflitos(campos.value.endereco, atual.ocupacao, null)
       if (meuToken !== tokenConflitos) return
       conflitos.value = lista
       conflitosConferidos.value = true
+      if (lista.length > 0) return
+      // Sem conflito exato: procura grafias parecidas apenas como aviso.
+      try {
+        const parecidos = await verificarLocaisParecidos(
+          campos.value.endereco,
+          atual.ocupacao,
+          null,
+        )
+        if (meuToken !== tokenConflitos) return
+        locaisParecidos.value = parecidos
+      } catch {
+        if (meuToken !== tokenConflitos) return
+        locaisParecidos.value = []
+      }
     } catch (e) {
       if (meuToken !== tokenConflitos) return
       erroConflito.value = e instanceof Error ? e.message : 'Falha ao verificar conflitos.'
@@ -224,6 +261,7 @@ export function useRascunhoTabela(opcoes: RascunhoTabelaOpcoes): RascunhoTabelaA
     salvando.value = false
     erroGeral.value = ''
     conflitos.value = []
+    locaisParecidos.value = []
     conferindoConflitos.value = false
     conflitosConferidos.value = false
     precisaConfirmar.value = false

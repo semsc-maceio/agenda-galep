@@ -1294,6 +1294,21 @@ mark.destaque {
   background: #fffaeb;
 }
 
+.conflitos--parecido {
+  border-color: #fec84b;
+  background: #fffcf5;
+}
+
+.conflitos__lista--parecido {
+  color: #8a6116;
+}
+
+.conflitos__dica {
+  margin: 8px 0 0;
+  font-size: 12px;
+  color: #8a6116;
+}
+
 .conflitos__mensagem {
   margin: 0;
   font-size: 12.5px;
@@ -1725,6 +1740,16 @@ tbody tr.tabela__rascunho--ativa:hover .tabela__celula {
   width: 100%;
   margin: 2px 0 0;
   padding-left: 18px;
+}
+
+.rascunho-acoes__lista--parecido,
+.rascunho-acoes__dica {
+  color: #8a6116;
+}
+
+.rascunho-acoes__dica {
+  flex-basis: 100%;
+  font-size: 11.5px;
 }
 
 .rascunho-acoes__erro {

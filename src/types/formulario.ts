@@ -54,3 +54,20 @@ export interface ConflitoPrevisto {
   readonly inicio: Instante
   readonly fim: Instante
 }
+
+/**
+ * Evento em local parecido devolvido pela RPC `locais_parecidos_previstos`.
+ * Não é conflito exato: a normalização não uniu as grafias, então a prévia
+ * pede confirmação humana e sugere cadastrar uma exceção de local.
+ */
+export interface LocalParecido {
+  readonly eventoId: string
+  readonly numeroProcesso: string
+  readonly nomeEvento: string
+  readonly status: StatusEvento
+  /** Endereço como está gravado no evento encontrado. */
+  readonly endereco: string
+  /** Trecho sobreposto, em minutos absolutos de Maceió. */
+  readonly inicio: Instante
+  readonly fim: Instante
+}

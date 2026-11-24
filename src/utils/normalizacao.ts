@@ -160,14 +160,21 @@ export function eGrandePorte(publicoEstimado: number | null): boolean {
 
 /**
  * Aplica a exceção de local quando a normalização não une grafias do mesmo
- * lugar (seção 6.2). Recebe a chave derivada e devolve a chave canônica.
+ * lugar (seção 6.2). Recebe a chave derivada e devolve a chave canônica,
+ * seguindo cadeias (A → B → C) como `chave_local` no banco. O limite de saltos
+ * evita laço infinito em um ciclo cadastrado por engano.
  */
 export function aplicarExcecaoLocal(
   chave: string,
   excecoes: readonly { readonly chaveOrigem: string; readonly chaveDestino: string }[],
 ): string {
-  for (const excecao of excecoes) {
-    if (chaveComparacao(excecao.chaveOrigem) === chave) return chaveComparacao(excecao.chaveDestino)
+  let atual = chave
+  for (let passos = 0; passos < 20; passos += 1) {
+    const excecao = excecoes.find((e) => chaveComparacao(e.chaveOrigem) === atual)
+    if (excecao === undefined) break
+    const destino = chaveComparacao(excecao.chaveDestino)
+    if (destino === atual) break
+    atual = destino
   }
-  return chave
+  return atual
 }

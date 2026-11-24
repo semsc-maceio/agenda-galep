@@ -20,6 +20,8 @@ export interface RascunhoTabelaVisao {
   readonly resumo: string
   readonly mensagemConflito: string
   readonly conflitos: readonly string[]
+  /** Eventos em local parecido, como aviso (não bloqueiam a gravação). */
+  readonly locaisParecidos: readonly string[]
   readonly salvando: boolean
   readonly erroGeral: string
   readonly precisaConfirmar: boolean

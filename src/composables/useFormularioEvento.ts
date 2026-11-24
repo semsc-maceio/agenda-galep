@@ -1,6 +1,6 @@
 import { computed, onMounted, onScopeDispose, ref, watch, type ComputedRef, type Ref } from 'vue'
 import { ROTULOS_STATUS } from '@/components/tabela/colunasEvento'
-import { atualizarEvento, criarEvento, verificarConflitos } from '@/services/eventos-mutacoes'
+import { atualizarEvento, criarEvento, verificarConflitos, verificarLocaisParecidos } from '@/services/eventos-mutacoes'
 import type { Bairro, Natureza } from '@/types/catalogo'
 import { STATUSES_EVENTO } from '@/types/evento'
 import type { Evento } from '@/types/evento'
@@ -8,6 +8,7 @@ import type {
   CampoEvento,
   CamposEvento,
   ConflitoPrevisto,
+  LocalParecido,
 } from '@/types/formulario'
 import { deInstante } from '@/utils/datas'
 import { formatarDataBR, formatarHora } from '@/utils/formatacao'
@@ -54,11 +55,13 @@ export interface FormularioEventoApi {
   readonly erroGeral: Ref<string>
   readonly avisos: ComputedRef<readonly string[]>
   readonly conflitos: Ref<readonly ConflitoPrevisto[]>
+  readonly locaisParecidos: Ref<readonly LocalParecido[]>
   readonly conferindoConflitos: Ref<boolean>
   readonly conflitosConferidos: Ref<boolean>
   readonly precisaConfirmar: Ref<boolean>
   readonly erroConflito: Ref<string>
   readonly conflitosTexto: ComputedRef<readonly string[]>
+  readonly locaisParecidosTexto: ComputedRef<readonly string[]>
   readonly mensagemConflito: ComputedRef<string>
   readonly resumoErros: ComputedRef<string>
   readonly textoOcorrencias: ComputedRef<string>
@@ -88,6 +91,7 @@ export function useFormularioEvento(
   const salvando = ref<boolean>(false)
   const erroGeral = ref<string>('')
   const conflitos = ref<readonly ConflitoPrevisto[]>([])
+  const locaisParecidos = ref<readonly LocalParecido[]>([])
   const conferindoConflitos = ref<boolean>(false)
   const conflitosConferidos = ref<boolean>(false)
   const precisaConfirmar = ref<boolean>(false)
@@ -135,11 +139,25 @@ export function useFormularioEvento(
     }),
   )
 
+  const locaisParecidosTexto = computed<readonly string[]>(() =>
+    locaisParecidos.value.map((p) => {
+      const inicio = deInstante(p.inicio)
+      const fim = deInstante(p.fim)
+      return `${p.numeroProcesso} · ${p.nomeEvento} · local "${p.endereco}" · ${formatarDataBR(inicio.data)} ${formatarHora(inicio.minutos)} às ${formatarDataBR(fim.data)} ${formatarHora(fim.minutos)}`
+    }),
+  )
+
   const mensagemConflito = computed<string>(() => {
     if (erroConflito.value.length > 0) return erroConflito.value
     if (conferindoConflitos.value) return 'Verificando conflitos de local…'
     if (!conflitosConferidos.value) return ''
-    if (conflitos.value.length === 0) return 'Nenhum conflito de local no período informado.'
+    if (conflitos.value.length === 0) {
+      if (locaisParecidos.value.length > 0) {
+        const total = locaisParecidos.value.length
+        return `Nenhum conflito exato de local. ${total} ${total === 1 ? 'evento está' : 'eventos estão'} em local parecido no período — confira se é o mesmo lugar.`
+      }
+      return 'Nenhum conflito de local no período informado.'
+    }
     return `${conflitos.value.length} ${conflitos.value.length === 1 ? 'evento já ocupa' : 'eventos já ocupam'} este local no período informado.`
   })
 
@@ -191,6 +209,7 @@ export function useFormularioEvento(
     const atual = validacao.value
     if (atual.ocupacao.length === 0 || campos.value.endereco.trim().length === 0) {
       conflitos.value = []
+      locaisParecidos.value = []
       conflitosConferidos.value = false
       erroConflito.value = ''
       return
@@ -198,6 +217,7 @@ export function useFormularioEvento(
     const meuToken = ++tokenConflitos
     conferindoConflitos.value = true
     erroConflito.value = ''
+    locaisParecidos.value = []
     try {
       const lista = await verificarConflitos(
         campos.value.endereco,
@@ -207,6 +227,20 @@ export function useFormularioEvento(
       if (meuToken !== tokenConflitos) return
       conflitos.value = lista
       conflitosConferidos.value = true
+      if (lista.length > 0) return
+      // Sem conflito exato: procura grafias parecidas apenas como aviso.
+      try {
+        const parecidos = await verificarLocaisParecidos(
+          campos.value.endereco,
+          atual.ocupacao,
+          props.evento?.id ?? null,
+        )
+        if (meuToken !== tokenConflitos) return
+        locaisParecidos.value = parecidos
+      } catch {
+        if (meuToken !== tokenConflitos) return
+        locaisParecidos.value = []
+      }
     } catch (e) {
       if (meuToken !== tokenConflitos) return
       erroConflito.value = e instanceof Error ? e.message : 'Falha ao verificar conflitos.'
@@ -293,11 +327,13 @@ export function useFormularioEvento(
     erroGeral,
     avisos,
     conflitos,
+    locaisParecidos,
     conferindoConflitos,
     conflitosConferidos,
     precisaConfirmar,
     erroConflito,
     conflitosTexto,
+    locaisParecidosTexto,
     mensagemConflito,
     resumoErros,
     textoOcorrencias,

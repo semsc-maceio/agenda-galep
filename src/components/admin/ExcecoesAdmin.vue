@@ -20,9 +20,9 @@ const {
       <div>
         <h2 id="admin-excecoes-titulo" class="admin-secao__titulo">Exceções de local</h2>
         <p class="admin-secao__dica">
-          Grafias de endereço que a normalização não consegue unir (ex.: <code>R DR JOAO</code> →
-          <code>RUA DOUTOR JOAO</code>). Use somente quando a regra automática falhar; chaves sem
-          acentos, em caixa alta.
+          Grafias de endereço que a normalização não consegue unir (ex.: <code>BURACO DA BRUXA</code>
+          → <code>BAR BURACO DA BRUXA</code>). Informe o Local como aparece no evento, em caixa
+          alta e sem acentos. A exceção passa a valer para os eventos já gravados.
         </p>
       </div>
     </div>
@@ -35,7 +35,7 @@ const {
             v-model="origem"
             class="admin-input"
             type="text"
-            placeholder="R DR JOAO"
+            placeholder="BURACO DA BRUXA"
             autocomplete="off"
             required
           />
@@ -47,7 +47,7 @@ const {
             v-model="destino"
             class="admin-input"
             type="text"
-            placeholder="RUA DOUTOR JOAO"
+            placeholder="BAR BURACO DA BRUXA"
             autocomplete="off"
             required
           />

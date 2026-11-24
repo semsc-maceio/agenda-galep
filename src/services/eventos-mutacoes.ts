@@ -1,6 +1,6 @@
 import { supabase } from './supabase'
 import type { StatusEvento } from '@/types/evento'
-import type { CamposEvento, ConflitoPrevisto } from '@/types/formulario'
+import type { CamposEvento, ConflitoPrevisto, LocalParecido } from '@/types/formulario'
 import type { IntervaloAbsoluto } from '@/types/tempo'
 import { instanteDeTimestamp, instanteParaTimestamp } from '@/utils/datas'
 import { parsePublico } from '@/utils/validacao-evento'
@@ -94,6 +94,17 @@ interface LinhaConflito {
   readonly fim: string
 }
 
+interface LinhaLocalParecido extends LinhaConflito {
+  readonly endereco: string
+}
+
+/** Intervalos do rascunho no formato de `tstzrange` aceito pelas RPCs. */
+function montarPeriodos(intervalos: readonly IntervaloAbsoluto[]): readonly string[] {
+  return intervalos.map(
+    (i) => `[${instanteParaTimestamp(i.inicio)},${instanteParaTimestamp(i.fim)})`,
+  )
+}
+
 /**
  * Verificação prévia (RPC `conflitos_previstos`): eventos ativos do mesmo
  * local cuja ocupação se sobrepõe aos intervalos do rascunho. `ignorarId`
@@ -105,12 +116,9 @@ export async function verificarConflitos(
   ignorarId: string | null,
 ): Promise<readonly ConflitoPrevisto[]> {
   if (endereco.trim().length === 0 || intervalos.length === 0) return []
-  const periodos = intervalos.map(
-    (i) => `[${instanteParaTimestamp(i.inicio)},${instanteParaTimestamp(i.fim)})`,
-  )
   const { data, error } = await supabase.rpc('conflitos_previstos', {
     p_endereco: endereco,
-    p_periodos: periodos,
+    p_periodos: montarPeriodos(intervalos),
     p_ignorar: ignorarId,
   })
   if (error !== null) throw new Error(`Falha ao verificar conflitos: ${error.message}`)
@@ -119,6 +127,34 @@ export async function verificarConflitos(
     numeroProcesso: linha.numero_processo,
     nomeEvento: linha.nome_evento,
     status: linha.status as StatusEvento,
+    inicio: instanteDeTimestamp(linha.inicio),
+    fim: instanteDeTimestamp(linha.fim),
+  }))
+}
+
+/**
+ * Grafias parecidas (RPC `locais_parecidos_previstos`): eventos no mesmo
+ * período cujo Local a normalização não uniu (ex.: BURACO DA BRUXA × BAR
+ * BURACO DA BRUXA). É um aviso para conferência, não um conflito exato.
+ */
+export async function verificarLocaisParecidos(
+  endereco: string,
+  intervalos: readonly IntervaloAbsoluto[],
+  ignorarId: string | null,
+): Promise<readonly LocalParecido[]> {
+  if (endereco.trim().length === 0 || intervalos.length === 0) return []
+  const { data, error } = await supabase.rpc('locais_parecidos_previstos', {
+    p_endereco: endereco,
+    p_periodos: montarPeriodos(intervalos),
+    p_ignorar: ignorarId,
+  })
+  if (error !== null) throw new Error(`Falha ao verificar locais parecidos: ${error.message}`)
+  return ((data ?? []) as LinhaLocalParecido[]).map((linha) => ({
+    eventoId: linha.evento_id,
+    numeroProcesso: linha.numero_processo,
+    nomeEvento: linha.nome_evento,
+    status: linha.status as StatusEvento,
+    endereco: linha.endereco,
     inicio: instanteDeTimestamp(linha.inicio),
     fim: instanteDeTimestamp(linha.fim),
   }))
