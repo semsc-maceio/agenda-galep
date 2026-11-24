@@ -18,9 +18,11 @@ import type {
   LocalParecido,
 } from '@/types/formulario'
 import type { RascunhoTabelaVisao } from '@/types/rascunho'
+import type { FiltroRascunho } from '@/types/tabela'
+import { FILTRO_RASCUNHO_VAZIO } from '@/types/tabela'
 import type { DataISO } from '@/types/tempo'
 import { deInstante, hojeMaceio } from '@/utils/datas'
-import { formatarDataBR, formatarHora } from '@/utils/formatacao'
+import { citacaoProcessos, formatarDataBR, formatarHora } from '@/utils/formatacao'
 import { eGrandePorte } from '@/utils/normalizacao'
 import {
   CAMPOS_NA_ORDEM,
@@ -56,6 +58,8 @@ export interface RascunhoTabelaOpcoes {
 export interface RascunhoTabelaApi {
   readonly ativo: Ref<boolean>
   readonly visao: ComputedRef<RascunhoTabelaVisao | null>
+  /** Filtro progressivo que a linha impõe à tabela enquanto é preenchida. */
+  readonly filtro: ComputedRef<FiltroRascunho>
   abrir(): void
   descartar(): void
   salvar(): Promise<void>
@@ -124,11 +128,13 @@ export function useRascunhoTabela(opcoes: RascunhoTabelaOpcoes): RascunhoTabelaA
     if (conflitos.value.length === 0) {
       if (locaisParecidos.value.length > 0) {
         const total = locaisParecidos.value.length
-        return `Nenhum conflito exato de local. ${total} ${total === 1 ? 'evento está' : 'eventos estão'} em local parecido no período — confira se é o mesmo lugar.`
+        const processos = locaisParecidos.value.map((p) => p.numeroProcesso)
+        return `Nenhum conflito exato de local. ${total} ${total === 1 ? 'evento está' : 'eventos estão'} em local parecido no período${citacaoProcessos(processos)} — confira se é o mesmo lugar.`
       }
       return 'Nenhum conflito de local no período informado.'
     }
-    return `${conflitos.value.length} ${conflitos.value.length === 1 ? 'evento já ocupa' : 'eventos já ocupam'} este local no período informado.`
+    const processos = conflitos.value.map((c) => c.numeroProcesso)
+    return `${conflitos.value.length} ${conflitos.value.length === 1 ? 'evento já ocupa' : 'eventos já ocupam'} este local no período informado${citacaoProcessos(processos)}.`
   })
 
   const resumoPendente = computed<string>(() => {
@@ -170,6 +176,29 @@ export function useRascunhoTabela(opcoes: RascunhoTabelaOpcoes): RascunhoTabelaA
       precisaConfirmar: precisaConfirmar.value,
       valido: validacao.value.valido,
     }
+  })
+
+  // -------------------------------------------------------------------------
+  // Filtro progressivo que a linha impõe à tabela (RF-2.3): primeiro pelo
+  // período digitado; com endereço e prévia respondida, só para os eventos
+  // apontados como conflito exato ou local parecido. Espelha o que a prévia
+  // mostra, para a tabela e o aviso nunca dizerem coisas diferentes.
+  // -------------------------------------------------------------------------
+
+  const filtro = computed<FiltroRascunho>(() => {
+    if (!ativo.value) return FILTRO_RASCUNHO_VAZIO
+    const datas = validacao.value.ocorrencias.map((ocorrencia) => ocorrencia.data)
+    if (datas.length === 0) return FILTRO_RASCUNHO_VAZIO
+    const de = datas.reduce((a, b) => (a < b ? a : b))
+    const ate = datas.reduce((a, b) => (a > b ? a : b))
+    const emPeriodo: FiltroRascunho = { fase: 'PERIODO', ids: null, de, ate }
+    if (campos.value.endereco.trim().length === 0) return emPeriodo
+    if (!conflitosConferidos.value || conferindoConflitos.value) return emPeriodo
+    if (erroConflito.value.length > 0) return emPeriodo
+    const ids = new Set<string>()
+    for (const conflito of conflitos.value) ids.add(conflito.eventoId)
+    for (const parecido of locaisParecidos.value) ids.add(parecido.eventoId)
+    return { fase: 'LOCAL', ids, de, ate }
   })
 
   // -------------------------------------------------------------------------
@@ -384,6 +413,7 @@ export function useRascunhoTabela(opcoes: RascunhoTabelaOpcoes): RascunhoTabelaA
   return {
     ativo,
     visao,
+    filtro,
     abrir,
     descartar,
     salvar,

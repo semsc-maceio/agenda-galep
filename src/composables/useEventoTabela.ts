@@ -191,6 +191,9 @@ export function useEventoTabela(
   function mensagemVazia(estado: EstadoTabela): string {
     if (estado === 'CARREGANDO') return 'Carregando eventos…'
     if (estado === 'VAZIO_PERIODO') return 'Nenhum evento neste período.'
+    if (estado === 'VAZIO_RASCUNHO') {
+      return 'Nenhum evento corresponde às datas e ao Local do rascunho.'
+    }
     if (estado === 'VAZIO_BUSCA') return 'Nenhum evento corresponde à busca e aos filtros atuais.'
     if (estado === 'ERRO') return props.mensagemErro.length > 0 ? props.mensagemErro : 'Falha ao carregar os eventos.'
     return ''

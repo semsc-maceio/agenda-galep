@@ -1,4 +1,5 @@
 import type { StatusEvento } from './evento'
+import type { DataISO } from './tempo'
 
 /** Contrato do componente de tabela (seção 8.1) — configuração tipada. */
 
@@ -59,10 +60,35 @@ export const FILTROS_VAZIOS: FiltrosEvento = {
   grandePorte: null,
 }
 
+/**
+ * Filtro progressivo do rascunho da tabela (RF-2.3): enquanto o usuário
+ * preenche a linha, a tabela estreita para o que vale conferir. `PERIODO`
+ * segura só as datas do rascunho; `LOCAL`, quando a prévia de conflitos
+ * responde, estreita para os eventos apontados (igual ou parecido).
+ */
+export type FaseFiltroRascunho = 'NENHUMA' | 'PERIODO' | 'LOCAL'
+
+export interface FiltroRascunho {
+  readonly fase: FaseFiltroRascunho
+  /** Ids achados pela prévia; null enquanto só o período está preenchido. */
+  readonly ids: ReadonlySet<string> | null
+  /** Primeira e última data do rascunho, inclusive (YYYY-MM-DD). */
+  readonly de: DataISO | null
+  readonly ate: DataISO | null
+}
+
+export const FILTRO_RASCUNHO_VAZIO: FiltroRascunho = {
+  fase: 'NENHUMA',
+  ids: null,
+  de: null,
+  ate: null,
+}
+
 /** Estados da tabela (RT-5). */
 export type EstadoTabela =
   | 'CARREGANDO'
   | 'PRONTO'
   | 'VAZIO_PERIODO'
   | 'VAZIO_BUSCA'
+  | 'VAZIO_RASCUNHO'
   | 'ERRO'

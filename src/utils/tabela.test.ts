@@ -2,10 +2,12 @@ import { describe, expect, it } from 'vitest'
 import type { ColunaConfig, DirecaoOrdenacao, LinhaTabela } from '@/types/tabela'
 import type { StatusEvento } from '@/types/evento'
 import {
+  assinaturaFiltroRascunho,
   buscarLinhas,
   destacar,
   encontrarTrecho,
   filtrarEventos,
+  filtrarPorRascunho,
   ordenarLinhas,
   paginar,
   separarTermos,
@@ -13,7 +15,7 @@ import {
   textoMostrando,
   POR_PAGINA,
 } from './tabela'
-import { FILTROS_VAZIOS } from '@/types/tabela'
+import { FILTROS_VAZIOS, FILTRO_RASCUNHO_VAZIO, type FiltroRascunho } from '@/types/tabela'
 
 interface ItemTeste {
   readonly id: string
@@ -233,5 +235,92 @@ describe('textoMostrando', () => {
 
   it('vazio', () => {
     expect(textoMostrando(0, 1)).toBe('Mostrando 0 de 0')
+  })
+})
+
+describe('filtrarPorRascunho', () => {
+  const linhas = [linha('a', 'A', 1), linha('b', 'B', 2), linha('c', 'C', 3)]
+  const datas: Record<string, readonly string[]> = {
+    a: ['2026-11-30'],
+    b: ['2026-12-01', '2026-12-02'],
+    c: ['2026-12-05'],
+  }
+  const datasDoEvento = (evento: ItemTeste): readonly string[] => datas[evento.id] ?? []
+  const emPeriodo = (de: string, ate: string): FiltroRascunho => ({
+    fase: 'PERIODO',
+    ids: null,
+    de,
+    ate,
+  })
+
+  it('sem filtro devolve a entrada', () => {
+    expect(filtrarPorRascunho(linhas, FILTRO_RASCUNHO_VAZIO, datasDoEvento)).toBe(linhas)
+  })
+
+  it('período mantém só quem cai nas datas do rascunho (inclusive)', () => {
+    const filtradas = filtrarPorRascunho(linhas, emPeriodo('2026-12-01', '2026-12-02'), datasDoEvento)
+    expect(filtradas.map((l) => l.item.id)).toEqual(['b'])
+  })
+
+  it('período cobre evento de várias datas', () => {
+    const filtradas = filtrarPorRascunho(linhas, emPeriodo('2026-11-29', '2026-12-01'), datasDoEvento)
+    expect(filtradas.map((l) => l.item.id)).toEqual(['a', 'b'])
+  })
+
+  it('período sem datas definidas não filtra', () => {
+    const incompleto: FiltroRascunho = { fase: 'PERIODO', ids: null, de: null, ate: null }
+    expect(filtrarPorRascunho(linhas, incompleto, datasDoEvento)).toBe(linhas)
+  })
+
+  it('local mantém só os eventos apontados pela prévia', () => {
+    const filtro: FiltroRascunho = {
+      fase: 'LOCAL',
+      ids: new Set(['c']),
+      de: '2026-11-30',
+      ate: '2026-12-05',
+    }
+    expect(filtrarPorRascunho(linhas, filtro, datasDoEvento).map((l) => l.item.id)).toEqual(['c'])
+  })
+
+  it('local sem nenhum achado esvazia a tabela', () => {
+    const filtro: FiltroRascunho = {
+      fase: 'LOCAL',
+      ids: new Set<string>(),
+      de: '2026-11-30',
+      ate: '2026-12-05',
+    }
+    expect(filtrarPorRascunho(linhas, filtro, datasDoEvento)).toEqual([])
+  })
+
+  it('não muta a entrada', () => {
+    const antes = linhas.map((l) => l.item.id)
+    filtrarPorRascunho(linhas, emPeriodo('2026-12-01', '2026-12-01'), datasDoEvento)
+    expect(linhas.map((l) => l.item.id)).toEqual(antes)
+  })
+})
+
+describe('assinaturaFiltroRascunho', () => {
+  it('varia com fase e período', () => {
+    expect(assinaturaFiltroRascunho(FILTRO_RASCUNHO_VAZIO)).toBe('NENHUMA|||')
+    const periodo = assinaturaFiltroRascunho({
+      fase: 'PERIODO',
+      ids: null,
+      de: '2026-11-30',
+      ate: '2026-12-01',
+    })
+    expect(periodo).toBe('PERIODO|2026-11-30|2026-12-01|')
+    const outro = assinaturaFiltroRascunho({
+      fase: 'PERIODO',
+      ids: null,
+      de: '2026-11-30',
+      ate: '2026-12-02',
+    })
+    expect(outro).not.toBe(periodo)
+  })
+
+  it('ordena os ids para a mesma lista ter a mesma assinatura', () => {
+    const um: FiltroRascunho = { fase: 'LOCAL', ids: new Set(['b', 'a']), de: '2026-11-30', ate: '2026-12-01' }
+    const outro: FiltroRascunho = { fase: 'LOCAL', ids: new Set(['a', 'b']), de: '2026-11-30', ate: '2026-12-01' }
+    expect(assinaturaFiltroRascunho(um)).toBe(assinaturaFiltroRascunho(outro))
   })
 })

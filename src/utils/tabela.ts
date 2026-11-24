@@ -1,6 +1,12 @@
-import type { DirecaoOrdenacao, FiltrosEvento, LinhaTabela } from '@/types/tabela'
+import type {
+  DirecaoOrdenacao,
+  FiltroRascunho,
+  FiltrosEvento,
+  LinhaTabela,
+} from '@/types/tabela'
 import { ORDEM_STATUS } from '@/types/evento'
 import type { StatusEvento } from '@/types/evento'
+import type { DataISO } from '@/types/tempo'
 import { chaveComparacao, semAcentos } from './normalizacao'
 
 /**
@@ -97,6 +103,40 @@ export function temFiltroAtivo(filtros: FiltrosEvento): boolean {
     filtros.tipoEspacoIds.length > 0 ||
     filtros.grandePorte !== null
   )
+}
+
+// ---------------------------------------------------------------------------
+// Filtro progressivo do rascunho (RF-2.3)
+// ---------------------------------------------------------------------------
+
+/**
+ * Estreita a tabela conforme a linha de rascunho é preenchida: com período
+ * digitado, fica só nos eventos que caem nas datas do rascunho; quando o
+ * endereço entra e a prévia de conflitos responde, estreita para os eventos
+ * apontados (mesmo local ou parecido). Não muta a entrada.
+ */
+export function filtrarPorRascunho<Item extends { readonly id: string }>(
+  linhas: readonly LinhaTabela<Item>[],
+  filtro: FiltroRascunho,
+  datasDoEvento: (evento: Item) => readonly DataISO[],
+): readonly LinhaTabela<Item>[] {
+  if (filtro.fase === 'NENHUMA') return linhas
+  if (filtro.fase === 'LOCAL') {
+    const ids = filtro.ids
+    if (ids === null) return linhas
+    return linhas.filter((linha) => ids.has(linha.item.id))
+  }
+  const { de, ate } = filtro
+  if (de === null || ate === null) return linhas
+  return linhas.filter((linha) =>
+    datasDoEvento(linha.item).some((data) => data >= de && data <= ate),
+  )
+}
+
+/** Assinatura estável do filtro (reinício de página e retomada do aviso). */
+export function assinaturaFiltroRascunho(filtro: FiltroRascunho): string {
+  const ids = filtro.ids === null ? '' : [...filtro.ids].sort().join(',')
+  return `${filtro.fase}|${filtro.de ?? ''}|${filtro.ate ?? ''}|${ids}`
 }
 
 // ---------------------------------------------------------------------------

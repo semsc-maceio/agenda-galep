@@ -22,6 +22,7 @@ const {
   abrirNovoEvento, abrirDetalheEvento, editarEventoAtivo, fecharEdicao,
   aoSalvarEvento, aoExcluirEvento, limparMensagem,
   rascunhoAtivo, rascunhoVisao, destinoMensagem, salvarRascunho, descartarRascunho,
+  filtroRascunhoAtivo, filtroRascunhoSuspenso, filtroRascunhoTexto, alternarFiltroRascunho,
   aoEditarCelulaRascunho, aoFocarCelulaRascunho, aoSairCelulaRascunho, aoTeclarCelulaRascunho,
   abrirConflito,
   irParaMesDaMensagem,
@@ -218,6 +219,21 @@ const {
           <BotaoMaximizar :maximizado="maximizado" @alternar="alternarMaximizar" />
         </div>
       </header>
+
+      <p
+        v-if="filtroRascunhoAtivo"
+        class="tabela-card__filtro-rascunho"
+        :class="{ 'tabela-card__filtro-rascunho--pausado': filtroRascunhoSuspenso }"
+        role="status"
+      >
+        <span class="tabela-card__filtro-rascunho-texto">
+          <strong>Tabela filtrada pelo rascunho:</strong>
+          <span>{{ filtroRascunhoTexto }}</span>
+        </span>
+        <button type="button" class="limpar-filtros" @click="alternarFiltroRascunho">
+          {{ filtroRascunhoSuspenso ? 'Filtrar de novo' : 'Mostrar tudo' }}
+        </button>
+      </p>
 
       <EventoTabela
         :colunas="COLUNAS_EVENTO"

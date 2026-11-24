@@ -24,8 +24,10 @@ import {
 } from '@/utils/datas'
 import { formatarDataBR, formatarMesAno, nomeMes } from '@/utils/formatacao'
 import {
+  assinaturaFiltroRascunho,
   buscarLinhas,
   filtrarEventos,
+  filtrarPorRascunho,
   ordenarLinhas,
   paginar,
   separarTermos,
@@ -40,11 +42,13 @@ import type { CampoEvento } from '@/types/formulario'
 import type { RascunhoTabelaVisao } from '@/types/rascunho'
 import type {
   EstadoTabela,
+  FiltroRascunho,
   FiltrosEvento,
   IndicadorLinha,
   LinhaTabela,
 } from '@/types/tabela'
-import { FILTROS_VAZIOS } from '@/types/tabela'
+import { FILTROS_VAZIOS, FILTRO_RASCUNHO_VAZIO } from '@/types/tabela'
+import type { DataISO } from '@/types/tempo'
 import { indiceDeConflitos, ROTULOS_TIPO_CONFLITO } from '@/utils/kanban'
 
 /**
@@ -119,6 +123,11 @@ export interface TabelaMensalApi {
   // Linha de rascunho na tabela (RF-2.3)
   readonly rascunhoAtivo: Ref<boolean>
   readonly rascunhoVisao: ComputedRef<RascunhoTabelaVisao | null>
+  /** Filtro progressivo do rascunho sobre as linhas da tabela. */
+  readonly filtroRascunhoAtivo: ComputedRef<boolean>
+  readonly filtroRascunhoSuspenso: Ref<boolean>
+  readonly filtroRascunhoTexto: ComputedRef<string>
+  alternarFiltroRascunho(): void
   readonly destinoMensagem: Ref<DestinoMensagem | null>
   salvarRascunho(): Promise<void>
   descartarRascunho(): void
@@ -462,8 +471,69 @@ export function useTabelaMensal(): TabelaMensalApi {
     escopo.value === 'TODOS' ? linhasDeTodos() : linhasDoMes(),
   )
 
+  // -------------------------------------------------------------------------
+  // Filtro progressivo do rascunho (RF-2.3): enquanto a linha é preenchida a
+  // tabela estreita para as datas do rascunho e, com o endereço conferido,
+  // para os eventos apontados (igual ou parecido). "Mostrar tudo" pausa.
+  // -------------------------------------------------------------------------
+
+  const filtroRascunho = computed<FiltroRascunho>(() => rascunho.filtro.value)
+  const filtroRascunhoSuspenso = ref<boolean>(false)
+  const filtroRascunhoAtivo = computed<boolean>(() => filtroRascunho.value.fase !== 'NENHUMA')
+
+  // Filtro novo (outra data/local) reativa a filtragem que o usuário pausou.
+  watch(
+    () => assinaturaFiltroRascunho(filtroRascunho.value),
+    () => {
+      filtroRascunhoSuspenso.value = false
+    },
+  )
+
+  const filtroEfetivo = computed<FiltroRascunho>(() =>
+    filtroRascunhoAtivo.value && !filtroRascunhoSuspenso.value
+      ? filtroRascunho.value
+      : FILTRO_RASCUNHO_VAZIO,
+  )
+
+  const filtroRascunhoTexto = computed<string>(() => {
+    const atual = filtroRascunho.value
+    if (atual.fase === 'NENHUMA' || atual.de === null || atual.ate === null) return ''
+    if (filtroRascunhoSuspenso.value) {
+      return 'filtragem do rascunho pausada (busca e filtros continuam valendo).'
+    }
+    const periodo =
+      atual.de === atual.ate
+        ? `em ${formatarDataBR(atual.de)}`
+        : `de ${formatarDataBR(atual.de)} a ${formatarDataBR(atual.ate)}`
+    if (atual.fase === 'PERIODO') return `eventos ${periodo} (datas do rascunho).`
+    const achados = atual.ids?.size ?? 0
+    if (achados === 0) return `nenhum evento ${periodo} com Local igual ou parecido ao digitado.`
+    return `eventos ${periodo} com Local igual ou parecido ao digitado.`
+  })
+
+  function alternarFiltroRascunho(): void {
+    filtroRascunhoSuspenso.value = !filtroRascunhoSuspenso.value
+  }
+
+  /** Datas cobertas pelo evento: cache do mês; fora dele, a primeira data. */
+  function datasDoEvento(evento: Evento): readonly DataISO[] {
+    const noMes = cacheEntrada.value?.dados?.ocorrencias.get(evento.id)
+    if (noMes !== undefined) {
+      const datas: DataISO[] = []
+      for (const ocorrencia of noMes) datas.push(...diasDaOcorrencia(ocorrencia))
+      return datas
+    }
+    return evento.primeiraData === null || evento.primeiraData === undefined
+      ? []
+      : [evento.primeiraData]
+  }
+
   const linhasFiltradas = computed<readonly LinhaTabela<Evento>[]>(() =>
-    filtrarEventos(linhasBase.value, filtros.value),
+    filtrarPorRascunho(
+      filtrarEventos(linhasBase.value, filtros.value),
+      filtroEfetivo.value,
+      datasDoEvento,
+    ),
   )
 
   const termos = computed<readonly string[]>(() => separarTermos(buscaAplicada.value))
@@ -510,7 +580,9 @@ export function useTabelaMensal(): TabelaMensalApi {
     if (linhasBase.value.length === 0) {
       return escopo.value === 'TODOS' ? 'VAZIO_BUSCA' : 'VAZIO_PERIODO'
     }
-    if (linhasOrdenadas.value.length === 0) return 'VAZIO_BUSCA'
+    if (linhasOrdenadas.value.length === 0) {
+      return filtroEfetivo.value.fase !== 'NENHUMA' ? 'VAZIO_RASCUNHO' : 'VAZIO_BUSCA'
+    }
     return 'PRONTO'
   })
 
@@ -523,9 +595,12 @@ export function useTabelaMensal(): TabelaMensalApi {
   })
 
   // Paginação volta ao início quando o conjunto muda.
-  watch([ordem, filtros, buscaAplicada, escopo, ano, mes], () => {
-    pagina.value = 1
-  })
+  watch(
+    [ordem, filtros, buscaAplicada, escopo, ano, mes, () => assinaturaFiltroRascunho(filtroEfetivo.value)],
+    () => {
+      pagina.value = 1
+    },
+  )
 
   // -------------------------------------------------------------------------
   // Ações
@@ -667,6 +742,10 @@ export function useTabelaMensal(): TabelaMensalApi {
     limparMensagem: edicao.limparMensagem,
     rascunhoAtivo: rascunho.ativo,
     rascunhoVisao: rascunho.visao,
+    filtroRascunhoAtivo,
+    filtroRascunhoSuspenso,
+    filtroRascunhoTexto,
+    alternarFiltroRascunho,
     destinoMensagem: edicao.destino,
     salvarRascunho: rascunho.salvar,
     descartarRascunho: rascunho.descartar,

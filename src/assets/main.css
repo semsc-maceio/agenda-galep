@@ -809,10 +809,55 @@ button:focus-visible {
   stroke-linejoin: round;
 }
 
+/* Aviso do filtro progressivo do rascunho: fica no topo do card, fora da
+   área rolável, para continuar visível com a barra horizontal arrastada. */
+.tabela-card__filtro-rascunho {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px 16px;
+  margin: 12px 20px;
+  padding: 8px 12px;
+  border: 1px solid #bfdbfe;
+  border-left: 3px solid var(--cor-primaria);
+  border-radius: 6px;
+  background: #eff6ff;
+  color: #1c398e;
+  font-size: 12.5px;
+  line-height: 1.45;
+}
+
+.tabela-card__filtro-rascunho--pausado {
+  border-color: #e4e7ec;
+  border-left-color: #98a2b3;
+  background: #f9fafb;
+  color: var(--cor-texto-suave);
+}
+
+/* Flex com gap: o espaço entre o rótulo e a descrição não depende de
+   espaço em branco no HTML (que o compilador Vue condensa). */
+.tabela-card__filtro-rascunho-texto {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px;
+}
+
+.tabela-card__filtro-rascunho .limpar-filtros {
+  padding: 0;
+  color: inherit;
+  font-size: 12.5px;
+  white-space: nowrap;
+}
+
 /* Tabela */
 .tabela-evento__scroll {
   max-height: calc(100vh - 330px);
   overflow: auto;
+  /* Base de medida (100cqw) para a linha de rascunho ficar fixa na rolagem
+     horizontal sem ultrapassar a largura visível da tabela. */
+  container-type: inline-size;
 }
 
 .tabela-evento__scroll:focus-visible {
@@ -1681,6 +1726,11 @@ tbody tr.tabela__rascunho--ativa:hover .tabela__celula {
 }
 
 .rascunho-acoes {
+  /* Fixa na borda esquerda: a tabela rola na horizontal e o aviso de conflito
+     (e os botões) precisam continuar visíveis com a barra arrastada. */
+  position: sticky;
+  left: 0;
+  width: min(100%, 100cqw);
   display: flex;
   flex-wrap: wrap;
   align-items: center;

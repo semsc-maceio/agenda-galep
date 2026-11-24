@@ -61,6 +61,16 @@ export function formatarHorario(horario: IntervaloHorario): string {
   return `${formatarHora(horario.inicio)} ÀS ${formatarHora(horario.fim)}`
 }
 
+/**
+ * Citação de processos na prévia de conflitos: ' (processo 31/2026)' ou
+ * ' (processos 31/2026, 32/2026)'. Sem processo, devolve ''.
+ */
+export function citacaoProcessos(processos: readonly string[]): string {
+  if (processos.length === 0) return ''
+  const rotulo = processos.length === 1 ? 'processo' : 'processos'
+  return ` (${rotulo} ${processos.join(', ')})`
+}
+
 /** Número do mês (1–12) → nome por extenso em pt-BR. */
 export function nomeMes(mes: number): string {
   return MESES_PT[mes - 1] ?? ''

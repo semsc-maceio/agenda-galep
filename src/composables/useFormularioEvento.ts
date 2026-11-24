@@ -11,7 +11,7 @@ import type {
   LocalParecido,
 } from '@/types/formulario'
 import { deInstante } from '@/utils/datas'
-import { formatarDataBR, formatarHora } from '@/utils/formatacao'
+import { citacaoProcessos, formatarDataBR, formatarHora } from '@/utils/formatacao'
 import {
   camposDeEvento,
   camposNovoEvento,
@@ -154,11 +154,13 @@ export function useFormularioEvento(
     if (conflitos.value.length === 0) {
       if (locaisParecidos.value.length > 0) {
         const total = locaisParecidos.value.length
-        return `Nenhum conflito exato de local. ${total} ${total === 1 ? 'evento está' : 'eventos estão'} em local parecido no período — confira se é o mesmo lugar.`
+        const processos = locaisParecidos.value.map((p) => p.numeroProcesso)
+        return `Nenhum conflito exato de local. ${total} ${total === 1 ? 'evento está' : 'eventos estão'} em local parecido no período${citacaoProcessos(processos)} — confira se é o mesmo lugar.`
       }
       return 'Nenhum conflito de local no período informado.'
     }
-    return `${conflitos.value.length} ${conflitos.value.length === 1 ? 'evento já ocupa' : 'eventos já ocupam'} este local no período informado.`
+    const processos = conflitos.value.map((c) => c.numeroProcesso)
+    return `${conflitos.value.length} ${conflitos.value.length === 1 ? 'evento já ocupa' : 'eventos já ocupam'} este local no período informado${citacaoProcessos(processos)}.`
   })
 
   const resumoErros = computed<string>(() => {
