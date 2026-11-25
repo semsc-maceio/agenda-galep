@@ -358,9 +358,15 @@ export function useTabelaMensal(): TabelaMensalApi {
           ano: anoEvento,
           mes: mesEvento,
         })
-        return
+        void carregarMes()
+      } else {
+        edicao.notificar('Evento criado com sucesso.')
       }
-      edicao.notificar('Evento criado com sucesso.')
+    },
+    buscarEventoPorId: (id) => {
+      const entrada = cacheEntrada.value
+      if (entrada?.estado !== 'PRONTO' || !entrada.dados) return undefined
+      return entrada.dados.eventos.find((e) => e.id === id)
     },
   })
 

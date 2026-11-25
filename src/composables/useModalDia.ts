@@ -243,6 +243,7 @@ export function useModalDia(props: ModalDiaProps, emit: ModalDiaEmits): ModalDia
     naturezas: computed(() => props.naturezas),
     tiposEspaco: computed(() => props.tiposEspaco),
     aoCriado: (dataPrimeira) => emit('criado', dataPrimeira),
+    buscarEventoPorId: (id) => props.dados?.eventos.find((e) => e.id === id),
   })
 
   return {

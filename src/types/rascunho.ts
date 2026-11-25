@@ -1,6 +1,7 @@
 import type { Natureza } from './catalogo'
 import type { StatusEvento } from './evento'
 import type { CampoEvento, CamposEvento } from './formulario'
+import type { Instante } from './tempo'
 
 /**
  * Contrato de apresentação da linha de rascunho da tabela (RF-2.3). É um
@@ -19,11 +20,51 @@ export interface RascunhoTabelaVisao {
   readonly ocorrencias: string
   readonly resumo: string
   readonly mensagemConflito: string
+  /** Eventos em conflito exato de local e período (bloqueia o ocupante atual). */
   readonly conflitos: readonly string[]
   /** Eventos em local parecido, como aviso (não bloqueiam a gravação). */
   readonly locaisParecidos: readonly string[]
+  /**
+   * Detalhes estruturados dos eventos em conflito exato. Usados para render o
+   * card de ciência de conflito com processo, local, data/hora e data de
+   * solicitação do evento encontrado.
+   */
+  readonly conflitosDetalhados: readonly ConflitoDetalhado[]
+  /**
+   * Detalhes estruturados dos eventos em local parecido. Usados para render o
+   * card de ciência de conflito com processo, local, data/hora e data de
+   * solicitação do evento encontrado.
+   */
+  readonly locaisParecidosDetalhados: readonly LocalParecidoDetalhado[]
   readonly salvando: boolean
   readonly erroGeral: string
   readonly precisaConfirmar: boolean
   readonly valido: boolean
+}
+
+/** Evento em conflito exato de local e período. */
+export interface ConflitoDetalhado {
+  readonly eventoId: string
+  readonly numeroProcesso: string
+  readonly nomeEvento: string
+  readonly status: StatusEvento
+  readonly endereco: string
+  readonly inicio: Instante
+  readonly fim: Instante
+  /** Data de solicitação do evento encontrado (para comparação cronológica). */
+  readonly solicitacao: string
+}
+
+/** Evento em local parecido (não é conflito exato). */
+export interface LocalParecidoDetalhado {
+  readonly eventoId: string
+  readonly numeroProcesso: string
+  readonly nomeEvento: string
+  readonly status: StatusEvento
+  /** Endereço como está gravado no evento encontrado. */
+  readonly endereco: string
+  readonly inicio: Instante
+  readonly fim: Instante
+  /** Data de solicitação do evento encontrado (para comparação cronológica). */
+  readonly solicitacao: string
 }

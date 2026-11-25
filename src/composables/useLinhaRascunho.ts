@@ -87,6 +87,8 @@ const VAZIO: RascunhoTabelaVisao = {
   mensagemConflito: '',
   conflitos: [],
   locaisParecidos: [],
+  conflitosDetalhados: [],
+  locaisParecidosDetalhados: [],
   salvando: false,
   erroGeral: '',
   precisaConfirmar: false,

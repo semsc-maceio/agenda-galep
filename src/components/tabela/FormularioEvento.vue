@@ -357,8 +357,7 @@ const {
         <li v-for="(texto, i) in locaisParecidosTexto" :key="i">{{ texto }}</li>
       </ul>
       <p v-if="locaisParecidosTexto.length > 0" class="conflitos__dica">
-        Se for o mesmo lugar, um administrador pode unir as grafias em Admin › Exceções de
-        local.
+        Se for o mesmo lugar, é possível gerenciar os eventos na seção de conflitos.
       </p>
       <p v-if="precisaConfirmar" class="conflitos__confirmar" role="alert">
         Este evento se sobrepõe a outro no mesmo local. Use "Salvar mesmo assim" se a

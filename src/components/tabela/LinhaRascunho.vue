@@ -1,6 +1,9 @@
 <script setup lang="ts">
+import { computed } from 'vue'
 import { useLinhaRascunho } from '@/composables/useLinhaRascunho'
 import type { LinhaRascunhoProps, LinhaRascunhoEmits } from '@/composables/useLinhaRascunho'
+import { formatarDataBR, formatarHora } from '@/utils/formatacao'
+import { deInstante } from '@/utils/datas'
 
 const props = defineProps<LinhaRascunhoProps>()
 const emit = defineEmits<LinhaRascunhoEmits>()
@@ -9,6 +12,18 @@ const {
   colspan, ativo, dados, celulas, statusCelula, classeDaCelula,
   novo, salvar, descartar, aoEditar, aoFocar, aoSair, aoTeclar,
 } = useLinhaRascunho(props, emit)
+
+// Unwrap para uso no template (Vue auto-unwrap computed refs em templates)
+const visao = computed(() => dados.value)
+
+const temConflito = computed(() => visao.value.conflitosDetalhados.length > 0)
+const temParecido = computed(() => visao.value.locaisParecidosDetalhados.length > 0)
+const temErroGeral = computed(() => visao.value.erroGeral.length > 0)
+const camposObrigatoriosPendentes = computed(() => {
+  const erros = visao.value.erros
+  return Object.keys(erros).length > 0
+})
+
 </script>
 
 <template>
@@ -25,6 +40,7 @@ const {
   </tr>
 
   <template v-else>
+    <!-- Linha de edição (fundo listrado = identificador visual de rascunho) -->
     <tr class="tabela__rascunho tabela__rascunho--ativa" aria-label="Novo evento — linha em edição">
       <td v-for="celula in celulas" :key="celula.chave" :class="classeDaCelula(celula)">
         <template v-if="celula.editor === 'NATUREZA'">
@@ -117,53 +133,129 @@ const {
       </td>
     </tr>
 
+    <!-- Painel inferior: fundo sólido limpo, sem listras -->
     <tr class="tabela__rascunho-acoes">
       <td :colspan="colspan">
         <div class="rascunho-acoes">
-          <p class="rascunho-acoes__previa">
-            <span><strong>Tipo de espaço:</strong> {{ dados.tipoEspaco }}</span>
-            <span v-if="dados.grandePorte" class="rascunho-acoes__porte">Grande porte</span>
-            <span v-if="dados.ocorrencias.length > 0">{{ dados.ocorrencias }}</span>
-          </p>
-          <p class="rascunho-acoes__resumo">{{ dados.resumo }}</p>
-          <p v-if="dados.erroGeral.length > 0" class="rascunho-acoes__erro" role="alert">
-            {{ dados.erroGeral }}
-          </p>
-          <div class="rascunho-acoes__conflito" role="status">
-            <span
-              v-if="dados.conflitos.length > 0"
-              class="rascunho-acoes__badge rascunho-acoes__badge--exato"
-              aria-label="Conflito exato de local"
-            >
-              Conflito exato
+          <!-- Nível 1 — Metadados derivados (feedback imediato do que o sistema interpretou) -->
+          <div class="rascunho-acoes__metadados">
+            <span class="rascunho-acoes__chip">
+              <svg class="rascunho-acoes__icone" viewBox="0 0 14 14" aria-hidden="true">
+                <path d="M1 6c0-.55.45-1 1-1h2c.55 0 1 .45 1 1s-.45 1-1 1H2c-.55 0-1-.45-1-1Zm13 0c0-.55.45-1 1-1h2c.55 0 1 .45 1 1s-.45 1-1 1h-2c-.55 0-1-.45-1-1Z" />
+              </svg>
+              <span>
+                <strong>Tipo de espaço:</strong> {{ visao.tipoEspaco }}
+              </span>
             </span>
-            <span
-              v-else-if="dados.locaisParecidos.length > 0"
-              class="rascunho-acoes__badge rascunho-acoes__badge--parecido"
-              aria-label="Local parecido"
-            >
-              Local parecido
+            <span v-if="visao.grandePorte" class="rascunho-acoes__chip rascunho-acoes__chip--porte">
+              Grande porte
             </span>
-            <span>{{ dados.mensagemConflito }}</span>
-            <ul v-if="dados.conflitos.length > 0" class="rascunho-acoes__lista">
-              <li v-for="(conflito, i) in dados.conflitos" :key="i">{{ conflito }}</li>
-            </ul>
-            <ul
-              v-if="dados.locaisParecidos.length > 0"
-              class="rascunho-acoes__lista rascunho-acoes__lista--parecido"
-            >
-              <li v-for="(parecido, i) in dados.locaisParecidos" :key="i">{{ parecido }}</li>
-            </ul>
-            <span v-if="dados.locaisParecidos.length > 0" class="rascunho-acoes__dica">
-              Se for o mesmo lugar, é possível gerenciar os eventos na seção de conflitos.
+            <span v-if="visao.ocorrencias.length > 0" class="rascunho-acoes__chip">
+              {{ visao.ocorrencias }}
             </span>
-            <span v-if="dados.precisaConfirmar">Confirme novamente para salvar mesmo assim.</span>
           </div>
-          <div class="rascunho-acoes__botoes">
-            <button type="button" class="botao-confirmar" :disabled="dados.salvando" @click="salvar">
-              ✓ {{ dados.salvando ? 'Salvando…' : 'Salvar evento' }}
-            </button>
-            <button type="button" class="botao-descartar" @click="descartar">Descartar</button>
+
+          <div class="rascunho-acoes__divisor" />
+
+          <!-- Nível 2 — Card de ciência de conflito -->
+          <div
+            v-if="temConflito || temParecido"
+            class="rascunho-acoes__conflito-card"
+            :class="{ 'rascunho-acoes__conflito-card--exato': temConflito }"
+          >
+            <div class="rascunho-acoes__conflito-header">
+              <span
+                class="rascunho-acoes__badge"
+                :class="{
+                  'rascunho-acoes__badge--exato': temConflito,
+                  'rascunho-acoes__badge--parecido': temParecido && !temConflito,
+                }"
+              >
+                {{ temConflito ? 'CONFLITO DE LOCAL' : 'LOCAL PARECIDO' }}
+              </span>
+              <span class="rascunho-acoes__conflito-titulo">
+                Sobreposição na agenda — o evento poderá ser salvo e enviado para triagem na seção de conflitos.
+              </span>
+            </div>
+
+            <ul class="rascunho-acoes__lista-evento">
+              <li
+                v-for="(c, i) in temConflito ? visao.conflitosDetalhados : visao.locaisParecidosDetalhados"
+                :key="i"
+                class="rascunho-acoes__item-evento"
+              >
+                <span class="rascunho-acoes__processo">
+                  Processo {{ c.numeroProcesso }}
+                </span>
+                <strong>{{ c.nomeEvento }}</strong>
+                <span class="rascunho-acoes__detalhe">
+                  Local: {{ c.endereco }} ·
+                  {{ formatarDataBR(deInstante(c.inicio).data) }} {{ formatarHora(deInstante(c.inicio).minutos) }}–
+                  {{ formatarDataBR(deInstante(c.fim).data) }} {{ formatarHora(deInstante(c.fim).minutos) }} ·
+                  <span class="rascunho-acoes__solicitacao">
+                    Solicitado em: {{ c.solicitacao }}
+                  </span>
+                  <span v-if="c.status === 'PENDENTE'" class="selo selo--pendente">
+                    <span class="selo__icone" aria-hidden="true">◷</span> Pendente
+                  </span>
+                </span>
+              </li>
+            </ul>
+
+            <p class="rascunho-acoes__orientacao">
+              Eventos simultâneos exigem aviso aos organizadores ou realocação do pedido mais
+              recente na seção de conflitos.
+            </p>
+          </div>
+
+          <div
+            v-else-if="temErroGeral"
+            class="rascunho-acoes__erro-card"
+            role="alert"
+          >
+            {{ visao.erroGeral }}
+          </div>
+
+          <!-- Nível 3 — Barra de validação e ações -->
+          <div class="rascunho-acoes__rodape">
+            <div
+              v-if="camposObrigatoriosPendentes && !visao.valido"
+              class="rascunho-acoes__alerta-campos"
+              role="alert"
+            >
+              Faltam
+              <strong>{{ Object.keys(visao.erros).length }}</strong>
+              campo{{ Object.keys(visao.erros).length > 1 ? 's' : '' }}
+              obrigatório{{ Object.keys(visao.erros).length > 1 ? 's' : '' }}
+              para salvar.
+            </div>
+
+            <div class="rascunho-acoes__botoes">
+              <button
+                type="button"
+                class="botao-descartar"
+                :disabled="visao.salvando"
+                @click="descartar"
+              >
+                Descartar
+              </button>
+              <button
+                type="button"
+                class="botao-confirmar"
+                :class="{ 'botao-confirmar--conflito': temConflito || temParecido }"
+                :disabled="visao.salvando || camposObrigatoriosPendentes"
+                @click="salvar"
+              >
+                <span aria-hidden="true">✓</span>
+                {{
+                  visao.salvando
+                    ? 'Salvando…'
+                    : temConflito || temParecido
+                      ? 'SALVAR COM CONFLITO'
+                      : 'SALVAR EVENTO'
+                }}
+              </button>
+            </div>
           </div>
         </div>
       </td>

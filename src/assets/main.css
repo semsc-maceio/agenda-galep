@@ -1730,6 +1730,8 @@ tbody tr.tabela__rascunho--ativa:hover .tabela__celula {
   background: #fff7ed;
 }
 
+/* Painel inferior da linha de rascunho: fundo sólido limpo, sem listras.
+   A borda esquerda contínua de destaque conecta o painel à linha listrada acima. */
 .rascunho-acoes {
   /* Fixa na borda esquerda: a tabela rola na horizontal e o aviso de conflito
      (e os botões) precisam continuar visíveis com a barra arrastada. */
@@ -1737,34 +1739,39 @@ tbody tr.tabela__rascunho--ativa:hover .tabela__celula {
   left: 0;
   width: min(100%, 100cqw);
   display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 8px 16px;
-  padding: 10px 14px;
-  background-image: repeating-linear-gradient(
-    45deg,
-    rgba(249, 115, 22, 0.06) 0 6px,
-    rgba(255, 247, 237, 0) 6px 12px
-  );
+  flex-direction: column;
+  gap: 0;
+  padding: 0;
+  background: #fff;
+  border-top: 1px solid #e2e8f0;
+  border-left: 4px solid #f59e0b;
+  border-bottom-left-radius: 8px;
+  border-bottom-right-radius: 8px;
 }
 
-.rascunho-acoes__previa {
+/* Nível 1 — Metadados derivados (colados à linha de edição) */
+.rascunho-acoes__metadados {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 10px;
+  gap: 8px 12px;
   margin: 0;
-  color: #7c2d12;
-  font-size: 11.5px;
+  padding: 8px 14px;
+  border-bottom: 1px solid #f1f5f9;
+  background: #f8fafc;
 }
 
-.rascunho-acoes__previa strong {
-  font-weight: 700;
-}
-
-.rascunho-acoes__porte {
+.rascunho-acoes__chip {
   display: inline-flex;
   align-items: center;
+  gap: 6px;
+  margin: 0;
+  color: #475569;
+  font-size: 11px;
+  white-space: nowrap;
+}
+
+.rascunho-acoes__chip--porte {
   padding: 2px 8px;
   border-radius: 999px;
   background: #ffedd5;
@@ -1775,24 +1782,50 @@ tbody tr.tabela__rascunho--ativa:hover .tabela__celula {
   text-transform: uppercase;
 }
 
-.rascunho-acoes__resumo {
-  flex: 1 1 240px;
-  margin: 0;
-  color: #667085;
-  font-size: 11.5px;
+.rascunho-acoes__icone {
+  width: 14px;
+  height: 14px;
+  fill: none;
+  stroke: #94a3b8;
+  stroke-width: 1.4;
+  stroke-linecap: round;
+  stroke-linejoin: round;
 }
 
-.rascunho-acoes__conflito {
+.rascunho-acoes__divisor {
+  height: 1px;
+  background: #e2e8f0;
+  width: 100%;
+}
+
+/* Nível 2 — Card de ciência de conflito */
+.rascunho-acoes__conflito-card {
   display: flex;
-  flex-basis: 100%;
-  flex-wrap: wrap;
-  gap: 4px 10px;
-  color: #b54708;
+  flex-direction: column;
+  gap: 8px;
+  margin: 0;
+  padding: 10px 14px;
+  background: #fffbeb;
+  border: 1px solid #fde68a;
+  border-left: 3px solid #d97706;
+  color: #78350f;
   font-size: 11.5px;
 }
 
-/* Badges de status visual no aviso de conflito: diferenciam exato de parecido
-   de relance, sem precisar ler todo o texto. */
+.rascunho-acoes__conflito-card--exato {
+  background: #fef2f2;
+  border-color: #fecaca;
+  border-left-color: #b91c1c;
+  color: #7f1d1d;
+}
+
+.rascunho-acoes__conflito-header {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 2px;
+}
+
 .rascunho-acoes__badge {
   display: inline-flex;
   align-items: center;
@@ -1818,6 +1851,164 @@ tbody tr.tabela__rascunho--ativa:hover .tabela__celula {
   border: 1px solid #fcd34d;
 }
 
+.rascunho-acoes__conflito-titulo {
+  font-size: 11.5px;
+  font-weight: 600;
+  line-height: 1.4;
+}
+
+.rascunho-acoes__lista-evento {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.rascunho-acoes__item-evento {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 6px 10px;
+  padding: 6px 10px;
+  background: rgba(255, 255, 255, 0.5);
+  border-radius: 6px;
+  border: 1px solid transparent;
+}
+
+.rascunho-acoes__item-evento .rascunho-acoes__processo {
+  font-size: 10.5px;
+  font-weight: 700;
+  color: #111827;
+  white-space: nowrap;
+}
+
+.rascunho-acoes__item-evento strong {
+  font-weight: 700;
+  color: #111827;
+}
+
+.rascunho-acoes__detalhe {
+  font-size: 10.5px;
+  color: #6b7280;
+  line-height: 1.4;
+}
+
+.rascunho-acoes__solicitacao {
+  font-weight: 600;
+  color: #374151;
+}
+
+.rascunho-acoes__orientacao {
+  margin: 0;
+  font-size: 11px;
+  color: #6b7280;
+  line-height: 1.4;
+}
+
+.rascunho-acoes__erro-card {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  margin: 0;
+  padding: 10px 14px;
+  background: #fef2f2;
+  border: 1px solid #fecaca;
+  border-left: 3px solid #b91c1c;
+  color: #7f1d1d;
+  font-size: 11.5px;
+  line-height: 1.4;
+}
+
+/* Nível 3 — Barra de validação e ações */
+.rascunho-acoes__rodape {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin: 0;
+  padding: 10px 14px;
+  background: #f8fafc;
+  border-top: 1px solid #f1f5f9;
+}
+
+.rascunho-acoes__alerta-campos {
+  margin: 0;
+  color: #dc2626;
+  font-size: 11.5px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.rascunho-acoes__botoes {
+  display: flex;
+  gap: 8px;
+  margin-left: auto;
+}
+
+.botao-descartar {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 42px;
+  padding: 0 16px;
+  border-radius: 8px;
+  border: 1px solid #e2e8f0;
+  background: #fff;
+  color: #475569;
+  font-family: inherit;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  cursor: pointer;
+}
+
+.botao-descartar:hover:not(:disabled) {
+  border-color: #cbd5e1;
+}
+
+.botao-descartar:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.botao-confirmar {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 42px;
+  padding: 0 16px;
+  border-radius: 8px;
+  border: none;
+  background: #067647;
+  color: #fff;
+  font-family: inherit;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  cursor: pointer;
+}
+
+.botao-confirmar:hover:not(:disabled) {
+  filter: brightness(0.92);
+}
+
+.botao-confirmar:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.botao-confirmar--conflito {
+  background: #b45309;
+}
+
+.botao-confirmar--conflito:hover:not(:disabled) {
+  filter: brightness(0.92);
+}
+
 /* Número do processo destacado no aviso de conflito. */
 .rascunho-acoes__processo {
   display: inline-flex;
@@ -1831,85 +2022,6 @@ tbody tr.tabela__rascunho--ativa:hover .tabela__celula {
 
 .rascunho-acoes__processo strong {
   color: #b54708;
-}
-
-.rascunho-acoes__lista {
-  width: 100%;
-  margin: 2px 0 0;
-  padding-left: 18px;
-}
-
-.rascunho-acoes__lista li {
-  margin-bottom: 2px;
-  font-size: 11px;
-  color: #4b5563;
-}
-
-.rascunho-acoes__lista--parecido,
-.rascunho-acoes__dica {
-  color: #8a6116;
-}
-
-.rascunho-acoes__dica {
-  flex-basis: 100%;
-  font-size: 11.5px;
-}
-
-.rascunho-acoes__erro {
-  flex-basis: 100%;
-  margin: 0;
-  color: var(--cor-erro);
-  font-size: 11.5px;
-  font-weight: 600;
-}
-
-.rascunho-acoes__botoes {
-  display: flex;
-  gap: 8px;
-  margin-left: auto;
-}
-
-.botao-confirmar,
-.botao-descartar {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  height: 42px;
-  padding: 0 16px;
-  border-radius: 8px;
-  font-family: inherit;
-  font-size: 12px;
-  font-weight: 700;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
-}
-
-.botao-confirmar {
-  border: none;
-  background: #067647;
-  color: #fff;
-}
-
-.botao-confirmar:disabled {
-  opacity: 0.6;
-  cursor: not-allowed;
-}
-
-.botao-descartar {
-  border: 1px solid #fda29b;
-  background: #fff;
-  color: var(--cor-erro);
-}
-
-.botao-descartar:hover {
-  background: #fef3f2;
-}
-
-.rascunho-acoes .botao-confirmar,
-.rascunho-acoes .botao-descartar {
-  height: 32px;
-  padding: 0 12px;
-  font-size: 11px;
 }
 
 .barra-filtros__rascunho {

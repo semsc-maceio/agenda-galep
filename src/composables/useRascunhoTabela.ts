@@ -17,7 +17,12 @@ import type {
   ConflitoPrevisto,
   LocalParecido,
 } from '@/types/formulario'
+import type { Evento } from '@/types/evento'
 import type { RascunhoTabelaVisao } from '@/types/rascunho'
+import type {
+  ConflitoDetalhado,
+  LocalParecidoDetalhado,
+} from '@/types/rascunho'
 import type { FiltroRascunho } from '@/types/tabela'
 import { FILTRO_RASCUNHO_VAZIO } from '@/types/tabela'
 import type { DataISO } from '@/types/tempo'
@@ -53,6 +58,8 @@ export interface RascunhoTabelaOpcoes {
   readonly tiposEspaco: Ref<readonly TipoEspaco[]>
   /** Chamado após a gravação, com a primeira data do evento criado. */
   readonly aoCriado: (dataPrimeira: DataISO) => void
+  /** Busca um evento gravado pelo ID (para exibir a data de solicitação no aviso de conflito). */
+  readonly buscarEventoPorId: (id: string) => Evento | undefined
 }
 
 export interface RascunhoTabelaApi {
@@ -118,6 +125,41 @@ export function useRascunhoTabela(opcoes: RascunhoTabelaOpcoes): RascunhoTabelaA
     }),
   )
 
+  const conflitosDetalhados = computed<readonly ConflitoDetalhado[]>(() =>
+    conflitos.value.map((conflito) => {
+      const evento = opcoes.buscarEventoPorId(conflito.eventoId)
+      const solicitacao = evento ? formatarDataBR(evento.solicitacao) : ''
+      return {
+        eventoId: conflito.eventoId,
+        numeroProcesso: conflito.numeroProcesso,
+        nomeEvento: conflito.nomeEvento,
+        status: conflito.status,
+        endereco: '',
+        inicio: conflito.inicio,
+        fim: conflito.fim,
+        solicitacao,
+      }
+    }),
+  )
+
+  const locaisParecidosDetalhados = computed<readonly LocalParecidoDetalhado[]>(
+    () =>
+      locaisParecidos.value.map((parecido) => {
+        const evento = opcoes.buscarEventoPorId(parecido.eventoId)
+        const solicitacao = evento ? formatarDataBR(evento.solicitacao) : ''
+        return {
+          eventoId: parecido.eventoId,
+          numeroProcesso: parecido.numeroProcesso,
+          nomeEvento: parecido.nomeEvento,
+          status: parecido.status,
+          endereco: parecido.endereco,
+          inicio: parecido.inicio,
+          fim: parecido.fim,
+          solicitacao,
+        }
+      }),
+  )
+
   const mensagemConflito = computed<string>(() => {
     if (erroConflito.value.length > 0) return erroConflito.value
     if (campos.value.endereco.trim().length === 0 || validacao.value.ocupacao.length === 0) {
@@ -171,6 +213,8 @@ export function useRascunhoTabela(opcoes: RascunhoTabelaOpcoes): RascunhoTabelaA
       mensagemConflito: mensagemConflito.value,
       conflitos: conflitosTexto.value,
       locaisParecidos: locaisParecidosTexto.value,
+      conflitosDetalhados: conflitosDetalhados.value,
+      locaisParecidosDetalhados: locaisParecidosDetalhados.value,
       salvando: salvando.value,
       erroGeral: erroGeral.value,
       precisaConfirmar: precisaConfirmar.value,
