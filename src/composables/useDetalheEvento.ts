@@ -1,5 +1,6 @@
 import { computed, ref, watch, type ComputedRef, type Ref } from 'vue'
 import { useRouter } from 'vue-router'
+import { carregarAutoria, registrarAcessoEvento, type AutoriaEvento } from '@/services/auditoria'
 import { carregarHistorico } from '@/services/conflitos'
 import { excluirEvento } from '@/services/eventos-mutacoes'
 import { useAuthStore } from '@/stores/auth'
@@ -93,6 +94,7 @@ export function useDetalheEvento(
   const confirmandoExclusao = ref<boolean>(false)
   const excluindo = ref<boolean>(false)
   const erro = ref<string>('')
+  const autoria = ref<AutoriaEvento | null>(null)
 
   const ocorrencias = computed<readonly string[]>(() =>
     props.evento.blocosDatas.map((bloco) => {
@@ -154,13 +156,30 @@ export function useDetalheEvento(
       },
       {
         titulo: 'Registro',
-        itens: [
-          { rotulo: 'Criado em', valor: dataHoraDe(e.auditoria.criadoEm) },
-          { rotulo: 'Atualizado em', valor: dataHoraDe(e.auditoria.atualizadoEm) },
-        ],
+        itens: itensRegistro(),
       },
     ]
   })
+
+  /** Auditoria visível: autoria (e-mail) e datas de criação/última edição. */
+  function itensRegistro(): readonly ItemDetalhe[] {
+    const a = autoria.value
+    const criadoEm = a?.criadoEm ?? props.evento.auditoria.criadoEm
+    const atualizadoEm = a?.atualizadoEm ?? props.evento.auditoria.atualizadoEm
+    const itens: ItemDetalhe[] = [
+      { rotulo: 'Criado por', valor: a?.criadoPorEmail ?? '—' },
+      { rotulo: 'Criado em', valor: dataHoraDe(criadoEm) },
+    ]
+    if (atualizadoEm !== criadoEm) {
+      itens.push(
+        { rotulo: 'Última edição por', valor: a?.atualizadoPorEmail ?? '—' },
+        { rotulo: 'Atualizado em', valor: dataHoraDe(atualizadoEm) },
+      )
+    } else {
+      itens.push({ rotulo: 'Última edição', valor: 'Sem edições posteriores' })
+    }
+    return itens
+  }
 
   function dataHoraDe(iso: string): string {
     const data = iso.slice(0, 10)
@@ -211,6 +230,16 @@ export function useDetalheEvento(
 
   const historico = ref<readonly ItemHistorico[]>([])
   const historicoCarregando = ref<boolean>(false)
+
+  /** Autoria do registro (FRENTE 2): e-mails resolvidos pela RPC restrita. */
+  async function carregarAutoriaDoEvento(): Promise<void> {
+    try {
+      autoria.value = await carregarAutoria(props.evento.id)
+    } catch {
+      // Informativo: sem autoria o bloco mostra as datas e "—" no e-mail.
+      autoria.value = null
+    }
+  }
 
   async function carregarHistoricoDoEvento(): Promise<void> {
     historicoCarregando.value = true
@@ -295,8 +324,11 @@ export function useDetalheEvento(
   watch(
     () => props.evento.id,
     () => {
+      autoria.value = null
       void carregarHistoricoDoEvento()
+      void carregarAutoriaDoEvento()
       void carregarConflito()
+      registrarAcessoEvento(props.evento.id, auth.usuarioId)
     },
     { immediate: true },
   )

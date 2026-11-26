@@ -167,27 +167,29 @@ interface LinhaHistoricoRpc {
   readonly anterior: string | null
   readonly novo: string
   readonly por: string | null
+  readonly por_email: string | null
   readonly em: string
   readonly observacao: string | null
-  readonly perfis: readonly { email: string }[] | null
 }
 
-/** Histórico de status de um evento, do mais recente ao mais antigo (RF-4.5). */
+/**
+ * Histórico de status de um evento, do mais recente ao mais antigo (RF-4.5).
+ * A RPC resolve o e-mail do autor e só devolve a observação administrativa
+ * para ADMIN ou para o próprio autor (minimização — LGPD, Art. 46); a equipe
+ * continua vendo a linha do tempo.
+ */
 export async function carregarHistorico(eventoId: string): Promise<readonly HistoricoStatus[]> {
-  const { data, error } = await supabase
-    .from('historico_status')
-    .select('id, evento_id, anterior, novo, por, em, observacao, perfis(email)')
-    .eq('evento_id', eventoId)
-    .order('em', { ascending: false })
-  if (error !== null) throw new Error(`Falha ao ler o histórico: ${error.message}`)
-  return ((data ?? []) as unknown as LinhaHistoricoRpc[]).map((linha) => ({
+  const { data, error } = await supabase.rpc('historico_evento', { p_evento: eventoId })
+  if (error !== null) throw new Error('Falha ao ler o histórico.')
+  return ((data ?? []) as LinhaHistoricoRpc[]).map((linha) => ({
     id: linha.id,
     eventoId: linha.evento_id,
     anterior: linha.anterior ?? '',
     novo: linha.novo,
     por: linha.por ?? '',
-    porEmail: linha.perfis?.[0]?.email ?? null,
+    porEmail: linha.por_email,
     em: linha.em,
-    observacao: linha.observacao,
+    observacao:
+      linha.observacao !== null && linha.observacao.length > 0 ? linha.observacao : null,
   }))
 }

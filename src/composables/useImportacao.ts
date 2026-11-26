@@ -1,5 +1,6 @@
 import { computed, ref } from 'vue'
 import { decodificarCsv, detectarSeparador, parseCsv } from '@/utils/csv'
+import { montarLinhasCsvRejeitadas } from '@/utils/csv-export'
 import { chaveComparacao } from '@/utils/normalizacao'
 import {
   mapearCabecalho,
@@ -271,13 +272,12 @@ export function useImportacao() {
       const atual = porLinha.get(e.linha) ?? ''
       porLinha.set(e.linha, atual === '' ? e.motivo : `${atual} | ${e.motivo}`)
     }
-    const campos = [...cabecalho.value, 'MOTIVO']
-    const linhasCsv: string[] = [campos.map(escaparCampo).join(separador.value)]
-    for (const [linha, motivo] of porLinha) {
-      const bruta = linhasBrutas.value[linha - 2]
-      if (bruta === undefined) continue
-      linhasCsv.push([...bruta, motivo].map(escaparCampo).join(separador.value))
-    }
+    const linhasCsv = montarLinhasCsvRejeitadas({
+      cabecalho: cabecalho.value,
+      separador: separador.value,
+      linhasBrutas: linhasBrutas.value,
+      motivosPorLinha: porLinha,
+    })
     const blob = new Blob(['\ufeff', linhasCsv.join('\r\n')], { type: 'text/csv;charset=utf-8' })
     const url = URL.createObjectURL(blob)
     const link = document.createElement('a')
@@ -308,9 +308,4 @@ export function useImportacao() {
     carregarArquivo, mapearColuna, decidirNatureza, decidirBairro,
     confirmarGravacao, reiniciar, gerarCsvRejeitadas, todosErros,
   }
-}
-
-function escaparCampo(valor: string): string {
-  if (/[;,"\n\r]/u.test(valor)) return `"${valor.replace(/"/gu, '""')}"`
-  return valor
 }

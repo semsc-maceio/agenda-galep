@@ -8,7 +8,7 @@ import {
   type Ref,
 } from 'vue'
 import { ROTULOS_STATUS } from '@/components/tabela/colunasEvento'
-import { criarEvento, verificarConflitos, verificarLocaisParecidos } from '@/services/eventos-mutacoes'
+import { criarEvento, verificarConflitos, verificarImpedimentos, verificarLocaisParecidos } from '@/services/eventos-mutacoes'
 import type { Natureza, TipoEspaco } from '@/types/catalogo'
 import { STATUSES_EVENTO } from '@/types/evento'
 import type {
@@ -18,6 +18,7 @@ import type {
   LocalParecido,
 } from '@/types/formulario'
 import type { Evento } from '@/types/evento'
+import type { ImpedimentoPrevisto } from '@/services/eventos-mutacoes'
 import type { RascunhoTabelaVisao } from '@/types/rascunho'
 import type {
   ConflitoDetalhado,
@@ -29,6 +30,7 @@ import type { DataISO } from '@/types/tempo'
 import { deInstante, hojeMaceio } from '@/utils/datas'
 import { citacaoProcessos, formatarDataBR, formatarHora } from '@/utils/formatacao'
 import { eGrandePorte } from '@/utils/normalizacao'
+import { ErroImpedimento, mensagemImpedimentoPrevisto } from '@/utils/impedimentos'
 import {
   CAMPOS_NA_ORDEM,
   eRemocao,
@@ -74,6 +76,8 @@ export interface RascunhoTabelaApi {
   aoFocarCelula(campo: CampoEvento): void
   aoSairCelula(campo: CampoEvento): void
   aoTeclarCelula(campo: CampoEvento, evento: KeyboardEvent): void
+  /** @internal Exposto apenas para testes. */
+  _impedimentosPrevistos?: { value: readonly ImpedimentoPrevisto[] }
 }
 
 const ATRASO_CONFLITOS_MS = 450
@@ -91,6 +95,9 @@ export function useRascunhoTabela(opcoes: RascunhoTabelaOpcoes): RascunhoTabelaA
   const conflitosConferidos = ref<boolean>(false)
   const precisaConfirmar = ref<boolean>(false)
   const erroConflito = ref<string>('')
+  const erroImpedimento = ref<string>('')
+  /** Impedimentos ativos que cobrem o local/período digitado (prévia). */
+  const impedimentosPrevistos = ref<readonly ImpedimentoPrevisto[]>([])
   /** Valores da célula no momento em que recebeu o foco (base do Esc). */
   const fotografia = ref<CamposEvento | null>(null)
 
@@ -217,6 +224,8 @@ export function useRascunhoTabela(opcoes: RascunhoTabelaOpcoes): RascunhoTabelaA
       locaisParecidosDetalhados: locaisParecidosDetalhados.value,
       salvando: salvando.value,
       erroGeral: erroGeral.value,
+      erroImpedimento: erroImpedimento.value,
+      impedimentosPrevistos: impedimentosPrevistos.value,
       precisaConfirmar: precisaConfirmar.value,
       valido: validacao.value.valido,
     }
@@ -269,6 +278,8 @@ export function useRascunhoTabela(opcoes: RascunhoTabelaOpcoes): RascunhoTabelaA
       locaisParecidos.value = []
       conflitosConferidos.value = false
       erroConflito.value = ''
+      erroImpedimento.value = ''
+      impedimentosPrevistos.value = []
       return
     }
     const meuToken = ++tokenConflitos
@@ -276,10 +287,21 @@ export function useRascunhoTabela(opcoes: RascunhoTabelaOpcoes): RascunhoTabelaA
     erroConflito.value = ''
     locaisParecidos.value = []
     try {
-      const lista = await verificarConflitos(campos.value.endereco, atual.ocupacao, null)
+      const [lista, impedimentos] = await Promise.all([
+        verificarConflitos(campos.value.endereco, atual.ocupacao, null),
+        verificarImpedimentos(campos.value.endereco, atual.ocupacao).catch(
+          () => [] as readonly ImpedimentoPrevisto[],
+        ),
+      ])
       if (meuToken !== tokenConflitos) return
       conflitos.value = lista
       conflitosConferidos.value = true
+      impedimentosPrevistos.value = impedimentos ?? []
+      const impedimento = impedimentos[0]
+      erroImpedimento.value =
+        impedimento === undefined
+          ? ''
+          : mensagemImpedimentoPrevisto(impedimento.motivo, impedimento.inicio, impedimento.fim)
       if (lista.length > 0) return
       // Sem conflito exato: procura grafias parecidas apenas como aviso.
       try {
@@ -333,6 +355,7 @@ export function useRascunhoTabela(opcoes: RascunhoTabelaOpcoes): RascunhoTabelaA
     tentouSalvar.value = false
     salvando.value = false
     erroGeral.value = ''
+    erroImpedimento.value = ''
     conflitos.value = []
     locaisParecidos.value = []
     conferindoConflitos.value = false
@@ -433,8 +456,20 @@ export function useRascunhoTabela(opcoes: RascunhoTabelaOpcoes): RascunhoTabelaA
       focarPrimeiroErro()
       return
     }
+    /** Bloqueio preventivo: se o local/período está impedido, o botão
+     *  já está desabilitado na UI, mas esta guarda evita o envio por
+     *  teclado/ataalho ou race condition entre prévia e clique. */
+    if (impedimentosPrevistos.value.length > 0) {
+      const primeiro = impedimentosPrevistos.value[0]!
+      erroImpedimento.value = impedimentosPrevistos.value.length === 1
+        ? mensagemImpedimentoPrevisto(primeiro.motivo, primeiro.inicio, primeiro.fim)
+        : 'Não é possível salvar: há impedimentos ativos para este local e período.'
+      erroGeral.value = ''
+      return
+    }
     salvando.value = true
     erroGeral.value = ''
+    erroImpedimento.value = ''
     try {
       const lista = await verificarConflitos(campos.value.endereco, validacao.value.ocupacao, null)
       conflitos.value = lista
@@ -448,7 +483,14 @@ export function useRascunhoTabela(opcoes: RascunhoTabelaOpcoes): RascunhoTabelaA
       limparEstado()
       opcoes.aoCriado(dataPrimeira)
     } catch (e) {
-      erroGeral.value = e instanceof Error ? e.message : 'Não foi possível gravar o evento.'
+      if (e instanceof ErroImpedimento) {
+        erroImpedimento.value = e.message
+        erroGeral.value = ''
+      } else {
+        const mensagem = e instanceof Error ? e.message : 'Não foi possível gravar o evento.'
+        erroGeral.value = mensagem
+        erroImpedimento.value = ''
+      }
     } finally {
       salvando.value = false
     }
@@ -465,5 +507,7 @@ export function useRascunhoTabela(opcoes: RascunhoTabelaOpcoes): RascunhoTabelaA
     aoFocarCelula,
     aoSairCelula,
     aoTeclarCelula,
+    /** @internal Exposto apenas para testes. */
+    _impedimentosPrevistos: impedimentosPrevistos,
   }
 }

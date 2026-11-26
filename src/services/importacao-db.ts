@@ -2,7 +2,7 @@ import { supabase } from './supabase'
 import type { Bairro, Natureza } from '@/types/catalogo'
 import type { RegistroEvento } from './importacao'
 import { chaveComparacao } from '@/utils/normalizacao'
-import { traduzirErroImpedimento } from '@/utils/impedimentos'
+import { sanitizarMotivoImportacao } from '@/utils/csv-export'
 
 /**
  * Consultas e gravação para a Feature 0 (importação). Nenhum id de linha é
@@ -132,7 +132,7 @@ export async function gravarEmLotes(
     for (const erro of erros) {
       rejeitadas.push({
         linhaIndice: inicio + erro.indice,
-        motivo: traduzirErroImpedimento(erro.erro) ?? erro.erro,
+        motivo: sanitizarMotivoImportacao(erro.erro),
       })
     }
     const gravadas = inicio + lote.length - erros.length

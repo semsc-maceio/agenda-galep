@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { computed } from 'vue'
 import StatusBadge from '@/components/tabela/StatusBadge.vue'
 import { useFormularioEvento } from '@/composables/useFormularioEvento'
 import type { FormularioEventoProps, FormularioEventoEmits } from '@/composables/useFormularioEvento'
@@ -7,13 +8,17 @@ const props = defineProps<FormularioEventoProps>()
 const emit = defineEmits<FormularioEventoEmits>()
 
 const {
-  campos, subtitulo, salvando, erroGeral, avisos,
+  campos, subtitulo, salvando, erroGeral, erroImpedimento, impedimentosPrevistos, avisos,
   conflitos, conflitosTexto, locaisParecidosTexto, mensagemConflito, erroConflito,
   precisaConfirmar,
   resumoErros, textoOcorrencias, textoMontagem, textoDesmontagem, eGrandePorte,
   statuses, rotulosStatus,
   erroDe, aoEditarCampo, aoSairCampo, salvar, cancelar,
 } = useFormularioEvento(props, emit)
+
+const temImpedimentoOuPrevisto = computed(
+  () => erroImpedimento.value.length > 0 || impedimentosPrevistos.value.length > 0,
+)
 </script>
 
 <template>
@@ -26,6 +31,13 @@ const {
     </div>
 
     <p v-if="erroGeral" class="form-evento__erro" role="alert">{{ erroGeral }}</p>
+    <div
+      v-if="erroImpedimento.length > 0"
+      class="form-evento__bloqueio"
+      role="alert"
+    >
+      {{ erroImpedimento }}
+    </div>
 
     <fieldset class="form-evento__grupo">
       <legend>Identificação</legend>
@@ -370,8 +382,8 @@ const {
       <p v-if="resumoErros.length > 0" class="form-evento__resumo" role="alert">{{ resumoErros }}</p>
       <div class="form-evento__botoes">
         <button type="button" class="botao botao--secundario" @click="cancelar">Cancelar</button>
-        <button type="submit" class="botao botao--primario" :disabled="salvando">
-          {{ salvando ? 'Salvando…' : precisaConfirmar ? 'Salvar mesmo assim' : 'Salvar evento' }}
+        <button type="submit" class="botao botao--primario" :disabled="salvando || temImpedimentoOuPrevisto">
+          {{ salvando ? 'Salvando…' : precisaConfirmar ? 'Salvar mesmo assim' : temImpedimentoOuPrevisto ? 'SALVAMENTO BLOQUEADO' : 'Salvar evento' }}
         </button>
       </div>
     </footer>

@@ -25,6 +25,9 @@ export const useAuthStore = defineStore('auth', () => {
         void aplicarSessao(sessao?.user ?? null)
       })
       inicializado.value = true
+    } catch {
+      // Falha de rede na restauração: o login continua disponível; a próxima
+      // chamada de inicializar() tenta novamente porque inicializado é false.
     } finally {
       inicializando.value = false
     }
@@ -50,18 +53,39 @@ export const useAuthStore = defineStore('auth', () => {
   /**
    * Aplica a sessão e carrega o papel do usuário de `public.perfis`
    * (mantido pelo administrador; a migração 0001 cria o perfil no cadastro).
+   * Um token descarta respostas antigas quando a sessão muda rapidamente.
    */
+  let tokenSessao = 0
+
   async function aplicarSessao(usuario: { id: string; email?: string | null } | null): Promise<void> {
-    usuarioEmail.value = usuario?.email ?? ''
-    usuarioId.value = usuario?.id ?? ''
-    eAdmin.value = false
-    if (usuario === null) return
-    const { data } = await supabase
-      .from('perfis')
-      .select('papel')
-      .eq('id', usuario.id)
-      .single()
-    eAdmin.value = (data as { papel: string } | null)?.papel === 'ADMIN'
+    const meuToken = ++tokenSessao
+
+    if (usuario === null) {
+      usuarioEmail.value = ''
+      usuarioId.value = ''
+      eAdmin.value = false
+      return
+    }
+
+    let papel = ''
+    try {
+      const { data, error } = await supabase
+        .from('perfis')
+        .select('papel')
+        .eq('id', usuario.id)
+        .maybeSingle()
+      if (error === null) papel = (data as { papel: string } | null)?.papel ?? ''
+    } catch {
+      // Sem detalhes no console: erro bruto do PostgREST não é exposto.
+      papel = ''
+    }
+
+    // Resposta obsoleta: outra mudança de sessão começou depois desta.
+    if (meuToken !== tokenSessao) return
+
+    usuarioEmail.value = usuario.email ?? ''
+    usuarioId.value = usuario.id
+    eAdmin.value = papel === 'ADMIN'
   }
 
   return { usuarioEmail, usuarioId, eAdmin, inicializar, autenticado, entrar, sair }

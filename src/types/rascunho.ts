@@ -2,6 +2,7 @@ import type { Natureza } from './catalogo'
 import type { StatusEvento } from './evento'
 import type { CampoEvento, CamposEvento } from './formulario'
 import type { Instante } from './tempo'
+import type { ImpedimentoPrevisto } from '../services/eventos-mutacoes'
 
 /**
  * Contrato de apresentação da linha de rascunho da tabela (RF-2.3). É um
@@ -38,6 +39,10 @@ export interface RascunhoTabelaVisao {
   readonly locaisParecidosDetalhados: readonly LocalParecidoDetalhado[]
   readonly salvando: boolean
   readonly erroGeral: string
+  /** Erro de impedimento de local (bloqueio crítico, impede o salvamento). */
+  readonly erroImpedimento: string
+  /** Impedimentos ativos que cobrem o local/período digitado (prévia). */
+  readonly impedimentosPrevistos: readonly ImpedimentoPrevisto[]
   readonly precisaConfirmar: boolean
   readonly valido: boolean
 }

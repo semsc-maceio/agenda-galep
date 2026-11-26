@@ -82,6 +82,43 @@ export function traduzirErroImpedimento(mensagem: string): string | null {
   return `Não foi possível gravar: o local está impedido — ${detalhe} (de ${inicio} a ${fim}).`
 }
 
+/** Mensagem da prévia: o impedimento é detectado antes de tentar salvar. */
+export function mensagemImpedimentoPrevisto(
+  motivo: string,
+  inicioISO: string,
+  fimISO: string,
+): string {
+  const detalhe = motivo.trim().length > 0 ? motivo.trim() : 'Impedimento cadastrado'
+  const inicio = formatarDataHoraBR(inicioISO) || inicioISO
+  const fim = formatarDataHoraBR(fimISO) || fimISO
+  return (
+    `Local bloqueado por impedimento ativo — ${detalhe} (de ${inicio} a ${fim}). ` +
+    'O evento não poderá ser salvo enquanto o bloqueio existir.'
+  )
+}
+
+/** Erro tipado lançado quando o banco rejeita a gravação por impedimento ativo. */
+export class ErroImpedimento extends Error {
+  readonly motivo: string
+  readonly inicio: string
+  readonly fim: string
+
+  constructor(mensagem: string) {
+    super(traduzirErroImpedimento(mensagem) ?? mensagem)
+    this.name = 'ErroImpedimento'
+    const partes = mensagem.split('|')
+    this.motivo = partes.slice(1, Math.max(1, partes.length - 2)).join('|').trim()
+    this.inicio = partes[partes.length - 2]?.trim() ?? ''
+    this.fim = partes[partes.length - 1]?.trim() ?? ''
+  }
+}
+
+/** Extrai os dados de impedimento de uma mensagem de erro do banco, se houver. */
+export function extrairImpedimento(mensagem: string): ErroImpedimento | null {
+  if (!mensagem.startsWith('IMPEDIMENTO|')) return null
+  return new ErroImpedimento(mensagem)
+}
+
 /** Normaliza uma lista (apelidos, palavras-chave): caixa alta, sem vazios, sem duplicadas, ordem estável. */
 export function normalizarListaAdmin(itens: readonly string[]): string[] {
   const vistos = new Set<string>()

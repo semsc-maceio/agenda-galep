@@ -19,6 +19,9 @@ const visao = computed(() => dados.value)
 const temConflito = computed(() => visao.value.conflitosDetalhados.length > 0)
 const temParecido = computed(() => visao.value.locaisParecidosDetalhados.length > 0)
 const temErroGeral = computed(() => visao.value.erroGeral.length > 0)
+const temImpedimento = computed(() => visao.value.erroImpedimento.length > 0)
+const temImpedimentosPrevistos = computed(() => visao.value.impedimentosPrevistos.length > 0)
+const temImpedimentoOuPrevisto = computed(() => temImpedimento.value || temImpedimentosPrevistos.value)
 const camposObrigatoriosPendentes = computed(() => {
   const erros = visao.value.erros
   return Object.keys(erros).length > 0
@@ -157,9 +160,18 @@ const camposObrigatoriosPendentes = computed(() => {
 
           <div class="rascunho-acoes__divisor" />
 
-          <!-- Nível 2 — Card de ciência de conflito -->
+          <!-- Nível 2 — Bloqueio crítico por impedimento (impede gravar) -->
           <div
-            v-if="temConflito || temParecido"
+            v-if="temImpedimento"
+            class="rascunho-acoes__bloqueio-card"
+            role="alert"
+          >
+            {{ visao.erroImpedimento }}
+          </div>
+
+          <!-- Card de ciência de conflito (aviso; permite salvar) -->
+          <div
+            v-else-if="temConflito || temParecido"
             class="rascunho-acoes__conflito-card"
             :class="{ 'rascunho-acoes__conflito-card--exato': temConflito }"
           >
@@ -243,16 +255,22 @@ const camposObrigatoriosPendentes = computed(() => {
                 type="button"
                 class="botao-confirmar"
                 :class="{ 'botao-confirmar--conflito': temConflito || temParecido }"
-                :disabled="visao.salvando || camposObrigatoriosPendentes"
+                :disabled="
+                  visao.salvando ||
+                    camposObrigatoriosPendentes ||
+                    temImpedimentoOuPrevisto
+                "
                 @click="salvar"
               >
                 <span aria-hidden="true">✓</span>
                 {{
                   visao.salvando
                     ? 'Salvando…'
-                    : temConflito || temParecido
-                      ? 'SALVAR COM CONFLITO'
-                      : 'SALVAR EVENTO'
+                    : temImpedimentoOuPrevisto
+                      ? 'SALVAMENTO BLOQUEADO'
+                      : temConflito || temParecido
+                        ? 'SALVAR COM CONFLITO'
+                        : 'SALVAR EVENTO'
                 }}
               </button>
             </div>

@@ -1,6 +1,9 @@
 import { describe, expect, it } from 'vitest'
 import {
+  ErroImpedimento,
+  extrairImpedimento,
   formatarPeriodoImpedimento,
+  mensagemImpedimentoPrevisto,
   normalizarListaAdmin,
   paraDatetimeLocal,
   paraISODoDatetimeLocal,
@@ -96,6 +99,53 @@ describe('traduzirErroImpedimento', () => {
   it('devolve null para outras mensagens', () => {
     expect(traduzirErroImpedimento('AUTORIZACAO_BLOQUEADA|123|EVENTO')).toBeNull()
     expect(traduzirErroImpedimento('HORARIO_AUSENTE')).toBeNull()
+  })
+})
+
+describe('ErroImpedimento / extrairImpedimento', () => {
+  it('extrai motivo e período do erro tipado', () => {
+    const erro = extrairImpedimento('IMPEDIMENTO|OBRA NA LANCHONETE|18/11/2026 08:00|18/11/2026 18:00')
+    expect(erro).toBeInstanceOf(ErroImpedimento)
+    expect(erro?.motivo).toBe('OBRA NA LANCHONETE')
+    expect(erro?.inicio).toBe('18/11/2026 08:00')
+    expect(erro?.fim).toBe('18/11/2026 18:00')
+    expect(erro?.message).toContain('local está impedido')
+  })
+
+  it('preserva barras verticais no motivo', () => {
+    const erro = extrairImpedimento('IMPEDIMENTO|OBRA A|BALAÇO|18/11/2026 08:00|18/11/2026 18:00')
+    expect(erro?.motivo).toBe('OBRA A|BALAÇO')
+  })
+
+  it('devolve null quando a mensagem não é de impedimento', () => {
+    expect(extrairImpedimento('duplicate key value violates unique constraint')).toBeNull()
+    expect(extrairImpedimento('')).toBeNull()
+  })
+
+  it('é capturável como Error', () => {
+    const erro = extrairImpedimento('IMPEDIMENTO|OBRA|18/11/2026 08:00|18/11/2026 18:00')
+    expect(erro).toBeInstanceOf(Error)
+    expect(erro?.name).toBe('ErroImpedimento')
+  })
+})
+
+describe('mensagemImpedimentoPrevisto', () => {
+  it('descreve o bloqueio antes do salvamento', () => {
+    const texto = mensagemImpedimentoPrevisto(
+      'OBRA NA LANCHONETE',
+      '2026-11-30T11:00:00Z',
+      '2026-12-01T08:00:00Z',
+    )
+    expect(texto).toContain('Local bloqueado por impedimento ativo')
+    expect(texto).toContain('OBRA NA LANCHONETE')
+    expect(texto).toContain('30/11/2026')
+    expect(texto).toContain('01/12/2026')
+  })
+
+  it('usa rótulo padrão quando o motivo vem vazio', () => {
+    expect(
+      mensagemImpedimentoPrevisto('  ', '2026-11-30T11:00:00Z', '2026-12-01T08:00:00Z'),
+    ).toContain('Impedimento cadastrado')
   })
 })
 

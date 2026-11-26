@@ -1,6 +1,9 @@
 import { computed, onMounted, onScopeDispose, ref, watch, type ComputedRef, type Ref } from 'vue'
 import { ROTULOS_STATUS } from '@/components/tabela/colunasEvento'
-import { atualizarEvento, criarEvento, verificarConflitos, verificarLocaisParecidos } from '@/services/eventos-mutacoes'
+import {
+  atualizarEvento, criarEvento, verificarConflitos, verificarImpedimentos, verificarLocaisParecidos,
+} from '@/services/eventos-mutacoes'
+import type { ImpedimentoPrevisto } from '@/services/eventos-mutacoes'
 import type { Bairro, Natureza } from '@/types/catalogo'
 import { STATUSES_EVENTO } from '@/types/evento'
 import type { Evento } from '@/types/evento'
@@ -12,6 +15,7 @@ import type {
 } from '@/types/formulario'
 import { deInstante } from '@/utils/datas'
 import { citacaoProcessos, formatarDataBR, formatarHora } from '@/utils/formatacao'
+import { ErroImpedimento, mensagemImpedimentoPrevisto } from '@/utils/impedimentos'
 import {
   camposDeEvento,
   camposNovoEvento,
@@ -60,6 +64,8 @@ export interface FormularioEventoApi {
   readonly conflitosConferidos: Ref<boolean>
   readonly precisaConfirmar: Ref<boolean>
   readonly erroConflito: Ref<string>
+  readonly erroImpedimento: Ref<string>
+  readonly impedimentosPrevistos: Ref<readonly ImpedimentoPrevisto[]>
   readonly conflitosTexto: ComputedRef<readonly string[]>
   readonly locaisParecidosTexto: ComputedRef<readonly string[]>
   readonly mensagemConflito: ComputedRef<string>
@@ -96,6 +102,9 @@ export function useFormularioEvento(
   const conflitosConferidos = ref<boolean>(false)
   const precisaConfirmar = ref<boolean>(false)
   const erroConflito = ref<string>('')
+  const erroImpedimento = ref<string>('')
+  /** Impedimentos ativos que cobrem o local/período digitado (prévia). */
+  const impedimentosPrevistos = ref<readonly ImpedimentoPrevisto[]>([])
 
   const validacao = computed<ValidacaoEvento>(() => validarCampos(campos.value))
 
@@ -214,6 +223,8 @@ export function useFormularioEvento(
       locaisParecidos.value = []
       conflitosConferidos.value = false
       erroConflito.value = ''
+      erroImpedimento.value = ''
+      impedimentosPrevistos.value = []
       return
     }
     const meuToken = ++tokenConflitos
@@ -221,14 +232,25 @@ export function useFormularioEvento(
     erroConflito.value = ''
     locaisParecidos.value = []
     try {
-      const lista = await verificarConflitos(
-        campos.value.endereco,
-        atual.ocupacao,
-        props.evento?.id ?? null,
-      )
+      const [lista, impedimentos] = await Promise.all([
+        verificarConflitos(
+          campos.value.endereco,
+          atual.ocupacao,
+          props.evento?.id ?? null,
+        ),
+        verificarImpedimentos(campos.value.endereco, atual.ocupacao).catch(
+          () => [] as readonly ImpedimentoPrevisto[],
+        ),
+      ])
       if (meuToken !== tokenConflitos) return
       conflitos.value = lista
       conflitosConferidos.value = true
+      impedimentosPrevistos.value = impedimentos ?? []
+      const impedimento = impedimentos[0]
+      erroImpedimento.value =
+        impedimento === undefined
+          ? ''
+          : mensagemImpedimentoPrevisto(impedimento.motivo, impedimento.inicio, impedimento.fim)
       if (lista.length > 0) return
       // Sem conflito exato: procura grafias parecidas apenas como aviso.
       try {
@@ -288,8 +310,20 @@ export function useFormularioEvento(
       return
     }
     if (salvando.value) return
+    /** Bloqueio preventivo: se o local/período está impedido, o botão
+     *  já está desabilitado na UI, mas esta guarda evita o envio por
+     *  teclado/ataalho ou race condition entre prévia e clique. */
+    if (impedimentosPrevistos.value.length > 0) {
+      const primeiro = impedimentosPrevistos.value[0]!
+      erroImpedimento.value = impedimentosPrevistos.value.length === 1
+        ? mensagemImpedimentoPrevisto(primeiro.motivo, primeiro.inicio, primeiro.fim)
+        : 'Não é possível salvar: há impedimentos ativos para este local e período.'
+      erroGeral.value = ''
+      return
+    }
     salvando.value = true
     erroGeral.value = ''
+    erroImpedimento.value = ''
     try {
       const lista = await verificarConflitos(
         campos.value.endereco,
@@ -310,7 +344,14 @@ export function useFormularioEvento(
         emit('salvo', 'Evento atualizado com sucesso.')
       }
     } catch (e) {
-      erroGeral.value = e instanceof Error ? e.message : 'Não foi possível gravar o evento.'
+      if (e instanceof ErroImpedimento) {
+        erroImpedimento.value = e.message
+        erroGeral.value = ''
+      } else {
+        const mensagem = e instanceof Error ? e.message : 'Não foi possível gravar o evento.'
+        erroGeral.value = mensagem
+        erroImpedimento.value = ''
+      }
     } finally {
       salvando.value = false
     }
@@ -334,6 +375,8 @@ export function useFormularioEvento(
     conflitosConferidos,
     precisaConfirmar,
     erroConflito,
+    erroImpedimento,
+    impedimentosPrevistos,
     conflitosTexto,
     locaisParecidosTexto,
     mensagemConflito,

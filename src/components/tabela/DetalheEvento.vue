@@ -7,7 +7,7 @@ const props = defineProps<DetalheEventoProps>()
 const emit = defineEmits<DetalheEventoEmits>()
 
 const {
-  secoes, ocorrencias, historico, historicoCarregando,
+  secoes, historico, historicoCarregando,
   conflito, rotuloConflito, classeConflito, abrirConflito,
   confirmandoExclusao, excluindo, erro,
   pedirExclusao, cancelarExclusao, confirmarExclusao, editar, fechar,
@@ -43,13 +43,6 @@ const {
           <dd>{{ item.valor }}</dd>
         </div>
       </dl>
-    </section>
-
-    <section v-if="ocorrencias.length > 0" class="detalhe__secao">
-      <h4 class="detalhe__titulo">Blocos de datas</h4>
-      <ul class="detalhe__blocos">
-        <li v-for="(texto, i) in ocorrencias" :key="i">{{ texto }}</li>
-      </ul>
     </section>
 
     <section class="detalhe__secao">

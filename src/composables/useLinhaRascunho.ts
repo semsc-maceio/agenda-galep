@@ -91,6 +91,8 @@ const VAZIO: RascunhoTabelaVisao = {
   locaisParecidosDetalhados: [],
   salvando: false,
   erroGeral: '',
+  erroImpedimento: '',
+  impedimentosPrevistos: [],
   precisaConfirmar: false,
   valido: false,
 }

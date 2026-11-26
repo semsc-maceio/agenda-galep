@@ -257,14 +257,20 @@ button:focus-visible {
 /* Rodapé do aplicativo */
 .rodape {
   display: flex;
+  flex-wrap: wrap;
   justify-content: space-between;
-  gap: 16px;
+  gap: 8px 16px;
   /* #app é flex coluna com 100vh: margin-top auto empurra o rodapé para o
      fim da janela quando o conteúdo é curto, sem cobrir nada. */
   margin-top: auto;
   padding: 28px 40px 20px;
   font-size: 12px;
   color: #667085;
+}
+
+.rodape a {
+  color: inherit;
+  text-decoration: underline;
 }
 
 /* Login */
@@ -313,6 +319,65 @@ button:focus-visible {
 .login__cartao button[type='submit']:disabled {
   opacity: 0.55;
   cursor: not-allowed;
+}
+
+.login__aviso-privacidade {
+  margin: 0;
+  padding-top: 4px;
+  border-top: 1px solid var(--cor-borda);
+  color: var(--cor-texto-suave);
+  font-size: 11.5px;
+  line-height: 1.45;
+}
+
+.login__link {
+  padding: 0;
+  border: none;
+  background: none;
+  color: var(--cor-primaria);
+  font: inherit;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+.login__modal-fundo {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  display: grid;
+  place-items: center;
+  padding: 24px;
+  background: rgb(16 24 40 / 55%);
+}
+
+.login__modal {
+  width: min(620px, 100%);
+  max-height: 85vh;
+  overflow-y: auto;
+  padding: 24px;
+  background: var(--cor-superficie);
+  border-radius: 10px;
+  box-shadow: var(--sombra);
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+.login__modal h2 {
+  margin: 0 0 12px;
+  font-size: 18px;
+}
+
+.login__modal h3 {
+  margin: 16px 0 4px;
+  font-size: 13.5px;
+}
+
+.login__modal p {
+  margin: 0 0 8px;
+}
+
+.login__modal .botao {
+  margin-top: 12px;
 }
 
 /* Visões reservadas (marcos 2–6) */
@@ -469,6 +534,23 @@ button:focus-visible {
 
 .resultado__arquivo {
   color: var(--cor-texto-suave);
+}
+
+.resultado__lgpd {
+  margin: 12px 0 0;
+  padding: 10px 12px;
+  border: 1px solid #fde68a;
+  border-left: 3px solid #b45309;
+  background: #fffbeb;
+  color: #78350f;
+  font-size: 12.5px;
+  line-height: 1.45;
+}
+
+.resultado__aviso {
+  margin: 10px 0 0;
+  color: #047857;
+  font-size: 12.5px;
 }
 
 
@@ -1209,6 +1291,19 @@ mark.destaque {
   font-weight: 600;
 }
 
+/* Banner de impedimento de local — bloqueio crítico (vermelho escuro). */
+.form-evento__bloqueio {
+  margin: 0;
+  padding: 10px 12px;
+  border: 1px solid #fca5a5;
+  border-left: 4px solid #991b1b;
+  border-radius: 8px;
+  background: #fdf2f2;
+  color: #7f1d1d;
+  font-size: 13px;
+  font-weight: 600;
+}
+
 .form-evento__grupo {
   margin: 0;
   padding: 10px 16px 16px;
@@ -1918,6 +2013,22 @@ tbody tr.tabela__rascunho--ativa:hover .tabela__celula {
   border-left: 3px solid #b91c1c;
   color: #7f1d1d;
   font-size: 11.5px;
+  line-height: 1.4;
+}
+
+/* Banner de impedimento de local — bloqueio crítico (vermelho escuro). */
+.rascunho-acoes__bloqueio-card {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  margin: 0;
+  padding: 10px 14px;
+  background: #fdf2f2;
+  border: 1px solid #fca5a5;
+  border-left: 4px solid #991b1b;
+  color: #7f1d1d;
+  font-size: 11.5px;
+  font-weight: 600;
   line-height: 1.4;
 }
 

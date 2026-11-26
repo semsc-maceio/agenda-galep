@@ -11,6 +11,7 @@ export function useLogin() {
   const senha = ref<string>('')
   const carregando = ref<boolean>(false)
   const erro = ref<string>('')
+  const mostrarAviso = ref<boolean>(false)
 
   const podeEnviar = computed<boolean>(
     () => email.value.includes('@') && senha.value.length > 0 && !carregando.value,
@@ -34,5 +35,16 @@ export function useLogin() {
     }
   }
 
-  return { email, senha, carregando, erro, podeEnviar, entrar }
+  function abrirAviso(): void {
+    mostrarAviso.value = true
+  }
+
+  function fecharAviso(): void {
+    mostrarAviso.value = false
+  }
+
+  return {
+    email, senha, carregando, erro, podeEnviar, entrar,
+    mostrarAviso, abrirAviso, fecharAviso,
+  }
 }

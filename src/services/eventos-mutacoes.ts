@@ -4,7 +4,9 @@ import type { CamposEvento, ConflitoPrevisto, LocalParecido } from '@/types/form
 import type { IntervaloAbsoluto } from '@/types/tempo'
 import { instanteDeTimestamp, instanteParaTimestamp } from '@/utils/datas'
 import { parsePublico } from '@/utils/validacao-evento'
-import { traduzirErroImpedimento } from '@/utils/impedimentos'
+import {
+  extrairImpedimento,
+} from '@/utils/impedimentos'
 
 /**
  * Gravação de eventos (Marco 3): criar, editar e excluir logicamente. Os
@@ -136,8 +138,7 @@ export async function verificarConflitos(
  * Grafias parecidas (RPC `locais_parecidos_previstos`): eventos no mesmo
  * período cujo Local a normalização não uniu (ex.: BURACO DA BRUXA × BAR
  * BURACO DA BRUXA). É um aviso para conferência, não um conflito exato.
- */
-export async function verificarLocaisParecidos(
+ */export async function verificarLocaisParecidos(
   endereco: string,
   intervalos: readonly IntervaloAbsoluto[],
   ignorarId: string | null,
@@ -160,10 +161,46 @@ export async function verificarLocaisParecidos(
   }))
 }
 
+/** Impedimento que cobre o local/período do rascunho (prévia antes de salvar). */
+export interface ImpedimentoPrevisto {
+  readonly motivo: string
+  /** timestamptz do banco (ISO), para formatação na UI. */
+  readonly inicio: string
+  readonly fim: string
+}
+
+interface LinhaImpedimentoRpc {
+  readonly motivo: string
+  readonly inicio: string
+  readonly fim: string
+}
+
+/**
+ * Prévia de impedimento (RPC `impedimentos_previstos`): o banco compara a
+ * chave do local e os períodos digitados com os impedimentos ativos. A
+ * gravação continua sendo bloqueada pelo trigger — aqui é só feedback.
+ */
+export async function verificarImpedimentos(
+  endereco: string,
+  intervalos: readonly IntervaloAbsoluto[],
+): Promise<readonly ImpedimentoPrevisto[]> {
+  if (endereco.trim().length === 0 || intervalos.length === 0) return []
+  const { data, error } = await supabase.rpc('impedimentos_previstos', {
+    p_endereco: endereco,
+    p_periodos: montarPeriodos(intervalos),
+  })
+  if (error !== null) throw new Error('Falha ao verificar impedimentos.')
+  return ((data ?? []) as LinhaImpedimentoRpc[]).map((linha) => ({
+    motivo: linha.motivo,
+    inicio: linha.inicio,
+    fim: linha.fim,
+  }))
+}
+
 /** Mensagens do banco (RAISE das funções e violações de restrição) em pt-BR. */
-export function traduzirErroBanco(mensagem: string): string {
-  const impedimento = traduzirErroImpedimento(mensagem)
-  if (impedimento !== null) return impedimento
+export function traduzirErroBanco(mensagem: string): string | never {
+  const impedimento = extrairImpedimento(mensagem)
+  if (impedimento !== null) throw impedimento
   if (mensagem.startsWith('AUTORIZACAO_BLOQUEADA|')) {
     const partes = mensagem.split('|')
     const processo = partes[1] ?? ''
