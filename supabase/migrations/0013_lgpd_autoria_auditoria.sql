@@ -134,7 +134,7 @@ grant execute on function public.historico_evento(uuid) to authenticated;
 -- 3. Auditoria de leitura do detalhe (LGPD, Art. 46)
 -- ---------------------------------------------------------------------------
 
-create table public.auditoria_acesso (
+create table if not exists public.auditoria_acesso (
   id bigint generated always as identity primary key,
   evento_id uuid not null references public.eventos (id) on delete cascade,
   usuario_id uuid not null references public.perfis (id),
