@@ -55,6 +55,9 @@ const bairrosDadosMapa = computed(() => {
   return mapa
 })
 
+// Ranking exibido no painel lateral quando nenhum bairro está selecionado.
+const rankingBairros = computed(() => dados.value?.mapa.porBairro ?? [])
+
 // KPI cards dados
 interface KpiCard {
   titulo: string
@@ -279,9 +282,11 @@ const iconeMapa = `
           <!-- Painel lateral de detalhe do bairro (Marco 15) -->
           <BairroDetalhePanel
             :bairro="bairroSelecionado"
+            :ranking="rankingBairros"
             @filtrar="aoFiltrarPorBairro"
             @ir-tabela="aoIrTabelaBairro"
             @ir-calendario="aoIrCalendarioBairro"
+            @selecionar="aoSelecionarBairroMapa"
             @fechar="aoFecharBairroDetalhe"
           />
         </div>

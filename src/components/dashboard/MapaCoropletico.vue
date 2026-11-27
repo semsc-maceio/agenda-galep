@@ -36,15 +36,7 @@ const emit = defineEmits<{
 
 const mapaContainer = ref<HTMLElement | null>(null)
 
-const { estado, mensagemErro, aoMontar, zoomIn, zoomOut } = useMapaCoropletico({
-  contagens: props.contagens,
-  nomes: props.nomes,
-  selecionados: props.selecionados,
-  semBairro: props.semBairro,
-  faixas: props.faixas,
-  maximo: props.maximo,
-  bairrosDados: props.bairrosDados,
-  bairroAtivo: props.bairroAtivo,
+const { estado, mensagemErro, aoMontar, zoomIn, zoomOut } = useMapaCoropletico(props, {
   aoClicarBairro: (bairro: BairroMapa) => emit('selecionar-bairro', bairro),
 })
 

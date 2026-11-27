@@ -3,6 +3,7 @@ import type { BairroMapa } from '@/types/dashboard'
 
 defineProps<{
   bairro: BairroMapa | null
+  ranking: readonly BairroMapa[]
 }>()
 
 defineEmits<{
@@ -10,6 +11,7 @@ defineEmits<{
   (e: 'ir-tabela'): void
   (e: 'ir-calendario'): void
   (e: 'fechar'): void
+  (e: 'selecionar', bairro: BairroMapa): void
 }>()
 
 const iconeClose = `
@@ -134,9 +136,29 @@ function formatarPublico(valor: number): string {
   </aside>
 
   <aside v-else class="bairro-detalhe bairro-detalhe--ranking" aria-label="Ranking de bairros" role="region">
-    <header class="bairro-detalhe__cabecalho">
+    <header class="bairro-detalhe__cabecalho bairro-detalhe__cabecalho--ranking">
       <h3 class="bairro-detalhe__nome">Top 5 Bairros</h3>
     </header>
-    <p class="bairro-detalhe__vazio">Clique em um bairro no mapa para ver o detalhe</p>
+    <p class="bairro-detalhe__vazio">Clique em um bairro no mapa ou na lista para ver o detalhe</p>
+    <ol v-if="ranking.length > 0" class="bairro-detalhe__ranking" role="list">
+      <li v-for="(item, index) in ranking.slice(0, 5)" :key="item.chave">
+        <button
+          type="button"
+          class="bairro-detalhe__ranking-item"
+          :aria-label="`Abrir detalhe de ${item.nome}: ${item.total} eventos`"
+          @click="$emit('selecionar', item)"
+        >
+          <span class="bairro-detalhe__ranking-posicao">{{ index + 1 }}</span>
+          <span class="bairro-detalhe__ranking-nome">{{ item.nome }}</span>
+          <span class="bairro-detalhe__ranking-total">{{ formatarNumero(item.total) }}</span>
+          <span class="bairro-detalhe__ranking-barra" aria-hidden="true">
+            <span
+              class="bairro-detalhe__ranking-preenchimento"
+              :style="{ width: `${ranking[0] && ranking[0].total > 0 ? (item.total / ranking[0].total) * 100 : 0}%` }"
+            />
+          </span>
+        </button>
+      </li>
+    </ol>
   </aside>
 </template>

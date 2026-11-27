@@ -4351,11 +4351,89 @@ tbody tr.tabela__rascunho--ativa:hover .tabela__celula {
 }
 
 .bairro-detalhe--ranking {
-  align-items: center;
-  justify-content: center;
-  min-height: 300px;
-  text-align: center;
+  justify-content: flex-start;
   color: #52606d;
+}
+
+.bairro-detalhe__cabecalho--ranking {
+  justify-content: flex-start;
+}
+
+.bairro-detalhe__ranking {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.bairro-detalhe__ranking-item {
+  display: grid;
+  grid-template-columns: 22px 1fr auto;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  padding: 8px 8px 10px;
+  border: 1px solid transparent;
+  border-radius: 8px;
+  background: #f8fafc;
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.bairro-detalhe__ranking-item:hover {
+  border-color: #d0d8e2;
+  background: #f5f8fd;
+}
+
+.bairro-detalhe__ranking-item:focus-visible {
+  outline: 2px solid var(--cor-primaria);
+  outline-offset: 2px;
+}
+
+.bairro-detalhe__ranking-posicao {
+  display: grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: #e4e9f0;
+  color: #344054;
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.bairro-detalhe__ranking-nome {
+  overflow: hidden;
+  color: #101828;
+  font-size: 13px;
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.bairro-detalhe__ranking-total {
+  color: #344054;
+  font-size: 13px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.bairro-detalhe__ranking-barra {
+  grid-column: 2 / -1;
+  height: 5px;
+  border-radius: 999px;
+  background: #e4e9f0;
+  overflow: hidden;
+}
+
+.bairro-detalhe__ranking-preenchimento {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--cor-primaria);
 }
 
 .bairro-detalhe__vazio {

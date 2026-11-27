@@ -57,14 +57,15 @@ export interface MapaCoropleticoProps {
     autorizados: number
     topLocal: string | null
   }>>
-  /** Callback quando o mouse entra em um bairro. */
-  readonly aoEntrarBairro?: (bairro: PainelHover) => void
-  /** Callback quando o mouse sai de um bairro. */
-  readonly aoSairBairro?: () => void
-  /** Callback quando clica em um bairro. */
-  readonly aoClicarBairro?: (bairro: BairroSelecionado) => void
   /** Bairro atualmente selecionado no painel (para highlight persistente). */
   readonly bairroAtivo?: string | null
+}
+
+/** Callbacks disparados pela interação com os polígonos. */
+export interface MapaCoropleticoHandlers {
+  readonly aoEntrarBairro?: (bairro: PainelHover) => void
+  readonly aoSairBairro?: () => void
+  readonly aoClicarBairro?: (bairro: BairroSelecionado) => void
 }
 
 export interface UseMapaCoropleticoReturn {
@@ -76,7 +77,10 @@ export interface UseMapaCoropleticoReturn {
   readonly zoomOut: () => void
 }
 
-export function useMapaCoropletico(props: MapaCoropleticoProps): UseMapaCoropleticoReturn {
+export function useMapaCoropletico(
+  props: MapaCoropleticoProps,
+  handlers: MapaCoropleticoHandlers = {},
+): UseMapaCoropleticoReturn {
   const estado = ref<'CARREGANDO' | 'ERRO' | 'PRONTO'>('CARREGANDO')
   const mensagemErro = ref<string>('')
   const painel = ref<PainelHover | null>(null)
@@ -86,15 +90,18 @@ export function useMapaCoropletico(props: MapaCoropleticoProps): UseMapaCoroplet
   let tooltipAtual: L.Tooltip | null = null
 
   const corFiltro = '#0b5cad' // cor institucional para bairros filtrados
-  const corSelecao = '#1e40af' // azul mais escuro para bairro clicado
+  const corSelecao = '#b42318' // vermelho para o bairro aberto no painel
+  // Borda escura garante que os limites dos bairros fiquem visíveis sobre
+  // qualquer tom de mapa (antes era branca e sumia no fundo claro do OSM).
+  const corBorda = '#344054'
 
   function estiloBase(feature: Feature<Polygon> | undefined): L.PathOptions {
     if (!feature) {
       return {
         fillColor: '#eef2f6',
         weight: 1,
-        opacity: 0.6,
-        color: '#ffffff',
+        opacity: 0.9,
+        color: corBorda,
         fillOpacity: 0.25,
       }
     }
@@ -105,10 +112,10 @@ export function useMapaCoropletico(props: MapaCoropleticoProps): UseMapaCoroplet
 
     return {
       fillColor: corDaContagem(total, props.faixas),
-      weight: ativo ? 3 : (selecionado ? 2 : 1),
-      opacity: ativo ? 1 : (selecionado ? 0.9 : 0.6),
-      color: ativo ? corSelecao : (selecionado ? corFiltro : '#ffffff'),
-      fillOpacity: total > 0 ? 0.75 : 0.25,
+      weight: ativo ? 3.5 : (selecionado ? 2.5 : 1.2),
+      opacity: 1,
+      color: ativo ? corSelecao : (selecionado ? corFiltro : corBorda),
+      fillOpacity: total > 0 ? 0.72 : 0.28,
     }
   }
 
@@ -178,7 +185,7 @@ export function useMapaCoropletico(props: MapaCoropleticoProps): UseMapaCoroplet
       .addTo(mapa!)
 
     // Callback para painel externo (hover)
-    props.aoEntrarBairro?.({
+    handlers.aoEntrarBairro?.({
       nome,
       total,
       publicoTotal: publico,
@@ -201,7 +208,7 @@ export function useMapaCoropletico(props: MapaCoropleticoProps): UseMapaCoroplet
     }
 
     // Callback para painel externo
-    props.aoSairBairro?.()
+    handlers.aoSairBairro?.()
   }
 
   function aoClicarCamada(e: L.LeafletMouseEvent): void {
@@ -220,7 +227,7 @@ export function useMapaCoropletico(props: MapaCoropleticoProps): UseMapaCoroplet
       topLocal: null,
     }
 
-    props.aoClicarBairro?.({
+    handlers.aoClicarBairro?.({
       chave,
       nome,
       total,
@@ -304,10 +311,10 @@ export function useMapaCoropletico(props: MapaCoropleticoProps): UseMapaCoroplet
         const pathLayer = layer as L.Path
         pathLayer.setStyle({
           fillColor: corDaContagem(total, props.faixas),
-          weight: ativo ? 3 : (selecionado ? 2 : 1),
-          opacity: ativo ? 1 : (selecionado ? 0.9 : 0.6),
-          color: ativo ? corSelecao : (selecionado ? corFiltro : '#ffffff'),
-          fillOpacity: total > 0 ? 0.75 : 0.25,
+          weight: ativo ? 3.5 : (selecionado ? 2.5 : 1.2),
+          opacity: 1,
+          color: ativo ? corSelecao : (selecionado ? corFiltro : corBorda),
+          fillOpacity: total > 0 ? 0.72 : 0.28,
         })
       })
     },
