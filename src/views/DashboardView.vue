@@ -7,7 +7,7 @@ import BairroDetalhePanel from '@/components/dashboard/BairroDetalhePanel.vue'
 import TipoEspacoBarras from '@/components/dashboard/TipoEspacoBarras.vue'
 import TopLocais from '@/components/dashboard/TopLocais.vue'
 import BotaoMaximizar from '@/components/ui/BotaoMaximizar.vue'
-import { computed, ref, watch } from 'vue'
+import { computed, nextTick, ref, watch } from 'vue'
 import { useDashboard } from '@/composables/useDashboard'
 import type { BairroMapa } from '@/types/dashboard'
 
@@ -60,10 +60,9 @@ const mapaCoropletico = ref<MapaCoropleticoInstance | null>(null)
 // Sempre que maximiza/restaura o mapa o Leaflet precisa recalcular o tamanho.
 watch(
   maximizado,
-  () => {
-    setTimeout(() => {
-      mapaCoropletico.value?.redimensionar()
-    }, 120)
+  async () => {
+    await nextTick()
+    mapaCoropletico.value?.redimensionar()
   },
 )
 

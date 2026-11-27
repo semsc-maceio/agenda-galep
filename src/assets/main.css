@@ -3689,30 +3689,43 @@ tbody tr.tabela__rascunho--ativa:hover .tabela__celula {
 }
 
 .cartao--maximizado .mapa-coropletico__canvas {
-  height: auto;
-  flex: 1 1 auto;
+  height: 100%;
+  width: 100%;
   min-height: 0;
+  min-width: 0;
 }
 
 /* Mapa do dashboard em tela cheia: o card inteiro ocupa a viewport. */
-.dashboard__mapa-card.cartao--maximizado {
+.cartao--maximizado.dashboard__mapa-card {
   background: #fff;
 }
 
 .cartao--maximizado .dashboard__mapa-container {
   /* No modo mapa em tela cheia o painel lateral fica oculto, então o mapa
-     ocupa 100% da largura. */
+     ocupa 100% da largura. O wrapper deve manter dimensões reais para o
+     Leaflet calcular o canvas. */
   display: grid;
   grid-template-columns: 1fr;
   gap: 0;
   align-items: start;
   flex: 1 1 auto;
   min-height: 0;
+  min-width: 0;
+  height: 100%;
 }
 
 .cartao--maximizado .dashboard__mapa-wrapper {
-  display: contents;
   min-height: 0;
+  min-width: 0;
+  height: 100%;
+}
+
+/* O canvas do mapa preenche todo o espaço disponível no modo tela cheia. */
+.cartao--maximizado .mapa-coropletico__canvas {
+  height: 100%;
+  width: 100%;
+  min-height: 0;
+  min-width: 0;
 }
 
 /* Painel lateral do bairro oculto no modo maximizado: não ocupa espaço. */
