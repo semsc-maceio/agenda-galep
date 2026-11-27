@@ -3702,8 +3702,8 @@ tbody tr.tabela__rascunho--ativa:hover .tabela__celula {
 
 .cartao--maximizado .dashboard__mapa-container {
   /* No modo mapa em tela cheia o painel lateral fica oculto, então o mapa
-     ocupa 100% da largura. O wrapper deve manter dimensões reais para o
-     Leaflet calcular o canvas. */
+     ocupa 100% da largura. Usamos flex: 1 (como calendário e tabela) em vez
+     de height: 100%, porque o pai é um flex column com padding e overflow. */
   display: grid;
   grid-template-columns: 1fr;
   gap: 0;
@@ -3711,7 +3711,6 @@ tbody tr.tabela__rascunho--ativa:hover .tabela__celula {
   flex: 1 1 auto;
   min-height: 0;
   min-width: 0;
-  height: 100%;
 }
 
 .cartao--maximizado .dashboard__mapa-wrapper {
