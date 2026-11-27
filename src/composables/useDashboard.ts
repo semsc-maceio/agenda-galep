@@ -8,14 +8,14 @@ import { carregarBairros, carregarNaturezas } from '@/services/importacao-db'
 import { STATUSES_EVENTO, ORDEM_STATUS } from '@/types/evento'
 import { ROTULOS_STATUS } from '@/components/tabela/colunasEvento'
 import type { StatusEvento } from '@/types/evento'
-import type { DashboardAgregados } from '@/types/dashboard'
+import type { DashboardAgregados, KpisExecutivos, TipoEspacoAgregado, TopLocal, BairroMapa } from '@/types/dashboard'
 import type { Natureza, Bairro } from '@/types/catalogo'
 import { chaveComparacao } from '@/utils/normalizacao'
 import { faixasRelativas, type FaixaEscala } from '@/utils/escalaMapa'
 import { MESES_PT } from '@/utils/formatacao'
 
 /**
- * Dashboard (Feature 3, seção 7.5): cartões de resumo, mapa coroplético e
+ * Dashboard (Feature 3+, seção 7.5): cartões de resumo, mapa coroplético e
  * filtros (RF-3.4). Toda a contagem é feita no servidor pela RPC
  * `dashboard_agregados` (RF-3.5); este composable só guarda o estado e
  * dispara a recarga.
@@ -80,6 +80,18 @@ export interface DashboardApi {
   limparFiltros(): void
   recarregar(): Promise<void>
   irParaTabela(statusLinha: StatusEvento): void
+  /** Novos — Marco 15: Inteligência Operacional */
+  readonly kpis: ComputedRef<KpisExecutivos>
+  readonly tiposEspaco: ComputedRef<readonly TipoEspacoAgregado[]>
+  readonly topLocais: ComputedRef<readonly TopLocal[]>
+  /** Bairro clicado no mapa para painel de detalhe */
+  readonly bairroSelecionado: Ref<BairroMapa | null>
+  selecionarBairroMapa(bairro: BairroMapa | null): void
+  /** Ação: filtrar dashboard por bairro clicado */
+  filtrarPorBairro(chave: string): void
+  /** Ação: navegar para tabela/calendário com filtro do bairro */
+  irParaTabelaComBairro(chave: string): void
+  irParaCalendarioComBairro(chave: string): void
 }
 
 /** Bairro do catálogo com a flag de seleção para o filtro (RF-3.4). */
@@ -122,6 +134,9 @@ export function useDashboard(): DashboardApi {
   const dados = ref<DashboardAgregados | null>(null)
   const estado = ref<EstadoDashboard>('CARREGANDO')
   const mensagemErro = ref<string>('')
+
+  // Marco 15: Bairro selecionado no mapa para painel de detalhe
+  const bairroSelecionado = ref<BairroMapa | null>(null)
 
   const eAdmin = computed<boolean>(() => auth.eAdmin)
 
@@ -241,6 +256,19 @@ export function useDashboard(): DashboardApi {
   const catalogoSemPoligono = computed<readonly string[]>(
     () => dados.value?.catalogoSemPoligono ?? [])
 
+  // Marco 15: Novos computeds para KPIs, Tipos de Espaço, Top Locais
+  const kpis = computed<KpisExecutivos>(() => dados.value?.kpis ?? {
+    totalEventos: 0,
+    publicoTotal: 0,
+    publicoAutorizado: 0,
+    grandePorte: 0,
+    indeferidoIrregular: 0,
+    pendentesUrgentes7Dias: 0,
+    antecedenciaMediaDias: 0,
+  })
+  const tiposEspaco = computed<readonly TipoEspacoAgregado[]>(() => dados.value?.tiposEspaco ?? [])
+  const topLocais = computed<readonly TopLocal[]>(() => dados.value?.topLocais ?? [])
+
   function selecionarAno(evento: Event): void {
     const valor = (evento.target as HTMLSelectElement | null)?.value ?? ''
     if (valor === 'todos') { ano.value = null; return }
@@ -304,6 +332,46 @@ export function useDashboard(): DashboardApi {
     })
   }
 
+  // Marco 15: Mapa interativo — seleção de bairro
+  function selecionarBairroMapa(bairro: BairroMapa | null): void {
+    bairroSelecionado.value = bairro
+  }
+
+  /** Aplica filtro de bairro no dashboard e recarrega. */
+  function filtrarPorBairro(chave: string): void {
+    const atual = bairrosSelecionados.value
+    bairrosSelecionados.value = atual.includes(chave)
+      ? atual.filter((c) => c !== chave)
+      : [...atual, chave]
+    bairroSelecionado.value = null // fecha painel após filtrar
+  }
+
+  /** Navega para /tabela com filtro do bairro, ano e mês atuais. */
+  function irParaTabelaComBairro(chave: string): void {
+    void router.push({
+      path: '/tabela',
+      query: {
+        ano: ano.value ? String(ano.value) : '',
+        mes: mes.value ? String(mes.value) : '',
+        bairro: chave,
+      },
+    })
+    bairroSelecionado.value = null
+  }
+
+  /** Navega para /calendario com filtro do bairro, ano e mês atuais. */
+  function irParaCalendarioComBairro(chave: string): void {
+    void router.push({
+      path: '/calendario',
+      query: {
+        ano: ano.value ? String(ano.value) : '',
+        mes: mes.value ? String(mes.value) : '',
+        bairro: chave,
+      },
+    })
+    bairroSelecionado.value = null
+  }
+
   // Carga inicial (sem esperar os catálogos).
   void carregar()
 
@@ -318,5 +386,9 @@ export function useDashboard(): DashboardApi {
     maximizado, alternarMaximizar,
     selecionarAno, selecionarMes, alternarBairro, selecionarStatus, selecionarNatureza,
     buscarBairro, limparFiltros, recarregar, irParaTabela,
+    // Marco 15
+    kpis, tiposEspaco, topLocais,
+    bairroSelecionado,
+    selecionarBairroMapa, filtrarPorBairro, irParaTabelaComBairro, irParaCalendarioComBairro,
   }
 }

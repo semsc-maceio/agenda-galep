@@ -4,26 +4,34 @@ import type { StatusEvento } from '@/types/evento'
 import type {
   CartaoMes,
   CartaoSemana,
-  ContagemBairro,
   ContagemStatus,
   DashboardAgregados,
   FiltrosDashboard,
   ResumoMapa,
+  BairroMapa,
+  KpisExecutivos,
+  TipoEspacoAgregado,
+  TopLocal,
 } from '@/types/dashboard'
 
 /**
- * Dashboard (Feature 3): tudo vem contado do servidor via RPC
+ * Dashboard (Feature 3+): tudo vem contado do servidor via RPC
  * `dashboard_agregados` — o navegador nunca recebe linhas de eventos (RF-3.5).
  * Este módulo apenas chama a RPC e normaliza o JSON para o shape tipado.
  */
 
 function texto(valor: unknown, padrao = ''): string {
+  if (valor === null || valor === undefined) return padrao
   return typeof valor === 'string' ? valor : padrao
 }
 
-function inteiro(valor: unknown, padrao = 0): number {
+function numero(valor: unknown, padrao = 0): number {
   const n = Number(valor)
-  return Number.isFinite(n) ? Math.trunc(n) : padrao
+  return Number.isFinite(n) ? n : padrao
+}
+
+function inteiro(valor: unknown, padrao = 0): number {
+  return Math.trunc(numero(valor, padrao))
 }
 
 function statusValido(valor: unknown): valor is StatusEvento {
@@ -63,29 +71,81 @@ function converterCartaoMes(valor: unknown): CartaoMes {
   }
 }
 
-function converterPorBairro(valor: unknown): ContagemBairro[] {
+function converterBairroMapa(valor: unknown): BairroMapa[] {
   const lista = Array.isArray(valor) ? (valor as readonly unknown[]) : []
-  const contagens: ContagemBairro[] = []
+  const bairros: BairroMapa[] = []
   for (const item of lista) {
     const linha = item as Record<string, unknown> | null
     const chave = texto(linha?.chave)
     if (chave.length === 0) continue
-    contagens.push({ chave, nome: texto(linha?.nome, chave), total: inteiro(linha?.total) })
+    bairros.push({
+      chave,
+      nome: texto(linha?.nome, chave),
+      total: inteiro(linha?.total),
+      publicoTotal: numero(linha?.publicoTotal),
+      grandePorte: inteiro(linha?.grandePorte),
+      pendentes: inteiro(linha?.pendentes),
+      autorizados: inteiro(linha?.autorizados),
+      topLocal: linha?.topLocal === null ? null : texto(linha?.topLocal, undefined),
+    })
   }
-  return contagens
+  return bairros
 }
 
 function converterMapa(valor: unknown): ResumoMapa {
   const linha = (valor ?? {}) as Record<string, unknown>
-  const ano = linha.ano === null || linha.ano === undefined ? null : inteiro(linha.ano, 0) || null
-  const mes = linha.mes === null || linha.mes === undefined ? null : inteiro(linha.mes, 0) || null
   return {
-    ano,
-    mes,
-    total: inteiro(linha.total),
-    porBairro: converterPorBairro(linha.porBairro),
+    porBairro: converterBairroMapa(linha.porBairro),
     semBairro: inteiro(linha.semBairro),
   }
+}
+
+function converterKpis(valor: unknown): KpisExecutivos {
+  const linha = (valor ?? {}) as Record<string, unknown>
+  return {
+    totalEventos: inteiro(linha.totalEventos),
+    publicoTotal: numero(linha.publicoTotal),
+    publicoAutorizado: numero(linha.publicoAutorizado),
+    grandePorte: inteiro(linha.grandePorte),
+    indeferidoIrregular: inteiro(linha.indeferidoIrregular),
+    pendentesUrgentes7Dias: inteiro(linha.pendentesUrgentes7Dias),
+    antecedenciaMediaDias: numero(linha.antecedenciaMediaDias),
+  }
+}
+
+function converterTiposEspaco(valor: unknown): TipoEspacoAgregado[] {
+  const lista = Array.isArray(valor) ? (valor as readonly unknown[]) : []
+  const tipos: TipoEspacoAgregado[] = []
+  for (const item of lista) {
+    const linha = item as Record<string, unknown> | null
+    const nome = texto(linha?.nome)
+    if (nome.length === 0) continue
+    tipos.push({
+      nome,
+      total: inteiro(linha?.total),
+      publicoTotal: numero(linha?.publicoTotal),
+    })
+  }
+  return tipos
+}
+
+function converterTopLocais(valor: unknown): TopLocal[] {
+  const lista = Array.isArray(valor) ? (valor as readonly unknown[]) : []
+  const locais: TopLocal[] = []
+  for (const item of lista) {
+    const linha = item as Record<string, unknown> | null
+    const localChave = texto(linha?.localChave)
+    if (localChave.length === 0) continue
+    locais.push({
+      localChave,
+      bairroNome: linha?.bairroNome === null ? null : texto(linha?.bairroNome, undefined),
+      total: inteiro(linha?.total),
+      pendentes: inteiro(linha?.pendentes),
+      autorizados: inteiro(linha?.autorizados),
+      publicoTotal: numero(linha?.publicoTotal),
+    })
+  }
+  return locais
 }
 
 /** Converte o JSON da RPC para o shape tipado, ignorando campos inválidos. */
@@ -101,6 +161,19 @@ export function converterDashboard(data: unknown): DashboardAgregados {
     noMes: converterCartaoMes(linha.noMes),
     mapa: converterMapa(linha.mapa),
     catalogoSemPoligono: catalogo,
+    // Novos campos Marco 15
+    kpis: converterKpis(linha.kpis),
+    tiposEspaco: converterTiposEspaco(linha.tiposEspaco),
+    topLocais: converterTopLocais(linha.topLocais),
+    filtro: {
+      ano: linha.filtro && typeof linha.filtro === 'object' ? (linha.filtro as Record<string, unknown>).ano as number | null : null,
+      mes: linha.filtro && typeof linha.filtro === 'object' ? (linha.filtro as Record<string, unknown>).mes as number | null : null,
+      bairros: Array.isArray((linha.filtro as Record<string, unknown> | null)?.bairros)
+        ? ((linha.filtro as Record<string, unknown>).bairros as readonly unknown[]).filter((n): n is string => typeof n === 'string')
+        : [],
+      status: linha.filtro && typeof linha.filtro === 'object' ? texto((linha.filtro as Record<string, unknown>).status, undefined) : null,
+      natureza: linha.filtro && typeof linha.filtro === 'object' ? texto((linha.filtro as Record<string, unknown>).natureza, undefined) : null,
+    },
   }
 }
 

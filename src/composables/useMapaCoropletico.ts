@@ -11,11 +11,29 @@ import urlBairros from '@/assets/geo/bairros.json?url'
  * uma escala relativa ao máximo do filtro atual (verde → vermelho).
  * O componente .vue só monta o container (`:ref="aoMontar"`) e os controles;
  * todo o Leaflet vive aqui.
+ * Marco 15: Adiciona hover tooltip e clique para seleção de bairro.
  */
 
 export interface PainelHover {
   readonly nome: string
   readonly total: number
+  readonly publicoTotal: number
+  readonly pendentes: number
+}
+
+export interface BairroSelecionado {
+  readonly chave: string
+  readonly nome: string
+  readonly total: number
+  readonly publicoTotal: number
+  readonly grandePorte: number
+  readonly pendentes: number
+  readonly autorizados: number
+  readonly topLocal: string | null
+}
+
+interface LayerWithFeature extends L.Path {
+  feature?: Feature<Polygon>
 }
 
 export interface MapaCoropleticoProps {
@@ -23,153 +41,293 @@ export interface MapaCoropleticoProps {
   readonly contagens: Readonly<Record<string, number>>
   /** Nome de exibição por chave; cai para a própria chave quando ausente. */
   readonly nomes: Readonly<Record<string, string>>
-  /** Chaves dos bairros selecionados no filtro (contorno azul, RF-3.3). */
+  /** Chaves dos bairros selecionados no filtro (contorno azul). */
   readonly selecionados: readonly string[]
+  /** Eventos com bairro não reconhecido (indicador fora do mapa). */
+  readonly semBairro: number
   /** Faixas da escala relativa ao máximo do filtro atual. */
   readonly faixas: readonly FaixaEscala[]
+  /** Maior contagem de eventos entre os bairros do filtro atual. */
+  readonly maximo: number
+  /** Dados enriquecidos dos bairros (Marco 15). */
+  readonly bairrosDados: Readonly<Record<string, {
+    publicoTotal: number
+    grandePorte: number
+    pendentes: number
+    autorizados: number
+    topLocal: string | null
+  }>>
+  /** Callback quando o mouse entra em um bairro. */
+  readonly aoEntrarBairro?: (bairro: PainelHover) => void
+  /** Callback quando o mouse sai de um bairro. */
+  readonly aoSairBairro?: () => void
+  /** Callback quando clica em um bairro. */
+  readonly aoClicarBairro?: (bairro: BairroSelecionado) => void
+  /** Bairro atualmente selecionado no painel (para highlight persistente). */
+  readonly bairroAtivo?: string | null
 }
 
-export interface MapaCoropleticoApi {
-  readonly estado: Ref<'CARREGANDO' | 'ERRO' | 'PRONTO'>
-  readonly mensagemErro: Ref<string>
-  readonly painel: Ref<PainelHover | null>
-  /** `:ref` do canvas do mapa (o elemento é guardado internamente). */
-  aoMontar(elemento: unknown): void
-  zoomIn(): void
-  zoomOut(): void
+export interface UseMapaCoropleticoReturn {
+  readonly estado: Readonly<Ref<'CARREGANDO' | 'ERRO' | 'PRONTO'>>
+  readonly mensagemErro: Readonly<Ref<string>>
+  readonly painel: Readonly<Ref<PainelHover | null>>
+  readonly aoMontar: (el: Element | null) => Promise<void>
+  readonly zoomIn: () => void
+  readonly zoomOut: () => void
 }
 
-interface BairroGeoJsonProperties {
-  readonly BAIRRO: string
-}
-
-const COR_CONTORNO = '#ffffff'
-const COR_SELECIONADO = '#1d4ed8'
-
-function estiloDe(props: MapaCoropleticoProps, chave: string): L.PathOptions {
-  const selecionado = props.selecionados.includes(chave)
-  return {
-    fillColor: corDaContagem(props.contagens[chave] ?? 0, props.faixas),
-    fillOpacity: 0.92,
-    color: selecionado ? COR_SELECIONADO : COR_CONTORNO,
-    weight: selecionado ? 3 : 1,
-  }
-}
-
-export function useMapaCoropletico(props: MapaCoropleticoProps): MapaCoropleticoApi {
+export function useMapaCoropletico(props: MapaCoropleticoProps): UseMapaCoropleticoReturn {
   const estado = ref<'CARREGANDO' | 'ERRO' | 'PRONTO'>('CARREGANDO')
   const mensagemErro = ref<string>('')
   const painel = ref<PainelHover | null>(null)
-  let map: L.Map | null = null
-  let camada: L.GeoJSON | null = null
-  let iniciado = false
-  let observador: ResizeObserver | null = null
 
-  function reestilizar(): void {
-    if (camada === null) return
-    camada.eachLayer((layer) => {
-      const feature = (layer as L.Layer & {
-        feature?: Feature<Polygon, BairroGeoJsonProperties>
-      }).feature
-      const chave = feature?.properties?.BAIRRO
-      if (typeof chave === 'string' && layer instanceof L.Path) {
-        layer.setStyle(estiloDe(props, chave))
+  let mapa: L.Map | null = null
+  let camadaGeoJson: L.GeoJSON | null = null
+  let tooltipAtual: L.Tooltip | null = null
+
+  const corFiltro = '#0b5cad' // cor institucional para bairros filtrados
+  const corSelecao = '#1e40af' // azul mais escuro para bairro clicado
+
+  function estiloBase(feature: Feature<Polygon> | undefined): L.PathOptions {
+    if (!feature) {
+      return {
+        fillColor: '#eef2f6',
+        weight: 1,
+        opacity: 0.6,
+        color: '#ffffff',
+        fillOpacity: 0.25,
       }
-    })
-  }
+    }
+    const chave = feature.properties?.BAIRRO ?? ''
+    const total = props.contagens[chave] ?? 0
+    const selecionado = props.selecionados.includes(chave)
+    const ativo = props.bairroAtivo === chave
 
-  async function iniciar(el: HTMLDivElement): Promise<void> {
-    try {
-      const resposta = await fetch(urlBairros)
-      if (!resposta.ok) throw new Error(`Falha ao carregar o mapa (HTTP ${resposta.status}).`)
-      const geo = (await resposta.json()) as FeatureCollection<Polygon, BairroGeoJsonProperties>
-
-      const mapa = L.map(el, {
-        zoomControl: false,
-        minZoom: 9,
-        maxZoom: 15,
-        scrollWheelZoom: true,
-      })
-      // Base clara sem chave (adequada a mapas coropláticos) + camada de rótulos.
-      L.tileLayer(
-        'https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Light_Gray_Base/MapServer/tile/{z}/{y}/{x}',
-        {
-          attribution:
-            'Esri, DeLorme, HERE, MapmyIndia · Dados &copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>',
-          maxZoom: 16,
-        },
-      ).addTo(mapa)
-      L.tileLayer(
-        'https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Light_Gray_Reference/MapServer/tile/{z}/{y}/{x}',
-        { maxZoom: 16 },
-      ).addTo(mapa)
-
-      const camadaGeo = L.geoJSON(geo, {
-        style: (feature) => estiloDe(props, feature?.properties?.BAIRRO ?? ''),
-        onEachFeature: (feature, layer) => {
-          const chave = feature.properties?.BAIRRO ?? ''
-          layer.on('mouseover', () => {
-            painel.value = {
-              nome: props.nomes[chave] ?? chave,
-              total: props.contagens[chave] ?? 0,
-            }
-            if (layer instanceof L.Path) layer.setStyle({ weight: 2.5 })
-          })
-          layer.on('mouseout', () => {
-            painel.value = null
-            if (layer instanceof L.Path) layer.setStyle(estiloDe(props, chave))
-          })
-        },
-      }).addTo(mapa)
-      camada = camadaGeo
-
-      // O :ref pode chegar antes do layout final do container; invalidar o
-      // tamanho (e reajustar no próximo frame) evita ficar no zoom mínimo.
-      const reajustar = (): void => {
-        mapa.invalidateSize()
-        mapa.fitBounds(camadaGeo.getBounds(), { padding: [10, 10], maxZoom: 12 })
-      }
-      reajustar()
-      requestAnimationFrame(reajustar)
-      // O Leaflet só redesenha no resize da janela; uma mudança de largura
-      // do container (painel redimensionado) deixa a área da direita sem
-      // tiles. O ResizeObserver cobre esse caso (e a montagem inicial).
-      observador = new ResizeObserver(() => { mapa.invalidateSize() })
-      observador.observe(el)
-      map = mapa
-      estado.value = 'PRONTO'
-    } catch (erro) {
-      mensagemErro.value = erro instanceof Error ? erro.message : 'Falha ao carregar o mapa.'
-      estado.value = 'ERRO'
+    return {
+      fillColor: corDaContagem(total, props.faixas),
+      weight: ativo ? 3 : (selecionado ? 2 : 1),
+      opacity: ativo ? 1 : (selecionado ? 0.9 : 0.6),
+      color: ativo ? corSelecao : (selecionado ? corFiltro : '#ffffff'),
+      fillOpacity: total > 0 ? 0.75 : 0.25,
     }
   }
 
-  function aoMontar(elemento: unknown): void {
-    if (!(elemento instanceof HTMLDivElement)) return
-    if (iniciado) return
-    iniciado = true
-    void iniciar(elemento)
+  function estiloHover(feature: Feature<Polygon> | undefined): L.PathOptions {
+    if (!feature) {
+      return {
+        fillColor: '#fff3cd',
+        weight: 2.5,
+        opacity: 1,
+        color: '#856404',
+        fillOpacity: 0.85,
+      }
+    }
+    return {
+      fillColor: props.bairroAtivo === feature.properties?.BAIRRO
+        ? corDaContagem(props.contagens[feature.properties?.BAIRRO ?? ''] ?? 0, props.faixas)
+        : '#fff3cd', // amarelo claro para hover
+      weight: 2.5,
+      opacity: 1,
+      color: '#856404', // borda amarela escura
+      fillOpacity: 0.85,
+    }
   }
 
-  watch(() => props.contagens, reestilizar, { deep: true })
-  watch(() => props.faixas, reestilizar, { deep: true })
-  watch(() => props.selecionados, reestilizar, { deep: true })
+  // Type assertion for Leaflet style function - Leaflet's StyleFunction accepts Feature | undefined
+  const estiloBaseTyped = estiloBase as (feature: Feature | undefined) => L.PathOptions
 
-  onBeforeUnmount(() => {
-    observador?.disconnect()
-    observador = null
-    map?.remove()
-    map = null
-    camada = null
-  })
+  function getFeatureFromLayer(layer: L.Layer): Feature<Polygon> | undefined {
+    const l = layer as LayerWithFeature
+    return l.feature
+  }
+
+  function aoEntrarCamada(e: L.LeafletMouseEvent): void {
+    const layer = e.target as LayerWithFeature
+    const feature = getFeatureFromLayer(layer)
+    if (!feature) return
+
+    const chave = feature.properties?.BAIRRO ?? ''
+    const nome = props.nomes[chave] ?? chave
+    const total = props.contagens[chave] ?? 0
+    const dados = props.bairrosDados[chave]
+
+    // Highlight visual
+    layer.setStyle(estiloHover(feature))
+    layer.bringToFront()
+
+    // Tooltip nativo do Leaflet
+    if (!tooltipAtual) {
+      tooltipAtual = L.tooltip({
+        permanent: false,
+        direction: 'top',
+        offset: [0, -10],
+        opacity: 0.95,
+        className: 'mapa-tooltip-bairro',
+      })
+    }
+    const publico = dados?.publicoTotal ?? 0
+    const pendentes = dados?.pendentes ?? 0
+    tooltipAtual
+      .setLatLng(e.latlng)
+      .setContent(
+        `<strong>${nome}</strong><br>` +
+        `Eventos: <strong>${total}</strong><br>` +
+        `Público estimado: <strong>${publico.toLocaleString('pt-BR')}</strong><br>` +
+        `Pendentes: <strong>${pendentes}</strong>`
+      )
+      .addTo(mapa!)
+
+    // Callback para painel externo (hover)
+    props.aoEntrarBairro?.({
+      nome,
+      total,
+      publicoTotal: publico,
+      pendentes,
+    })
+  }
+
+  function aoSairCamada(e: L.LeafletMouseEvent): void {
+    const layer = e.target as LayerWithFeature
+    const feature = getFeatureFromLayer(layer)
+    if (!feature) return
+
+    // Restaurar estilo base
+    layer.setStyle(estiloBase(feature))
+
+    // Remover tooltip
+    if (tooltipAtual) {
+      mapa?.closeTooltip(tooltipAtual)
+      tooltipAtual = null
+    }
+
+    // Callback para painel externo
+    props.aoSairBairro?.()
+  }
+
+  function aoClicarCamada(e: L.LeafletMouseEvent): void {
+    const layer = e.target as LayerWithFeature
+    const feature = getFeatureFromLayer(layer)
+    if (!feature) return
+
+    const chave = feature.properties?.BAIRRO ?? ''
+    const nome = props.nomes[chave] ?? chave
+    const total = props.contagens[chave] ?? 0
+    const dados = props.bairrosDados[chave] ?? {
+      publicoTotal: 0,
+      grandePorte: 0,
+      pendentes: 0,
+      autorizados: 0,
+      topLocal: null,
+    }
+
+    props.aoClicarBairro?.({
+      chave,
+      nome,
+      total,
+      publicoTotal: dados.publicoTotal,
+      grandePorte: dados.grandePorte,
+      pendentes: dados.pendentes,
+      autorizados: dados.autorizados,
+      topLocal: dados.topLocal,
+    })
+  }
+
+  async function aoMontar(el: Element | null): Promise<void> {
+    if (!el || mapa) return
+    const htmlEl = el as HTMLElement
+
+    try {
+      mapa = L.map(htmlEl, {
+        center: [-9.6658, -35.735], // Maceió
+        zoom: 11,
+        zoomControl: false,
+        attributionControl: false,
+        scrollWheelZoom: true,
+        doubleClickZoom: false,
+        boxZoom: false,
+      })
+
+      // Camada base OSM
+      L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+        maxZoom: 19,
+        attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>',
+      }).addTo(mapa)
+
+      // Carregar GeoJSON dos bairros
+      const resp = await fetch(urlBairros)
+      if (!resp.ok) throw new Error('Falha ao carregar GeoJSON dos bairros')
+      const geoJson = (await resp.json()) as FeatureCollection<Polygon>
+
+      camadaGeoJson = L.geoJSON(geoJson, {
+        style: estiloBaseTyped,
+        onEachFeature: (_feature, layer) => {
+          layer.on({
+            mouseover: aoEntrarCamada,
+            mouseout: aoSairCamada,
+            click: aoClicarCamada,
+          })
+        },
+      }).addTo(mapa)
+
+      // Fit bounds nos bairros com polígono
+      if (camadaGeoJson.getBounds().isValid()) {
+        mapa.fitBounds(camadaGeoJson.getBounds(), { padding: [20, 20] })
+      }
+
+      estado.value = 'PRONTO'
+    } catch (e) {
+      estado.value = 'ERRO'
+      mensagemErro.value = e instanceof Error ? e.message : 'Falha ao inicializar o mapa.'
+    }
+  }
 
   function zoomIn(): void {
-    map?.zoomIn()
+    mapa?.zoomIn()
   }
 
   function zoomOut(): void {
-    map?.zoomOut()
+    mapa?.zoomOut()
   }
 
-  return { estado, mensagemErro, painel, aoMontar, zoomIn, zoomOut }
+  // Reagir a mudanças de props (filtros, contagens, seleção)
+  watch(
+    [() => props.contagens, () => props.selecionados, () => props.bairroAtivo, () => props.bairrosDados],
+    () => {
+      if (!camadaGeoJson) return
+      camadaGeoJson.eachLayer((layer) => {
+        const feature = getFeatureFromLayer(layer)
+        if (!feature) return
+        const chave = feature.properties?.BAIRRO ?? ''
+        const ativo = props.bairroAtivo === chave
+        const selecionado = props.selecionados.includes(chave)
+        const total = props.contagens[chave] ?? 0
+        const pathLayer = layer as L.Path
+        pathLayer.setStyle({
+          fillColor: corDaContagem(total, props.faixas),
+          weight: ativo ? 3 : (selecionado ? 2 : 1),
+          opacity: ativo ? 1 : (selecionado ? 0.9 : 0.6),
+          color: ativo ? corSelecao : (selecionado ? corFiltro : '#ffffff'),
+          fillOpacity: total > 0 ? 0.75 : 0.25,
+        })
+      })
+    },
+    { deep: true },
+  )
+
+  onBeforeUnmount(() => {
+    if (mapa) {
+      mapa.remove()
+      mapa = null
+      camadaGeoJson = null
+    }
+  })
+
+  return {
+    estado,
+    mensagemErro,
+    painel,
+    aoMontar,
+    zoomIn,
+    zoomOut,
+  }
 }

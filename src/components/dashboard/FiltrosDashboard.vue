@@ -4,8 +4,9 @@ import { ROTULOS_STATUS } from '@/components/tabela/colunasEvento'
 import type { StatusEvento } from '@/types/evento'
 import type { Natureza } from '@/types/catalogo'
 import type { BairroFiltro } from '@/composables/useDashboard'
+import { ref, computed, onMounted, onBeforeUnmount } from 'vue'
 
-defineProps<{
+const props = defineProps<{
   anos: readonly number[]
   ano: number | null
   meses: readonly string[]
@@ -17,7 +18,7 @@ defineProps<{
   buscaBairro: string
 }>()
 
-defineEmits<{
+const emit = defineEmits<{
   (e: 'selecionar-ano', evento: Event): void
   (e: 'selecionar-mes', evento: Event): void
   (e: 'selecionar-status', evento: Event): void
@@ -26,102 +27,227 @@ defineEmits<{
   (e: 'alternar-bairro', chave: string): void
   (e: 'limpar'): void
 }>()
+
+const popoverAberto = ref(false)
+const popoverRef = ref<HTMLElement | null>(null)
+
+const bairrosSelecionados = computed(() =>
+  props.bairros.filter((b: BairroFiltro) => b.selecionado).map((b: BairroFiltro) => b.chave)
+)
+
+const totalBairros = computed(() => props.bairros.length)
+
+function fecharPopover(): void {
+  popoverAberto.value = false
+}
+
+function alternarBairroPopover(chave: string): void {
+  emit('alternar-bairro', chave)
+}
+
+function limparBairros(): void {
+  const selecionados = props.bairros.filter((b: BairroFiltro) => b.selecionado)
+  for (const b of selecionados) {
+    emit('alternar-bairro', b.chave)
+  }
+  fecharPopover()
+}
+
+function aoCliqueFora(evento: MouseEvent): void {
+  if (popoverRef.value && !popoverRef.value.contains(evento.target as Node)) {
+    fecharPopover()
+  }
+}
+
+onMounted(() => {
+  document.addEventListener('click', aoCliqueFora)
+})
+
+onBeforeUnmount(() => {
+  document.removeEventListener('click', aoCliqueFora)
+})
 </script>
 
 <template>
   <section class="filtros-dashboard cartao" aria-label="Filtros do dashboard">
     <div class="filtros-dashboard__linha">
-      <label class="filtros-dashboard__campo">
-        <span class="filtros-dashboard__rotulo">Ano</span>
+      <!-- Ano -->
+      <div class="filtros-dashboard__campo">
+        <label for="filtro-ano" class="filtros-dashboard__rotulo">Ano</label>
         <select
-          class="filtro"
-          :value="ano ?? 'todos'"
-          aria-label="Ano"
+          id="filtro-ano"
+          class="filtros-dashboard__select"
+          :value="ano === null ? 'todos' : String(ano)"
           @change="$emit('selecionar-ano', $event)"
         >
-          <option v-for="a in anos" :key="a" :value="a">{{ a }}</option>
           <option value="todos">Todos os anos</option>
+          <option v-for="a in anos" :key="a" :value="String(a)">{{ a }}</option>
         </select>
-      </label>
+      </div>
 
-      <label class="filtros-dashboard__campo">
-        <span class="filtros-dashboard__rotulo">Mês</span>
+      <!-- Mês -->
+      <div class="filtros-dashboard__campo">
+        <label for="filtro-mes" class="filtros-dashboard__rotulo">Mês</label>
         <select
-          class="filtro"
-          :value="mes ?? 'todos'"
-          aria-label="Mês"
+          id="filtro-mes"
+          class="filtros-dashboard__select"
+          :value="mes === null ? 'todos' : String(mes)"
           @change="$emit('selecionar-mes', $event)"
         >
           <option value="todos">Todos os meses</option>
-          <option v-for="(nome, i) in meses" :key="nome" :value="i + 1">{{ nome }}</option>
+          <option v-for="(m, i) in meses" :key="i + 1" :value="String(i + 1)">{{ m }}</option>
         </select>
-      </label>
+      </div>
 
-      <label class="filtros-dashboard__campo">
-        <span class="filtros-dashboard__rotulo">Status</span>
+      <!-- Status -->
+      <div class="filtros-dashboard__campo">
+        <label for="filtro-status" class="filtros-dashboard__rotulo">Status</label>
         <select
-          class="filtro"
+          id="filtro-status"
+          class="filtros-dashboard__select"
           :value="status"
-          aria-label="Status"
           @change="$emit('selecionar-status', $event)"
         >
           <option value="">Todos os status</option>
           <option v-for="s in STATUSES_EVENTO" :key="s" :value="s">{{ ROTULOS_STATUS[s] }}</option>
         </select>
-      </label>
+      </div>
 
-      <label class="filtros-dashboard__campo">
-        <span class="filtros-dashboard__rotulo">Natureza</span>
+      <!-- Natureza -->
+      <div class="filtros-dashboard__campo">
+        <label for="filtro-natureza" class="filtros-dashboard__rotulo">Natureza</label>
         <select
-          class="filtro"
+          id="filtro-natureza"
+          class="filtros-dashboard__select"
           :value="naturezaId"
-          aria-label="Natureza"
           @change="$emit('selecionar-natureza', $event)"
         >
           <option value="">Todas as naturezas</option>
           <option v-for="n in naturezas" :key="n.id" :value="n.id">{{ n.nome }}</option>
         </select>
-      </label>
+      </div>
+    </div>
 
-      <button type="button" class="limpar-filtros" @click="$emit('limpar')">
+    <!-- Bairros: Compacto com chips + popover -->
+    <div class="filtros-dashboard__linha filtros-dashboard__bairros">
+      <label class="filtros-dashboard__rotulo">Bairros</label>
+      <div class="filtros-dashboard__bairros-container">
+        <!-- Chips dos bairros selecionados -->
+        <div class="filtros-dashboard__chips" role="list" aria-label="Bairros selecionados">
+          <span
+            v-for="chave in bairrosSelecionados"
+            :key="chave"
+            class="filtros-dashboard__chip"
+            role="listitem"
+          >
+            <span class="filtros-dashboard__chip-nome">
+              {{ props.bairros.find(b => b.chave === chave)?.nome ?? chave }}
+            </span>
+            <button
+              type="button"
+              class="filtros-dashboard__chip-remover"
+              :aria-label="`Remover ${props.bairros.find(b => b.chave === chave)?.nome ?? chave}`"
+              @click="alternarBairroPopover(chave)"
+            >
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <line x1="18" y1="6" x2="6" y2="18" />
+                <line x1="6" y1="6" x2="18" y2="18" />
+              </svg>
+            </button>
+          </span>
+        </div>
+
+        <!-- Botão popover -->
+        <div ref="popoverRef" class="filtros-dashboard__popover-trigger">
+          <button
+            type="button"
+            class="filtros-dashboard__popover-btn"
+            :aria-expanded="popoverAberto"
+            :aria-controls="popoverAberto ? 'bairros-popover' : undefined"
+            aria-haspopup="listbox"
+            @click="popoverAberto = !popoverAberto"
+          >
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+              <path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z" />
+              <polyline points="9 22 9 12 15 12 15 22" />
+            </svg>
+            <span class="filtros-dashboard__popover-label">
+              {{ bairrosSelecionados.length === 0
+                ? `Todos (${totalBairros})`
+                : `${bairrosSelecionados.length} selecionado${bairrosSelecionados.length !== 1 ? 's' : ''}` }}
+            </span>
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+              <polyline points="6 9 12 15 18 9" />
+            </svg>
+          </button>
+
+          <!-- Popover com busca e lista -->
+          <div
+            v-if="popoverAberto"
+            id="bairros-popover"
+            class="filtros-dashboard__popover"
+            role="listbox"
+            aria-label="Selecionar bairros"
+          >
+            <div class="filtros-dashboard__popover-busca">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                <circle cx="11" cy="11" r="8" />
+                <line x1="21" y1="21" x2="16.65" y2="16.65" />
+              </svg>
+              <input
+                type="search"
+                class="filtros-dashboard__busca-input"
+                placeholder="Buscar bairro..."
+                :value="buscaBairro"
+                aria-label="Buscar bairro"
+                @input="$emit('atualizar-busca', $event)"
+              />
+            </div>
+            <div class="filtros-dashboard__popover-acoes">
+              <button
+                type="button"
+                class="botao botao--fantasma botao--pequeno"
+                :disabled="bairrosSelecionados.length === 0"
+                @click="limparBairros"
+              >
+                Limpar seleção
+              </button>
+            </div>
+            <ul class="filtros-dashboard__popover-lista" role="listbox">
+              <li
+                v-for="bairro in props.bairros"
+                :key="bairro.chave"
+                class="filtros-dashboard__popover-item"
+                :class="{ 'filtros-dashboard__popover-item--selecionado': bairro.selecionado }"
+                role="option"
+                :aria-selected="bairro.selecionado"
+                @click="alternarBairroPopover(bairro.chave)"
+              >
+                <span class="filtros-dashboard__popover-item-nome">{{ bairro.nome }}</span>
+                <svg
+                  v-if="bairro.selecionado"
+                  width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                  class="filtros-dashboard__popover-check"
+                  aria-hidden="true"
+                >
+                  <polyline points="20 6 9 17 4 12" />
+                </svg>
+              </li>
+            </ul>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Botão limpar todos os filtros -->
+    <div class="filtros-dashboard__acoes">
+      <button type="button" class="botao botao--fantasma" @click="$emit('limpar')">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+          <polyline points="3 6 5 6 21 6" />
+          <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2" />
+        </svg>
         Limpar filtros
       </button>
     </div>
-
-    <fieldset class="filtros-dashboard__bairros">
-      <legend class="filtros-dashboard__rotulo">Bairros</legend>
-      <label class="filtros-dashboard__busca">
-        <svg class="filtros-dashboard__busca-icone" viewBox="0 0 24 24" aria-hidden="true">
-          <path d="M11 4a7 7 0 1 1 0 14 7 7 0 0 1 0-14zM20 20l-3.5-3.5" />
-        </svg>
-        <input
-          type="search"
-          class="filtros-dashboard__busca-campo"
-          placeholder="Buscar bairro…"
-          aria-label="Buscar bairro"
-          :value="buscaBairro"
-          @input="$emit('atualizar-busca', $event)"
-        />
-      </label>
-      <ul class="filtros-dashboard__lista">
-        <li v-for="bairro in bairros" :key="bairro.chave">
-          <label
-            class="filtros-dashboard__bairro"
-            :class="{ 'filtros-dashboard__bairro--selecionado': bairro.selecionado }"
-          >
-            <input
-              type="checkbox"
-              class="filtros-dashboard__checkbox"
-              :checked="bairro.selecionado"
-              @change="$emit('alternar-bairro', bairro.chave)"
-            />
-            <span>{{ bairro.nome }}</span>
-          </label>
-        </li>
-        <li v-if="bairros.length === 0" class="filtros-dashboard__vazio">
-          Nenhum bairro encontrado.
-        </li>
-      </ul>
-    </fieldset>
   </section>
 </template>
