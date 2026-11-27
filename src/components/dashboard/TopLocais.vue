@@ -12,8 +12,8 @@ function formatarNumero(valor: number): string {
 }
 
 function formatarPublico(valor: number): string {
-  if (valor >= 1000000) return `${(valor / 1000000).toFixed(1)}M`
-  if (valor >= 1000) return `${(valor / 1000).toFixed(1)}K`
+  if (valor >= 1000000) return `${(valor / 1000000).toLocaleString('pt-BR', { maximumFractionDigits: 1 })} mi`
+  if (valor >= 1000) return `${(valor / 1000).toLocaleString('pt-BR', { maximumFractionDigits: 1 })} mil`
   return String(valor)
 }
 
@@ -24,6 +24,7 @@ const maxTotal = computed(() => Math.max(1, ...props.items.map((i: TopLocal) => 
   <section class="inteligencia-urbana" aria-labelledby="top-locais-titulo">
     <header class="inteligencia-urbana__cabecalho">
       <h3 id="top-locais-titulo" class="inteligencia-urbana__titulo">{{ titulo }}</h3>
+      <p class="top-locais__legenda">Aut. = autorizados · Pend. = pendentes</p>
     </header>
     <ul class="inteligencia-urbana__lista top-locais__lista" role="list">
       <li
@@ -37,18 +38,20 @@ const maxTotal = computed(() => Math.max(1, ...props.items.map((i: TopLocal) => 
           <span v-if="item.bairroNome" class="top-locais__bairro">{{ item.bairroNome }}</span>
         </div>
         <div class="top-locais__totais">
-          <span class="top-locais__eventos">{{ formatarNumero(item.total) }}</span>
-          <span class="top-locais__publico">{{ formatarPublico(item.publicoTotal) }}</span>
+          <span class="top-locais__eventos">{{ formatarNumero(item.total) }} evento{{ item.total !== 1 ? 's' : '' }}</span>
+          <span class="top-locais__publico">{{ formatarPublico(item.publicoTotal) }} pessoas</span>
         </div>
         <div class="top-locais__status">
           <span
             v-if="item.autorizados > 0"
             class="badge badge--sucesso top-locais__badge"
-          >{{ item.autorizados }} A</span>
+            :title="`${item.autorizados} evento${item.autorizados !== 1 ? 's' : ''} autorizado${item.autorizados !== 1 ? 's' : ''}`"
+          >{{ item.autorizados }} aut.</span>
           <span
             v-if="item.pendentes > 0"
             class="badge badge--alerta top-locais__badge"
-          >{{ item.pendentes }} P</span>
+            :title="`${item.pendentes} evento${item.pendentes !== 1 ? 's' : ''} pendente${item.pendentes !== 1 ? 's' : ''}`"
+          >{{ item.pendentes }} pend.</span>
         </div>
         <div
           class="top-locais__barra-container"

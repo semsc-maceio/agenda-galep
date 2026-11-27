@@ -3694,6 +3694,25 @@ tbody tr.tabela__rascunho--ativa:hover .tabela__celula {
   min-height: 0;
 }
 
+/* Mapa do dashboard em tela cheia: o card inteiro ocupa a viewport. */
+.dashboard__mapa-card.cartao--maximizado {
+  background: #fff;
+}
+
+.cartao--maximizado .dashboard__mapa-container {
+  display: grid;
+  grid-template-columns: 1fr 340px;
+  gap: 16px;
+  align-items: start;
+  flex: 1 1 auto;
+  min-height: 0;
+}
+
+.cartao--maximizado .dashboard__mapa-wrapper {
+  display: contents;
+  min-height: 0;
+}
+
 /* --- Calendário com altura fixa (base: novembro/2026, 5 linhas) --- */
 
 .calendario {
@@ -4093,6 +4112,13 @@ tbody tr.tabela__rascunho--ativa:hover .tabela__celula {
   grid-template-columns: 1fr;
 }
 
+.dashboard__mapa-card {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 16px 18px;
+}
+
 .dashboard__linha--inteligencia {
   grid-template-columns: repeat(2, 1fr);
 }
@@ -4110,6 +4136,29 @@ tbody tr.tabela__rascunho--ativa:hover .tabela__celula {
 
 .dashboard__secao-cabecalho {
   margin-bottom: 12px;
+}
+
+.dashboard__secao-cabecalho--mapa {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 0;
+  flex-wrap: nowrap;
+}
+
+.dashboard__secao-titulo {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  font-size: 15px;
+  font-weight: 700;
+  color: #101828;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  min-width: 0;
 }
 
 .dashboard__secao-titulo {
@@ -4443,7 +4492,13 @@ tbody tr.tabela__rascunho--ativa:hover .tabela__celula {
 
 /* --- Filtros Dashboard: Popover compacto (Marco 15) --- */
 .filtros-dashboard__bairros {
-  flex: 1 1 280px;
+  /* O pai é um flex column: `flex-basis` aqui vira ALTURA. Manter 0 evita
+     a faixa branca gigante que o valor 280px reservava. */
+  flex: 0 0 auto;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 4px;
+  width: 100%;
   min-width: 0;
 }
 
@@ -4458,7 +4513,6 @@ tbody tr.tabela__rascunho--ativa:hover .tabela__celula {
   display: flex;
   flex-wrap: wrap;
   gap: 6px;
-  min-height: 36px;
 }
 
 .filtros-dashboard__chip {
@@ -4712,9 +4766,15 @@ tbody tr.tabela__rascunho--ativa:hover .tabela__celula {
   gap: 8px;
 }
 
+.top-locais__legenda {
+  margin: 4px 0 0;
+  color: #667085;
+  font-size: 11px;
+}
+
 .top-locais__item {
   display: grid;
-  grid-template-columns: 28px 1fr auto auto 1fr;
+  grid-template-columns: 28px minmax(0, 1fr) auto auto;
   align-items: center;
   gap: 10px;
   padding: 8px 0;

@@ -256,16 +256,22 @@ const iconeMapa = `
       </section>
 
       <!-- Linha 3: Mapa + Painel de Detalhe do Bairro -->
-      <section class="dashboard__linha dashboard__linha--mapa" aria-labelledby="mapa-titulo">
+      <section
+        class="dashboard__mapa-card cartao"
+        :class="{ 'cartao--maximizado': maximizado }"
+        aria-labelledby="mapa-titulo"
+      >
+        <header class="dashboard__secao-cabecalho dashboard__secao-cabecalho--mapa">
+          <h2 id="mapa-titulo" class="dashboard__secao-titulo">
+            <!-- eslint-disable-next-line vue/no-v-html -->
+            <span aria-hidden="true" v-html="iconeMapa" />
+            Eventos por bairro — {{ rotuloPeriodoMapa }}
+          </h2>
+          <BotaoMaximizar :maximizado="maximizado" @alternar="alternarMaximizar" />
+        </header>
+
         <div class="dashboard__mapa-container">
           <div class="dashboard__mapa-wrapper">
-            <header class="dashboard__secao-cabecalho">
-              <h2 id="mapa-titulo" class="dashboard__secao-titulo">
-                <!-- eslint-disable-next-line vue/no-v-html -->
-                <span aria-hidden="true" v-html="iconeMapa" />
-                Eventos por bairro — {{ rotuloPeriodoMapa }}
-              </h2>
-            </header>
             <MapaCoropletico
               :contagens="contagensMapa"
               :nomes="nomesMapa"
@@ -325,7 +331,5 @@ const iconeMapa = `
       <h3>Nenhum evento no filtro atual</h3>
       <p>Ajuste os filtros acima ou <button type="button" class="link" @click="limparFiltros">limpe todos</button> para ver o panorama completo.</p>
     </div>
-
-    <BotaoMaximizar v-if="!maximizado" :maximizado="false" @alternar="alternarMaximizar" />
   </main>
 </template>

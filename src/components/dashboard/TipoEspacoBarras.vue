@@ -12,8 +12,8 @@ function formatarNumero(valor: number): string {
 }
 
 function formatarPublico(valor: number): string {
-  if (valor >= 1000000) return `${(valor / 1000000).toFixed(1)}M`
-  if (valor >= 1000) return `${(valor / 1000).toFixed(1)}K`
+  if (valor >= 1000000) return `${(valor / 1000000).toLocaleString('pt-BR', { maximumFractionDigits: 1 })} mi`
+  if (valor >= 1000) return `${(valor / 1000).toLocaleString('pt-BR', { maximumFractionDigits: 1 })} mil`
   return String(valor)
 }
 

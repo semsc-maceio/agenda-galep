@@ -88,6 +88,7 @@ export function useMapaCoropletico(
   let mapa: L.Map | null = null
   let camadaGeoJson: L.GeoJSON | null = null
   let tooltipAtual: L.Tooltip | null = null
+  let observadorTamanho: ResizeObserver | null = null
 
   const corFiltro = '#0b5cad' // cor institucional para bairros filtrados
   const corSelecao = '#b42318' // vermelho para o bairro aberto no painel
@@ -146,6 +147,31 @@ export function useMapaCoropletico(
   function getFeatureFromLayer(layer: L.Layer): Feature<Polygon> | undefined {
     const l = layer as LayerWithFeature
     return l.feature
+  }
+
+  /**
+   * Enquadra o mapa nos bairros que têm eventos no filtro atual; sem eventos,
+   * mostra todos. `maxZoom` evita que um único bairro ocupe a tela inteira.
+   * Também força o Leaflet a recalcular o tamanho (importante ao maximizar).
+   */
+  function ajustarVisao(): void {
+    if (!mapa || !camadaGeoJson) return
+    mapa.invalidateSize()
+
+    const comEventos = L.latLngBounds([])
+    camadaGeoJson.eachLayer((layer) => {
+      const feature = getFeatureFromLayer(layer)
+      if (!feature) return
+      const chave = feature.properties?.BAIRRO ?? ''
+      if ((props.contagens[chave] ?? 0) <= 0) return
+      const caixa = (layer as L.Polygon).getBounds()
+      if (caixa.isValid()) comEventos.extend(caixa)
+    })
+
+    const alvo = comEventos.isValid() ? comEventos : camadaGeoJson.getBounds()
+    if (alvo.isValid()) {
+      mapa.fitBounds(alvo, { padding: [24, 24], maxZoom: 13 })
+    }
   }
 
   function aoEntrarCamada(e: L.LeafletMouseEvent): void {
@@ -276,12 +302,24 @@ export function useMapaCoropletico(
         },
       }).addTo(mapa)
 
-      // Fit bounds nos bairros com polígono
-      if (camadaGeoJson.getBounds().isValid()) {
-        mapa.fitBounds(camadaGeoJson.getBounds(), { padding: [20, 20] })
-      }
-
+      // Enquadra nos bairros com eventos (ou em todos, se o filtro estiver vazio).
+      let primeiroAjuste = true
+      ajustarVisao()
       estado.value = 'PRONTO'
+
+      // Ao maximizar/restaurar ou redimensionar a janela o Leaflet precisa
+      // recalcular o tamanho; sem isso os tiles ficam cortados.
+      if (typeof ResizeObserver !== 'undefined') {
+        observadorTamanho = new ResizeObserver(() => {
+          if (!mapa) return
+          mapa.invalidateSize()
+          if (primeiroAjuste) {
+            primeiroAjuste = false
+            ajustarVisao()
+          }
+        })
+        observadorTamanho.observe(htmlEl)
+      }
     } catch (e) {
       estado.value = 'ERRO'
       mensagemErro.value = e instanceof Error ? e.message : 'Falha ao inicializar o mapa.'
@@ -321,7 +359,16 @@ export function useMapaCoropletico(
     { deep: true },
   )
 
+  // Reenquadra quando o filtro muda (nova distribuição de eventos).
+  watch(
+    () => props.contagens,
+    () => { ajustarVisao() },
+    { deep: true },
+  )
+
   onBeforeUnmount(() => {
+    observadorTamanho?.disconnect()
+    observadorTamanho = null
     if (mapa) {
       mapa.remove()
       mapa = null

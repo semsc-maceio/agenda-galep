@@ -133,7 +133,12 @@ onBeforeUnmount(() => {
       <label class="filtros-dashboard__rotulo">Bairros</label>
       <div class="filtros-dashboard__bairros-container">
         <!-- Chips dos bairros selecionados -->
-        <div class="filtros-dashboard__chips" role="list" aria-label="Bairros selecionados">
+        <div
+          v-if="bairrosSelecionados.length > 0"
+          class="filtros-dashboard__chips"
+          role="list"
+          aria-label="Bairros selecionados"
+        >
           <span
             v-for="chave in bairrosSelecionados"
             :key="chave"
