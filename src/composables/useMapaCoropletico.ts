@@ -75,6 +75,7 @@ export interface UseMapaCoropleticoReturn {
   readonly aoMontar: (el: Element | null) => Promise<void>
   readonly zoomIn: () => void
   readonly zoomOut: () => void
+  readonly redimensionar: () => void
 }
 
 export function useMapaCoropletico(
@@ -359,12 +360,21 @@ export function useMapaCoropletico(
     { deep: true },
   )
 
-  // Reenquadra quando o filtro muda (nova distribuição de eventos).
+  // Reenquadra quando o filtro muda (nova distribuição de eventos) ou quando
+  // a visualização é maximizada/restaurada (Leaflet precisa recalcular o mapa).
   watch(
-    () => props.contagens,
+    [() => props.contagens, () => props.bairroAtivo, () => props.maximo],
     () => { ajustarVisao() },
     { deep: true },
   )
+
+  /** Força o Leaflet a recalcular o tamanho e reenquadrar o mapa. Chamar ao
+   * maximizar/restaurar a visualização ou ao redimensionar a janela. */
+  function redimensionar(): void {
+    if (!mapa) return
+    mapa.invalidateSize()
+    ajustarVisao()
+  }
 
   onBeforeUnmount(() => {
     observadorTamanho?.disconnect()
@@ -383,5 +393,6 @@ export function useMapaCoropletico(
     aoMontar,
     zoomIn,
     zoomOut,
+    redimensionar,
   }
 }

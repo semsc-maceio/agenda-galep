@@ -3700,9 +3700,11 @@ tbody tr.tabela__rascunho--ativa:hover .tabela__celula {
 }
 
 .cartao--maximizado .dashboard__mapa-container {
+  /* No modo mapa em tela cheia o painel lateral fica oculto, então o mapa
+     ocupa 100% da largura. */
   display: grid;
-  grid-template-columns: 1fr 340px;
-  gap: 16px;
+  grid-template-columns: 1fr;
+  gap: 0;
   align-items: start;
   flex: 1 1 auto;
   min-height: 0;
@@ -3711,6 +3713,12 @@ tbody tr.tabela__rascunho--ativa:hover .tabela__celula {
 .cartao--maximizado .dashboard__mapa-wrapper {
   display: contents;
   min-height: 0;
+}
+
+/* Painel lateral do bairro oculto no modo maximizado: não ocupa espaço. */
+.cartao--maximizado .bairro-detalhe,
+.cartao--maximizado .bairro-detalhe--ranking {
+  display: none;
 }
 
 /* --- Calendário com altura fixa (base: novembro/2026, 5 linhas) --- */

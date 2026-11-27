@@ -1,9 +1,13 @@
 <script setup lang="ts">
-import { onMounted, onBeforeUnmount, ref } from 'vue'
+import { onMounted, onBeforeUnmount, ref, watch } from 'vue'
 import LegendaMapa from '@/components/dashboard/LegendaMapa.vue'
 import { useMapaCoropletico } from '@/composables/useMapaCoropletico'
 import type { FaixaEscala } from '@/utils/escalaMapa'
 import type { BairroMapa } from '@/types/dashboard'
+
+export interface MapaCoropleticoInstance {
+  redimensionar(): void
+}
 
 const props = defineProps<{
   /** Contagem de eventos por chave de bairro; ausência = 0. */
@@ -36,9 +40,11 @@ const emit = defineEmits<{
 
 const mapaContainer = ref<HTMLElement | null>(null)
 
-const { estado, mensagemErro, aoMontar, zoomIn, zoomOut } = useMapaCoropletico(props, {
+const { estado, mensagemErro, aoMontar, zoomIn, zoomOut, redimensionar } = useMapaCoropletico(props, {
   aoClicarBairro: (bairro: BairroMapa) => emit('selecionar-bairro', bairro),
 })
+
+defineExpose({ redimensionar })
 
 // Montar o mapa quando o container estiver disponível
 onMounted(() => {
@@ -50,6 +56,14 @@ onMounted(() => {
 onBeforeUnmount(() => {
   mapaContainer.value = null
 })
+
+// Sempre que o componente for renderizado (incluindo ao maximizar/restaurar)
+// o Leaflet precisa recalcular o tamanho do mapa.
+watch(
+  () => props.bairroAtivo,
+  () => { redimensionar() },
+  { immediate: false },
+)
 </script>
 
 <template>

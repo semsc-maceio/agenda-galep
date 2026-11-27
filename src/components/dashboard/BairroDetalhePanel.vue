@@ -4,6 +4,8 @@ import type { BairroMapa } from '@/types/dashboard'
 defineProps<{
   bairro: BairroMapa | null
   ranking: readonly BairroMapa[]
+  /** Oculta o ranking de top 5 (útil em modo mapa em tela cheia). */
+  ocultar?: boolean
 }>()
 
 defineEmits<{
@@ -135,7 +137,7 @@ function formatarPublico(valor: number): string {
     </div>
   </aside>
 
-  <aside v-else class="bairro-detalhe bairro-detalhe--ranking" aria-label="Ranking de bairros" role="region">
+  <aside v-if="!ocultar && !bairro" class="bairro-detalhe bairro-detalhe--ranking" aria-label="Ranking de bairros" role="region">
     <header class="bairro-detalhe__cabecalho bairro-detalhe__cabecalho--ranking">
       <h3 class="bairro-detalhe__nome">Top 5 Bairros</h3>
     </header>

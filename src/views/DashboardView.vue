@@ -2,12 +2,12 @@
 import CartaoResumo from '@/components/dashboard/CartaoResumo.vue'
 import CartaoKPI from '@/components/dashboard/CartaoKPI.vue'
 import FiltrosDashboard from '@/components/dashboard/FiltrosDashboard.vue'
-import MapaCoropletico from '@/components/dashboard/MapaCoropletico.vue'
+import MapaCoropletico, { type MapaCoropleticoInstance } from '@/components/dashboard/MapaCoropletico.vue'
 import BairroDetalhePanel from '@/components/dashboard/BairroDetalhePanel.vue'
 import TipoEspacoBarras from '@/components/dashboard/TipoEspacoBarras.vue'
 import TopLocais from '@/components/dashboard/TopLocais.vue'
 import BotaoMaximizar from '@/components/ui/BotaoMaximizar.vue'
-import { computed } from 'vue'
+import { computed, ref, watch } from 'vue'
 import { useDashboard } from '@/composables/useDashboard'
 import type { BairroMapa } from '@/types/dashboard'
 
@@ -54,6 +54,18 @@ const bairrosDadosMapa = computed(() => {
   }
   return mapa
 })
+
+const mapaCoropletico = ref<MapaCoropleticoInstance | null>(null)
+
+// Sempre que maximiza/restaura o mapa o Leaflet precisa recalcular o tamanho.
+watch(
+  maximizado,
+  () => {
+    setTimeout(() => {
+      mapaCoropletico.value?.redimensionar()
+    }, 120)
+  },
+)
 
 // Ranking exibido no painel lateral quando nenhum bairro está selecionado.
 const rankingBairros = computed(() => dados.value?.mapa.porBairro ?? [])
@@ -273,6 +285,7 @@ const iconeMapa = `
         <div class="dashboard__mapa-container">
           <div class="dashboard__mapa-wrapper">
             <MapaCoropletico
+              ref="mapaCoropletico"
               :contagens="contagensMapa"
               :nomes="nomesMapa"
               :selecionados="bairrosSelecionados"
@@ -289,6 +302,7 @@ const iconeMapa = `
           <BairroDetalhePanel
             :bairro="bairroSelecionado"
             :ranking="rankingBairros"
+            :ocultar="maximizado"
             @filtrar="aoFiltrarPorBairro"
             @ir-tabela="aoIrTabelaBairro"
             @ir-calendario="aoIrCalendarioBairro"
