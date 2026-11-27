@@ -76,6 +76,7 @@ export interface UseMapaCoropleticoReturn {
   readonly zoomIn: () => void
   readonly zoomOut: () => void
   readonly redimensionar: () => void
+  readonly garantirMapa: () => void
 }
 
 export function useMapaCoropletico(
@@ -90,6 +91,7 @@ export function useMapaCoropletico(
   let camadaGeoJson: L.GeoJSON | null = null
   let tooltipAtual: L.Tooltip | null = null
   let observadorTamanho: ResizeObserver | null = null
+  let htmlElRef: Element | null = null
 
   const corFiltro = '#0b5cad' // cor institucional para bairros filtrados
   const corSelecao = '#b42318' // vermelho para o bairro aberto no painel
@@ -269,6 +271,7 @@ export function useMapaCoropletico(
   async function aoMontar(el: Element | null): Promise<void> {
     if (!el || mapa) return
     const htmlEl = el as HTMLElement
+    htmlElRef = htmlEl
 
     try {
       mapa = L.map(htmlEl, {
@@ -371,9 +374,20 @@ export function useMapaCoropletico(
   /** Força o Leaflet a recalcular o tamanho e reenquadrar o mapa. Chamar ao
    * maximizar/restaurar a visualização ou ao redimensionar a janela. */
   function redimensionar(): void {
-    if (!mapa) return
+    if (!mapa) {
+      // Se o mapa ainda não foi inicializado (container existe mas o mapa
+      // não), remontar para garantir renderização.
+      return
+    }
     mapa.invalidateSize()
     ajustarVisao()
+  }
+
+  /** Tenta remontar o mapa se o container existir mas o mapa não foi criado. */
+  function garantirMapa(): void {
+    if (!mapa && htmlElRef && !estado.value.startsWith('ERRO')) {
+      void aoMontar(htmlElRef)
+    }
   }
 
   onBeforeUnmount(() => {
@@ -394,5 +408,6 @@ export function useMapaCoropletico(
     zoomIn,
     zoomOut,
     redimensionar,
+    garantirMapa,
   }
 }

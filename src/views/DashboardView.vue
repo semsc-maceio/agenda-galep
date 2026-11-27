@@ -62,6 +62,7 @@ watch(
   maximizado,
   async () => {
     await nextTick()
+    mapaCoropletico.value?.garantirMapa()
     mapaCoropletico.value?.redimensionar()
   },
 )

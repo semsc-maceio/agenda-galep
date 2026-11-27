@@ -7,6 +7,7 @@ import type { BairroMapa } from '@/types/dashboard'
 
 export interface MapaCoropleticoInstance {
   redimensionar(): void
+  garantirMapa(): void
 }
 
 const props = defineProps<{
@@ -40,11 +41,11 @@ const emit = defineEmits<{
 
 const mapaContainer = ref<HTMLElement | null>(null)
 
-const { estado, mensagemErro, aoMontar, zoomIn, zoomOut, redimensionar } = useMapaCoropletico(props, {
+const { estado, mensagemErro, aoMontar, zoomIn, zoomOut, redimensionar, garantirMapa } = useMapaCoropletico(props, {
   aoClicarBairro: (bairro: BairroMapa) => emit('selecionar-bairro', bairro),
 })
 
-defineExpose({ redimensionar })
+defineExpose({ redimensionar, garantirMapa })
 
 // Montar o mapa quando o container estiver disponível
 onMounted(() => {
