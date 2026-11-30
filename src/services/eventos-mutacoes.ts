@@ -109,20 +109,20 @@ function montarPeriodos(intervalos: readonly IntervaloAbsoluto[]): readonly stri
 
 /**
  * Verificação prévia (RPC `conflitos_previstos`): eventos ativos do mesmo
- * local cuja ocupação se sobrepõe aos intervalos do rascunho. `ignorarId`
+ * bairro cuja ocupação se sobrepõe aos intervalos do rascunho. `ignorarId`
  * exclui o próprio evento em edição.
  */
 export async function verificarConflitos(
-  endereco: string,
+  bairro: string,
   intervalos: readonly IntervaloAbsoluto[],
   ignorarId: string | null,
   abortSignal?: AbortSignal,
 ): Promise<readonly ConflitoPrevisto[]> {
-  if (endereco.trim().length === 0 || intervalos.length === 0) return []
+  if (bairro.trim().length === 0 || intervalos.length === 0) return []
   // biome-ignore lint/suspicious/noExplicitAny: supabase.rpc options type não expõe abortSignal mas fetch aceita
   const options = { abortSignal } as Record<string, unknown>
   const { data, error } = await supabase.rpc('conflitos_previstos', {
-    p_endereco: endereco,
+    p_bairro: bairro,
     p_periodos: montarPeriodos(intervalos),
     p_ignorar: ignorarId,
   }, options)

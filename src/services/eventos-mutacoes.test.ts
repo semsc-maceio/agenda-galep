@@ -20,11 +20,11 @@ describe('verificarConflitos', () => {
     rpc.mockReset()
   })
 
-  it('envia endereço, intervalos e evento ignorado à RPC', async () => {
+  it('envia bairro, intervalos e evento ignorado à RPC', async () => {
     rpc.mockResolvedValue({ data: [], error: null } as never)
-    await verificarConflitos('BURACO DA BRUXA', [PERIODO], 'evento-1')
+    await verificarConflitos('CENTRO', [PERIODO], 'evento-1')
     expect(rpc).toHaveBeenCalledWith('conflitos_previstos', {
-      p_endereco: 'BURACO DA BRUXA',
+      p_bairro: 'CENTRO',
       p_periodos: ['[1970-01-01T00:00:00-03:00,1970-01-01T01:00:00-03:00)'],
       p_ignorar: 'evento-1',
     }, { abortSignal: undefined })
@@ -44,7 +44,7 @@ describe('verificarConflitos', () => {
       ],
       error: null,
     } as never)
-    const lista = await verificarConflitos('BAR BURACO DA BRUXA', [PERIODO], null)
+    const lista = await verificarConflitos('CENTRO', [PERIODO], null)
     expect(lista).toEqual([
       {
         eventoId: 'e1',
@@ -57,9 +57,9 @@ describe('verificarConflitos', () => {
     ])
   })
 
-  it('não chama a RPC sem endereço ou sem intervalo', async () => {
+  it('não chama a RPC sem bairro ou sem intervalo', async () => {
     await expect(verificarConflitos('   ', [PERIODO], null)).resolves.toEqual([])
-    await expect(verificarConflitos('RUA X', [], null)).resolves.toEqual([])
+    await expect(verificarConflitos('CENTRO', [], null)).resolves.toEqual([])
     expect(rpc).not.toHaveBeenCalled()
   })
 })
