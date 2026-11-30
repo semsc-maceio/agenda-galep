@@ -76,6 +76,8 @@ export function filtrarEventos<Item extends {
   readonly naturezaId: string
   readonly tipoEspacoId: string | null
   readonly grandePorte: boolean
+  readonly bairroId?: string | null
+  readonly bairroTexto?: string
 }>(
   linhas: readonly LinhaTabela<Item>[],
   filtros: FiltrosEvento,
@@ -84,6 +86,7 @@ export function filtrarEventos<Item extends {
   const naturezaAtiva = filtros.naturezaIds.length > 0
   const tipoAtivo = filtros.tipoEspacoIds.length > 0
   const porteAtivo = filtros.grandePorte !== null
+  const bairroAtivo = filtros.bairroIds.length > 0
 
   return linhas.filter((linha) => {
     const evento = linha.item
@@ -91,6 +94,15 @@ export function filtrarEventos<Item extends {
     if (naturezaAtiva && !filtros.naturezaIds.includes(evento.naturezaId)) return false
     if (tipoAtivo && !filtros.tipoEspacoIds.includes(evento.tipoEspacoId ?? '')) return false
     if (porteAtivo && evento.grandePorte !== filtros.grandePorte) return false
+    if (bairroAtivo) {
+      const bairroIdIgual =
+        evento.bairroId !== null && filtros.bairroIds.includes(evento.bairroId as string)
+      if (bairroIdIgual) return true
+      // Fallback: casar pelo texto do bairro (eventos importados sem bairroId preenchido).
+      const chaveBairroEvento = chaveComparacao(evento.bairroTexto ?? '')
+      const bairroTextoIgual = filtros.bairroIds.some((id) => chaveComparacao(id) === chaveBairroEvento)
+      if (!bairroTextoIgual) return false
+    }
     return true
   })
 }
@@ -101,7 +113,8 @@ export function temFiltroAtivo(filtros: FiltrosEvento): boolean {
     filtros.status.length > 0 ||
     filtros.naturezaIds.length > 0 ||
     filtros.tipoEspacoIds.length > 0 ||
-    filtros.grandePorte !== null
+    filtros.grandePorte !== null ||
+    filtros.bairroIds.length > 0
   )
 }
 

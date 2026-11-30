@@ -20,6 +20,8 @@ import { construirCalendario } from '@/utils/calendario'
 import { indiceDeConflitos, ROTULOS_TIPO_CONFLITO } from '@/utils/kanban'
 import { adicionarDias, deInstante, hojeMaceio } from '@/utils/datas'
 import { DIAS_SEMANA_PT, formatarDataBR, formatarMesAno, MESES_PT, nomeMes } from '@/utils/formatacao'
+import { createRpcCache, TTL } from './useRpcCache'
+import { chaveComparacao } from '@/utils/normalizacao'
 
 /**
  * Estado da visão Calendário (RF-1): grade mensal com navegação por mês/ano,
@@ -81,6 +83,7 @@ export interface CalendarioApi {
   readonly naturezas: Ref<readonly Natureza[]>
   readonly tiposEspaco: Ref<readonly TipoEspaco[]>
   readonly bairros: Ref<readonly Bairro[]>
+  readonly bairroIdSelecionado: Ref<string>
   readonly eAdmin: ComputedRef<boolean>
   readonly dataInicial: Ref<DataISO>
   readonly modoEdicao: Ref<ModoEdicao>
@@ -123,6 +126,7 @@ export function useCalendario(): CalendarioApi {
   const naturezas = ref<readonly Natureza[]>([])
   const tiposEspaco = ref<readonly TipoEspaco[]>([])
   const bairros = ref<readonly Bairro[]>([])
+  const bairroIdSelecionado = ref<string>('')
 
   const diaAberto = ref<DataISO | null>(null)
   const erroDia = ref<string>('')
@@ -137,6 +141,11 @@ export function useCalendario(): CalendarioApi {
     if (Number.isInteger(anoQuery) && anoQuery >= 1970 && anoQuery <= 2999) ano.value = anoQuery
     const mesQuery = Number(query.mes)
     if (Number.isInteger(mesQuery) && mesQuery >= 1 && mesQuery <= 12) mes.value = mesQuery
+    else if (mes.value === null) mes.value = new Date().getMonth() + 1
+    const bairroQuery = query.bairro
+    if (typeof bairroQuery === 'string' && bairroQuery.length > 0) {
+      bairroIdSelecionado.value = bairroQuery
+    }
   }
 
   aplicarQuery(route.query as Record<string, unknown>)
@@ -148,7 +157,7 @@ export function useCalendario(): CalendarioApi {
     },
   )
 
-  watch([ano, mes], () => {
+  watch([ano, mes, bairroIdSelecionado], () => {
     void router.replace({
       query: { ...route.query, ano: String(ano.value), mes: String(mes.value) },
     })
@@ -210,13 +219,18 @@ export function useCalendario(): CalendarioApi {
   // -------------------------------------------------------------------------
   // Catálogos (filtros do modal do dia e formulário)
   // -------------------------------------------------------------------------
+  // Cache TTL: catálogos 5 min, anos 10 min
+  const cacheNaturezas = createRpcCache<readonly Natureza[]>()
+  const cacheBairros = createRpcCache<readonly Bairro[]>()
+  const cacheTiposEspaco = createRpcCache<readonly TipoEspaco[]>()
+  const cacheAnos = createRpcCache<readonly number[]>()
 
   async function carregarAuxiliares(): Promise<void> {
     const [listaNaturezas, listaTipos, listaAnos, listaBairros] = await Promise.allSettled([
-      carregarNaturezas(),
-      carregarTiposEspaco(),
-      anosDisponiveis(),
-      carregarBairros(),
+      cacheNaturezas.getOrFetch({}, carregarNaturezas, TTL.CATALOGO),
+      cacheTiposEspaco.getOrFetch({}, carregarTiposEspaco, TTL.CATALOGO),
+      cacheAnos.getOrFetch({}, anosDisponiveis, TTL.ANOS),
+      cacheBairros.getOrFetch({}, carregarBairros, TTL.CATALOGO),
     ])
     if (listaNaturezas.status === 'fulfilled') naturezas.value = listaNaturezas.value
     if (listaTipos.status === 'fulfilled') tiposEspaco.value = listaTipos.value
@@ -239,10 +253,18 @@ export function useCalendario(): CalendarioApi {
     construirCalendario(
       ano.value,
       mes.value,
-      dadosMes.value?.eventos ?? [],
+      eventosFiltrados.value,
       dadosMes.value?.ocorrencias ?? new Map(),
     ),
   )
+
+  /** Eventos do mês, filtrados por bairro quando há ?bairro= na URL. */
+  const eventosFiltrados = computed<readonly Evento[]>(() => {
+    const eventos = dadosMes.value?.eventos ?? []
+    if (!bairroIdSelecionado.value) return eventos
+    const chaveBairro = chaveComparacao(bairroIdSelecionado.value)
+    return eventos.filter((e) => e.bairroId === bairroIdSelecionado.value || chaveComparacao(e.bairroTexto) === chaveBairro)
+  })
 
   const semanas = computed<readonly (readonly DiaCalendario[])[]>(() => {
     const prefixo = `${ano.value}-${String(mes.value).padStart(2, '0')}-`
@@ -633,5 +655,6 @@ export function useCalendario(): CalendarioApi {
     limparMensagem: edicao.limparMensagem,
     aoCriadoNoDia,
     irParaMesDaMensagem,
+    bairroIdSelecionado,
   }
 }

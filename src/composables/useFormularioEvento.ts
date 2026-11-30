@@ -211,9 +211,11 @@ export function useFormularioEvento(
 
   // -------------------------------------------------------------------------
   // Prévia de conflitos (debounce): só vale a última resposta.
+  // Usa AbortController para cancelar RPCs em voo (evita race conditions
+  // e economiza banda/CPU em hardware modesto).
   // -------------------------------------------------------------------------
 
-  let tokenConflitos = 0
+  let abortController: AbortController | null = null
   let timerConflitos: ReturnType<typeof setTimeout> | undefined
 
   async function conferirConflitos(): Promise<void> {
@@ -227,7 +229,11 @@ export function useFormularioEvento(
       impedimentosPrevistos.value = []
       return
     }
-    const meuToken = ++tokenConflitos
+    // Cancela RPC anterior se ainda estiver em voo
+    abortController?.abort()
+    abortController = new AbortController()
+    const signal = abortController.signal
+
     conferindoConflitos.value = true
     erroConflito.value = ''
     locaisParecidos.value = []
@@ -237,12 +243,13 @@ export function useFormularioEvento(
           campos.value.endereco,
           atual.ocupacao,
           props.evento?.id ?? null,
+          signal,
         ),
-        verificarImpedimentos(campos.value.endereco, atual.ocupacao).catch(
+        verificarImpedimentos(campos.value.endereco, atual.ocupacao, signal).catch(
           () => [] as readonly ImpedimentoPrevisto[],
         ),
       ])
-      if (meuToken !== tokenConflitos) return
+      if (signal.aborted) return
       conflitos.value = lista
       conflitosConferidos.value = true
       impedimentosPrevistos.value = impedimentos ?? []
@@ -258,18 +265,19 @@ export function useFormularioEvento(
           campos.value.endereco,
           atual.ocupacao,
           props.evento?.id ?? null,
+          signal,
         )
-        if (meuToken !== tokenConflitos) return
+        if (signal.aborted) return
         locaisParecidos.value = parecidos
       } catch {
-        if (meuToken !== tokenConflitos) return
+        if (signal.aborted) return
         locaisParecidos.value = []
       }
     } catch (e) {
-      if (meuToken !== tokenConflitos) return
+      if (signal.aborted) return
       erroConflito.value = e instanceof Error ? e.message : 'Falha ao verificar conflitos.'
     } finally {
-      if (meuToken === tokenConflitos) conferindoConflitos.value = false
+      if (!signal.aborted) conferindoConflitos.value = false
     }
   }
 
@@ -291,6 +299,7 @@ export function useFormularioEvento(
   )
 
   onScopeDispose(() => {
+    abortController?.abort()
     if (timerConflitos !== undefined) clearTimeout(timerConflitos)
   })
 

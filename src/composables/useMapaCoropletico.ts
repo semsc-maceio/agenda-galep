@@ -1,8 +1,11 @@
 import { onBeforeUnmount, ref, watch, type Ref } from 'vue'
+import { markRaw } from 'vue'
 import L from 'leaflet'
 import type { Feature, FeatureCollection, Polygon } from 'geojson'
 import { corDaContagem, type FaixaEscala } from '@/utils/escalaMapa'
-import urlBairros from '@/assets/geo/bairros.json?url'
+
+// GeoJSON servido de public/geo/ (comprimido pela Vercel Edge com Brotli)
+const urlBairros = '/geo/bairros.json'
 
 /**
  * Mapa coroplético por bairro (RF-3.2/RF-3.3). O GeoJSON dos bairros de
@@ -293,7 +296,7 @@ export function useMapaCoropletico(
       // Carregar GeoJSON dos bairros
       const resp = await fetch(urlBairros)
       if (!resp.ok) throw new Error('Falha ao carregar GeoJSON dos bairros')
-      const geoJson = (await resp.json()) as FeatureCollection<Polygon>
+      const geoJson = markRaw((await resp.json()) as FeatureCollection<Polygon>)
 
       camadaGeoJson = L.geoJSON(geoJson, {
         style: estiloBaseTyped,

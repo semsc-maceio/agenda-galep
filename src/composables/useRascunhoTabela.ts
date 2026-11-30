@@ -256,13 +256,16 @@ export function useRascunhoTabela(opcoes: RascunhoTabelaOpcoes): RascunhoTabelaA
 
   // -------------------------------------------------------------------------
   // Prévia de conflitos (debounce): só a última resposta vale.
+  // Usa AbortController para cancelar RPCs em voo (evita race conditions
+  // e economiza banda/CPU em hardware modesto).
   // -------------------------------------------------------------------------
 
-  let tokenConflitos = 0
+  let abortController: AbortController | null = null
   let timerConflitos: ReturnType<typeof setTimeout> | undefined
 
   function cancelarConflitos(): void {
-    tokenConflitos += 1
+    abortController?.abort()
+    abortController = null
     if (timerConflitos !== undefined) {
       clearTimeout(timerConflitos)
       timerConflitos = undefined
@@ -282,18 +285,22 @@ export function useRascunhoTabela(opcoes: RascunhoTabelaOpcoes): RascunhoTabelaA
       impedimentosPrevistos.value = []
       return
     }
-    const meuToken = ++tokenConflitos
+    // Cancela RPC anterior se ainda estiver em voo
+    abortController?.abort()
+    abortController = new AbortController()
+    const signal = abortController.signal
+
     conferindoConflitos.value = true
     erroConflito.value = ''
     locaisParecidos.value = []
     try {
       const [lista, impedimentos] = await Promise.all([
-        verificarConflitos(campos.value.endereco, atual.ocupacao, null),
-        verificarImpedimentos(campos.value.endereco, atual.ocupacao).catch(
+        verificarConflitos(campos.value.endereco, atual.ocupacao, null, signal),
+        verificarImpedimentos(campos.value.endereco, atual.ocupacao, signal).catch(
           () => [] as readonly ImpedimentoPrevisto[],
         ),
       ])
-      if (meuToken !== tokenConflitos) return
+      if (signal.aborted) return
       conflitos.value = lista
       conflitosConferidos.value = true
       impedimentosPrevistos.value = impedimentos ?? []
@@ -309,18 +316,19 @@ export function useRascunhoTabela(opcoes: RascunhoTabelaOpcoes): RascunhoTabelaA
           campos.value.endereco,
           atual.ocupacao,
           null,
+          signal,
         )
-        if (meuToken !== tokenConflitos) return
+        if (signal.aborted) return
         locaisParecidos.value = parecidos
       } catch {
-        if (meuToken !== tokenConflitos) return
+        if (signal.aborted) return
         locaisParecidos.value = []
       }
     } catch (e) {
-      if (meuToken !== tokenConflitos) return
+      if (signal.aborted) return
       erroConflito.value = e instanceof Error ? e.message : 'Falha ao verificar conflitos.'
     } finally {
-      if (meuToken === tokenConflitos) conferindoConflitos.value = false
+      if (!signal.aborted) conferindoConflitos.value = false
     }
   }
 

@@ -13,6 +13,7 @@ import type { Natureza, Bairro } from '@/types/catalogo'
 import { chaveComparacao } from '@/utils/normalizacao'
 import { faixasRelativas, type FaixaEscala } from '@/utils/escalaMapa'
 import { MESES_PT } from '@/utils/formatacao'
+import { createRpcCache, TTL } from './useRpcCache'
 
 /**
  * Dashboard (Feature 3+, seção 7.5): cartões de resumo, mapa coroplético e
@@ -140,16 +141,22 @@ export function useDashboard(): DashboardApi {
 
   const eAdmin = computed<boolean>(() => auth.eAdmin)
 
+  // Cache TTL para catálogos e dashboard
+  const cacheDashboard = createRpcCache<DashboardAgregados>()
+  const cacheBairros = createRpcCache<readonly Bairro[]>()
+  const cacheNaturezas = createRpcCache<readonly Natureza[]>()
+  const cacheAnos = createRpcCache<readonly number[]>()
+
   // Catálogos independentes: uma falha não impede as outras (nem o mapa).
-  void anosDisponiveis().then(
+  void cacheAnos.getOrFetch({}, anosDisponiveis, TTL.ANOS).then(
     (lista) => { anos.value = lista.filter((a) => a >= ANO_MINIMO) },
     () => { /* mantém só o ano corrente */ },
   ).finally(() => { anosCarregando.value = false })
-  void carregarNaturezas().then(
+  void cacheNaturezas.getOrFetch({}, carregarNaturezas, TTL.CATALOGO).then(
     (lista) => { naturezas.value = lista },
     () => { /* natureza é filtro opcional */ },
   )
-  void carregarBairros().then(
+  void cacheBairros.getOrFetch({}, carregarBairros, TTL.CATALOGO).then(
     (lista) => { bairrosOpcoes.value = lista },
     () => { /* o mapa ainda funciona sem a lista do filtro */ },
   )
@@ -162,13 +169,14 @@ export function useDashboard(): DashboardApi {
     estado.value = dados.value === null ? 'CARREGANDO' : estado.value
     mensagemErro.value = ''
     try {
-      const resultado = await carregarDashboard({
+      const filtros = {
         ano: ano.value,
         mes: mes.value,
         bairros: bairrosSelecionados.value,
         status: status.value,
         naturezaId: naturezaId.value,
-      })
+      }
+      const resultado = await cacheDashboard.getOrFetch(filtros, () => carregarDashboard(filtros), TTL.DASHBOARD)
       if (meu !== token) return
       dados.value = resultado
       estado.value = 'PRONTO'
@@ -316,6 +324,7 @@ export function useDashboard(): DashboardApi {
   }
 
   function recarregar(): Promise<void> {
+    cacheDashboard.invalidate()
     return carregar()
   }
 

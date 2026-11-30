@@ -1,4 +1,4 @@
-import { computed, onMounted, onScopeDispose, ref, watch, type ComputedRef, type Ref } from 'vue'
+import { computed, onMounted, onScopeDispose, ref, shallowRef, watch, type ComputedRef, type Ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { COLUNA_POR_CHAVE, ROTULOS_STATUS, textosDaLinha } from '@/components/tabela/colunasEvento'
 import {
@@ -23,6 +23,7 @@ import {
   hojeMaceio,
 } from '@/utils/datas'
 import { formatarDataBR, formatarMesAno, nomeMes } from '@/utils/formatacao'
+import { createRpcCache, TTL } from './useRpcCache'
 import {
   assinaturaFiltroRascunho,
   buscarLinhas,
@@ -165,7 +166,7 @@ export function useTabelaMensal(): TabelaMensalApi {
   const mensagemErro = ref<string>('')
   const carregandoMes = ref<boolean>(false)
   const carregandoTodos = ref<boolean>(false)
-  const resultadosTodos = ref<readonly Evento[]>([])
+  const resultadosTodos = shallowRef<readonly Evento[]>([])
 
   const anos = ref<readonly number[]>([ano.value])
   const naturezas = ref<readonly Natureza[]>([])
@@ -181,6 +182,7 @@ export function useTabelaMensal(): TabelaMensalApi {
     if (Number.isInteger(anoQuery) && anoQuery >= 1970 && anoQuery <= 2999) ano.value = anoQuery
     const mesQuery = Number(query.mes)
     if (Number.isInteger(mesQuery) && mesQuery >= 1 && mesQuery <= 12) mes.value = mesQuery
+    else if (mes.value === null) mes.value = new Date().getMonth() + 1
     const pQuery = Number(query.p)
     if (Number.isInteger(pQuery) && pQuery >= 1) pagina.value = pQuery
     const escQuery = query.esc
@@ -196,6 +198,10 @@ export function useTabelaMensal(): TabelaMensalApi {
         .split(',')
         .filter((s): s is StatusEvento => (STATUSES_EVENTO as readonly string[]).includes(s))
       filtros.value = { ...filtros.value, status: statuses }
+    }
+    const bairroQuery = query.bairro
+    if (typeof bairroQuery === 'string' && bairroQuery.length > 0) {
+      filtros.value = { ...filtros.value, bairroIds: [bairroQuery] }
     }
     const ordQuery = query.ord
     const dirQuery = query.dir
@@ -231,6 +237,7 @@ export function useTabelaMensal(): TabelaMensalApi {
       }
       if (buscaAplicada.value.length > 0) query.q = buscaAplicada.value
       if (filtros.value.status.length > 0) query.status = filtros.value.status.join(',')
+      if (filtros.value.bairroIds.length > 0) query.bairro = filtros.value.bairroIds.join(',')
       void router.replace({ query })
     },
   )
@@ -301,12 +308,18 @@ export function useTabelaMensal(): TabelaMensalApi {
 
   // Catálogos dos filtros e do formulário: cada consulta é independente para
   // que a falha de uma (rede, RLS) não esvazie as demais listas.
+  // Cache TTL: catálogos 5 min, anos 10 min
+  const cacheNaturezas = createRpcCache<readonly Natureza[]>()
+  const cacheBairros = createRpcCache<readonly Bairro[]>()
+  const cacheTiposEspaco = createRpcCache<readonly TipoEspaco[]>()
+  const cacheAnos = createRpcCache<readonly number[]>()
+
   async function carregarAuxiliares(): Promise<void> {
     const [listaNaturezas, listaTipos, listaAnos, listaBairros] = await Promise.allSettled([
-      carregarNaturezas(),
-      carregarTiposEspaco(),
-      anosDisponiveis(),
-      carregarBairros(),
+      cacheNaturezas.getOrFetch({}, carregarNaturezas, TTL.CATALOGO),
+      cacheTiposEspaco.getOrFetch({}, carregarTiposEspaco, TTL.CATALOGO),
+      cacheAnos.getOrFetch({}, anosDisponiveis, TTL.ANOS),
+      cacheBairros.getOrFetch({}, carregarBairros, TTL.CATALOGO),
     ])
     if (listaNaturezas.status === 'fulfilled') naturezas.value = listaNaturezas.value
     if (listaTipos.status === 'fulfilled') tiposEspaco.value = listaTipos.value
@@ -364,9 +377,9 @@ export function useTabelaMensal(): TabelaMensalApi {
       }
     },
     buscarEventoPorId: (id) => {
-      const entrada = cacheEntrada.value
-      if (entrada?.estado !== 'PRONTO' || !entrada.dados) return undefined
-      return entrada.dados.eventos.find((e) => e.id === id)
+      const mapa = cacheEventos.eventosPorId(ano.value, mes.value)
+      if (!mapa) return undefined
+      return mapa.get(id)
     },
   })
 

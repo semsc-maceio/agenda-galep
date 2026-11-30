@@ -1,4 +1,4 @@
-import { computed, ref } from 'vue'
+import { computed, ref, shallowRef } from 'vue'
 import { decodificarCsv, detectarSeparador, parseCsv } from '@/utils/csv'
 import { montarLinhasCsvRejeitadas } from '@/utils/csv-export'
 import { chaveComparacao } from '@/utils/normalizacao'
@@ -56,7 +56,7 @@ export function useImportacao() {
   const separador = ref<string>(';')
   const cabecalho = ref<readonly string[]>([])
   const mapeamento = ref<readonly (CampoCsv | null)[]>([])
-  const linhasBrutas = ref<readonly (readonly string[])[]>([])
+  const linhasBrutas = shallowRef<readonly (readonly string[])[]>([])
 
   const naturezas = ref<readonly Natureza[]>([])
   const bairros = ref<readonly Bairro[]>([])

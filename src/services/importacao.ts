@@ -129,6 +129,20 @@ export function validarLinhas(
   const bairrosDesconhecidos = new Set<string>()
   const processosNoArquivo = new Set<string>()
 
+  // Índices O(1) para lookups de catálogo — elimina O(N²) no loop de 50k linhas
+  const naturezaPorChave = new Map<string, Natureza>()
+  for (const n of catalogos.naturezas) {
+    naturezaPorChave.set(chaveComparacao(n.nome), n)
+  }
+  const bairroPorChave = new Map<string, Bairro>()
+  const bairroPorApelido = new Map<string, Bairro>()
+  for (const b of catalogos.bairros) {
+    bairroPorChave.set(b.chave, b)
+    for (const a of b.apelidos) {
+      bairroPorApelido.set(chaveComparacao(a), b)
+    }
+  }
+
   const obrigatorios: readonly CampoCsv[] = [
     'NUMERO_PROCESSO', 'SOLICITACAO', 'NOME_EVENTO', 'RESPONSAVEL', 'ENDERECO',
     'BAIRRO', 'DATA', 'HORARIO', 'NATUREZA', 'PUBLICO_ESTIMADO', 'STATUS',
@@ -204,21 +218,16 @@ export function validarLinhas(
       erros.push({ linha: numeroLinha, coluna: 'STATUS', valor: campo.STATUS ?? '', motivo: 'Status não corresponde ao catálogo (Pendente, Autorizado, Indeferido, Desistente, Irregular).' })
     }
 
-    // Natureza e bairro: contra o catálogo, ignorando caixa e acentos.
+    // Natureza e bairro: lookup O(1) via Map (antes: .find() O(N) por linha)
     const naturezaTexto = chaveComparacao(campo.NATUREZA ?? '')
-    const natureza = catalogos.naturezas.find(
-      (n) => chaveComparacao(n.nome) === naturezaTexto,
-    )
+    const natureza = naturezaPorChave.get(naturezaTexto)
     if (natureza === undefined) {
       naturezasDesconhecidas.add((campo.NATUREZA ?? '').trim())
     }
 
     const bairroTexto = (campo.BAIRRO ?? '').trim()
     const bairroChave = chaveComparacao(bairroTexto)
-    const bairro = catalogos.bairros.find(
-      (b) => b.chave === bairroChave ||
-        b.apelidos.some((a) => chaveComparacao(a) === bairroChave),
-    )
+    const bairro = bairroPorChave.get(bairroChave) ?? bairroPorApelido.get(bairroChave)
     if (bairro === undefined) {
       bairrosDesconhecidos.add(bairroTexto)
     }

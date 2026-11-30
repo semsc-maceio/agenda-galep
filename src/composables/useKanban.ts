@@ -16,6 +16,7 @@ import type { Evento } from '@/types/evento'
 import type { EventoConflitanteResumo, GrupoConflito } from '@/types/conflito'
 import type { Bairro, Natureza } from '@/types/catalogo'
 import type { StatusEvento } from '@/types/evento'
+import { createRpcCache, TTL } from './useRpcCache'
 import type {
   ColunaKanban,
   ContadoresKanban,
@@ -234,11 +235,17 @@ export function useKanban(): KanbanApi {
   }, { immediate: true })
 
   async function carregarAuxiliares(): Promise<void> {
+    // Cache TTL: catálogos 5 min, anos 10 min
+    const cacheNaturezas = createRpcCache<readonly Natureza[]>()
+    const cacheBairros = createRpcCache<readonly Bairro[]>()
+    const cacheTiposEspaco = createRpcCache<readonly TipoEspaco[]>()
+    const cacheAnos = createRpcCache<readonly number[]>()
+
     const [listaNaturezas, listaTipos, listaAnos, listaBairros] = await Promise.allSettled([
-      carregarNaturezas(),
-      carregarTiposEspaco(),
-      anosDisponiveis(),
-      carregarBairros(),
+      cacheNaturezas.getOrFetch({}, carregarNaturezas, TTL.CATALOGO),
+      cacheTiposEspaco.getOrFetch({}, carregarTiposEspaco, TTL.CATALOGO),
+      cacheAnos.getOrFetch({}, anosDisponiveis, TTL.ANOS),
+      cacheBairros.getOrFetch({}, carregarBairros, TTL.CATALOGO),
     ])
     if (listaNaturezas.status === 'fulfilled') naturezas.value = listaNaturezas.value
     if (listaTipos.status === 'fulfilled') tiposEspaco.value = listaTipos.value

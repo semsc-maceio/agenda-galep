@@ -53,6 +53,7 @@ const {
           <tr
             v-for="linha in linhas"
             :key="linha.item.id"
+            v-memo="[linha.item.id, linha.indicadores, termos]"
             class="tabela__linha"
             @click="aoClicarLinha(linha.item)"
           >

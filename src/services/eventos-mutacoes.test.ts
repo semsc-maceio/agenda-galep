@@ -27,7 +27,7 @@ describe('verificarConflitos', () => {
       p_endereco: 'BURACO DA BRUXA',
       p_periodos: ['[1970-01-01T00:00:00-03:00,1970-01-01T01:00:00-03:00)'],
       p_ignorar: 'evento-1',
-    })
+    }, { abortSignal: undefined })
   })
 
   it('mapeia as linhas devolvidas para o modelo da prévia', async () => {
@@ -91,7 +91,7 @@ describe('verificarLocaisParecidos', () => {
       p_endereco: 'BURACO DA BRUXA',
       p_periodos: ['[1970-01-01T00:00:00-03:00,1970-01-01T01:00:00-03:00)'],
       p_ignorar: null,
-    })
+    }, { abortSignal: undefined })
     expect(lista).toEqual([
       {
         eventoId: 'e1',
@@ -128,7 +128,7 @@ describe('verificarImpedimentos', () => {
     expect(rpc).toHaveBeenCalledWith('impedimentos_previstos', {
       p_endereco: 'BURACO DA BRUXA',
       p_periodos: ['[1970-01-01T00:00:00-03:00,1970-01-01T01:00:00-03:00)'],
-    })
+    }, { abortSignal: undefined })
     expect(lista).toEqual([
       {
         motivo: 'OBRA NA LANCHONETE',

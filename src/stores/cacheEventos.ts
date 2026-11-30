@@ -1,6 +1,7 @@
 import { defineStore } from 'pinia'
 import { shallowRef } from 'vue'
 import { carregarEventosDoMes, type EventosDoMes } from '@/services/eventos'
+import type { Evento } from '@/types/evento'
 
 /**
  * Cache de eventos por ano/mês (RF-1.6): o resultado de uma consulta é
@@ -33,6 +34,15 @@ export const useCacheEventosStore = defineStore('cacheEventos', () => {
   /** Entrada atual (reativa: computeds que a leem se atualizam). */
   function entradaDe(ano: number, mes: number): EntradaCache | null {
     return entradas.value[chaveMes(ano, mes)] ?? null
+  }
+
+  /** Mapa O(1) de eventos por ID para o mês atual (evita .find() O(N)). */
+  function eventosPorId(ano: number, mes: number): ReadonlyMap<string, Evento> | null {
+    const entrada = entradas.value[chaveMes(ano, mes)]
+    if (!entrada || entrada.estado !== 'PRONTO' || !entrada.dados) return null
+    const map = new Map<string, Evento>()
+    for (const evento of entrada.dados.eventos) map.set(evento.id, evento)
+    return map
   }
 
   /** Garante o mês carregado; deduplica chamadas simultâneas. */
@@ -78,5 +88,5 @@ export const useCacheEventosStore = defineStore('cacheEventos', () => {
     entradas.value = novo
   }
 
-  return { entradas, entradaDe, carregar, invalidar, invalidarMes }
+  return { entradas, entradaDe, eventosPorId, carregar, invalidar, invalidarMes }
 })

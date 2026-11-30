@@ -51,6 +51,7 @@ export interface FiltrosEvento {
   readonly naturezaIds: readonly string[]
   readonly tipoEspacoIds: readonly string[]
   readonly grandePorte: boolean | null
+  readonly bairroIds: readonly string[]
 }
 
 export const FILTROS_VAZIOS: FiltrosEvento = {
@@ -58,6 +59,7 @@ export const FILTROS_VAZIOS: FiltrosEvento = {
   naturezaIds: [],
   tipoEspacoIds: [],
   grandePorte: null,
+  bairroIds: [],
 }
 
 /**

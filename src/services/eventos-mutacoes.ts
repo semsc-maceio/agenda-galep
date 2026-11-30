@@ -116,13 +116,16 @@ export async function verificarConflitos(
   endereco: string,
   intervalos: readonly IntervaloAbsoluto[],
   ignorarId: string | null,
+  abortSignal?: AbortSignal,
 ): Promise<readonly ConflitoPrevisto[]> {
   if (endereco.trim().length === 0 || intervalos.length === 0) return []
+  // biome-ignore lint/suspicious/noExplicitAny: supabase.rpc options type não expõe abortSignal mas fetch aceita
+  const options = { abortSignal } as Record<string, unknown>
   const { data, error } = await supabase.rpc('conflitos_previstos', {
     p_endereco: endereco,
     p_periodos: montarPeriodos(intervalos),
     p_ignorar: ignorarId,
-  })
+  }, options)
   if (error !== null) throw new Error(`Falha ao verificar conflitos: ${error.message}`)
   return ((data ?? []) as LinhaConflito[]).map((linha) => ({
     eventoId: linha.evento_id,
@@ -138,17 +141,21 @@ export async function verificarConflitos(
  * Grafias parecidas (RPC `locais_parecidos_previstos`): eventos no mesmo
  * período cujo Local a normalização não uniu (ex.: BURACO DA BRUXA × BAR
  * BURACO DA BRUXA). É um aviso para conferência, não um conflito exato.
- */export async function verificarLocaisParecidos(
+ */
+export async function verificarLocaisParecidos(
   endereco: string,
   intervalos: readonly IntervaloAbsoluto[],
   ignorarId: string | null,
+  abortSignal?: AbortSignal,
 ): Promise<readonly LocalParecido[]> {
   if (endereco.trim().length === 0 || intervalos.length === 0) return []
+  // biome-ignore lint/suspicious/noExplicitAny: supabase.rpc options type não expõe abortSignal mas fetch aceita
+  const options = { abortSignal } as Record<string, unknown>
   const { data, error } = await supabase.rpc('locais_parecidos_previstos', {
     p_endereco: endereco,
     p_periodos: montarPeriodos(intervalos),
     p_ignorar: ignorarId,
-  })
+  }, options)
   if (error !== null) throw new Error(`Falha ao verificar locais parecidos: ${error.message}`)
   return ((data ?? []) as LinhaLocalParecido[]).map((linha) => ({
     eventoId: linha.evento_id,
@@ -183,12 +190,15 @@ interface LinhaImpedimentoRpc {
 export async function verificarImpedimentos(
   endereco: string,
   intervalos: readonly IntervaloAbsoluto[],
+  abortSignal?: AbortSignal,
 ): Promise<readonly ImpedimentoPrevisto[]> {
   if (endereco.trim().length === 0 || intervalos.length === 0) return []
+  // biome-ignore lint/suspicious/noExplicitAny: supabase.rpc options type não expõe abortSignal mas fetch aceita
+  const options = { abortSignal } as Record<string, unknown>
   const { data, error } = await supabase.rpc('impedimentos_previstos', {
     p_endereco: endereco,
     p_periodos: montarPeriodos(intervalos),
-  })
+  }, options)
   if (error !== null) throw new Error('Falha ao verificar impedimentos.')
   return ((data ?? []) as LinhaImpedimentoRpc[]).map((linha) => ({
     motivo: linha.motivo,
