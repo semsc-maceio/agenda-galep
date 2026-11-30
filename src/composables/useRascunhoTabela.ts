@@ -169,21 +169,21 @@ export function useRascunhoTabela(opcoes: RascunhoTabelaOpcoes): RascunhoTabelaA
 
   const mensagemConflito = computed<string>(() => {
     if (erroConflito.value.length > 0) return erroConflito.value
-    if (campos.value.endereco.trim().length === 0 || validacao.value.ocupacao.length === 0) {
-      return 'Preencha endereço, datas e horário para verificar conflitos.'
+    if (campos.value.bairroTexto.trim().length === 0 || validacao.value.ocupacao.length === 0) {
+      return 'Preencha bairro, datas e horário para verificar conflitos.'
     }
-    if (conferindoConflitos.value) return 'Verificando conflitos de local…'
+    if (conferindoConflitos.value) return 'Verificando conflitos de bairro…'
     if (!conflitosConferidos.value) return ''
     if (conflitos.value.length === 0) {
       if (locaisParecidos.value.length > 0) {
         const total = locaisParecidos.value.length
         const processos = locaisParecidos.value.map((p) => p.numeroProcesso)
-        return `Nenhum conflito exato de local. ${total} ${total === 1 ? 'evento está' : 'eventos estão'} em local parecido no período${citacaoProcessos(processos)} — confira se é o mesmo lugar.`
+        return `Nenhum conflito exato de bairro. ${total} ${total === 1 ? 'evento está' : 'eventos estão'} em local parecido no período${citacaoProcessos(processos)} — confira se é o mesmo lugar.`
       }
-      return 'Nenhum conflito de local no período informado.'
+      return 'Nenhum conflito de bairro no período informado.'
     }
     const processos = conflitos.value.map((c) => c.numeroProcesso)
-    return `${conflitos.value.length} ${conflitos.value.length === 1 ? 'evento já ocupa' : 'eventos já ocupam'} este local no período informado${citacaoProcessos(processos)}.`
+    return `${conflitos.value.length} ${conflitos.value.length === 1 ? 'evento já ocupa' : 'eventos já ocupam'} este bairro no período informado${citacaoProcessos(processos)}.`
   })
 
   const resumoPendente = computed<string>(() => {
@@ -233,7 +233,7 @@ export function useRascunhoTabela(opcoes: RascunhoTabelaOpcoes): RascunhoTabelaA
 
   // -------------------------------------------------------------------------
   // Filtro progressivo que a linha impõe à tabela (RF-2.3): primeiro pelo
-  // período digitado; com endereço e prévia respondida, só para os eventos
+  // período digitado; com bairro e prévia respondida, só para os eventos
   // apontados como conflito exato ou local parecido. Espelha o que a prévia
   // mostra, para a tabela e o aviso nunca dizerem coisas diferentes.
   // -------------------------------------------------------------------------
@@ -245,7 +245,7 @@ export function useRascunhoTabela(opcoes: RascunhoTabelaOpcoes): RascunhoTabelaA
     const de = datas.reduce((a, b) => (a < b ? a : b))
     const ate = datas.reduce((a, b) => (a > b ? a : b))
     const emPeriodo: FiltroRascunho = { fase: 'PERIODO', ids: null, de, ate }
-    if (campos.value.endereco.trim().length === 0) return emPeriodo
+    if (campos.value.bairroTexto.trim().length === 0) return emPeriodo
     if (!conflitosConferidos.value || conferindoConflitos.value) return emPeriodo
     if (erroConflito.value.length > 0) return emPeriodo
     const ids = new Set<string>()
@@ -276,7 +276,9 @@ export function useRascunhoTabela(opcoes: RascunhoTabelaOpcoes): RascunhoTabelaA
   async function conferirConflitos(): Promise<void> {
     if (!ativo.value) return
     const atual = validacao.value
-    if (atual.ocupacao.length === 0 || campos.value.endereco.trim().length === 0) {
+    const bairro = campos.value.bairroTexto.trim()
+    const endereco = campos.value.endereco.trim()
+    if (atual.ocupacao.length === 0 || (bairro.length === 0 && endereco.length === 0)) {
       conflitos.value = []
       locaisParecidos.value = []
       conflitosConferidos.value = false
@@ -295,14 +297,18 @@ export function useRascunhoTabela(opcoes: RascunhoTabelaOpcoes): RascunhoTabelaA
     locaisParecidos.value = []
     try {
       const [lista, impedimentos] = await Promise.all([
-        verificarConflitos(campos.value.endereco, atual.ocupacao, null, signal),
-        verificarImpedimentos(campos.value.endereco, atual.ocupacao, signal).catch(
-          () => [] as readonly ImpedimentoPrevisto[],
-        ),
+        bairro.length > 0
+          ? verificarConflitos(campos.value.bairroTexto, atual.ocupacao, null, signal)
+          : Promise.resolve([] as readonly ConflitoPrevisto[]),
+        endereco.length > 0
+          ? verificarImpedimentos(campos.value.endereco, atual.ocupacao, signal).catch(
+              () => [] as readonly ImpedimentoPrevisto[],
+            )
+          : Promise.resolve([] as readonly ImpedimentoPrevisto[]),
       ])
       if (signal.aborted) return
       conflitos.value = lista
-      conflitosConferidos.value = true
+      conflitosConferidos.value = bairro.length > 0
       impedimentosPrevistos.value = impedimentos ?? []
       const impedimento = impedimentos[0]
       erroImpedimento.value =
@@ -334,6 +340,7 @@ export function useRascunhoTabela(opcoes: RascunhoTabelaOpcoes): RascunhoTabelaA
 
   watch(
     () => [
+      campos.value.bairroTexto,
       campos.value.endereco,
       campos.value.datasTexto,
       campos.value.horarioTexto,
@@ -479,7 +486,7 @@ export function useRascunhoTabela(opcoes: RascunhoTabelaOpcoes): RascunhoTabelaA
     erroGeral.value = ''
     erroImpedimento.value = ''
     try {
-      const lista = await verificarConflitos(campos.value.endereco, validacao.value.ocupacao, null)
+      const lista = await verificarConflitos(campos.value.bairroTexto, validacao.value.ocupacao, null)
       conflitos.value = lista
       conflitosConferidos.value = true
       if (lista.length > 0 && !precisaConfirmar.value) {

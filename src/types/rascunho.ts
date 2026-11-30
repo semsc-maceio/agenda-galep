@@ -21,13 +21,13 @@ export interface RascunhoTabelaVisao {
   readonly ocorrencias: string
   readonly resumo: string
   readonly mensagemConflito: string
-  /** Eventos em conflito exato de local e período (bloqueia o ocupante atual). */
+  /** Eventos em conflito exato de bairro e período (bloqueia o ocupante atual). */
   readonly conflitos: readonly string[]
   /** Eventos em local parecido, como aviso (não bloqueiam a gravação). */
   readonly locaisParecidos: readonly string[]
   /**
    * Detalhes estruturados dos eventos em conflito exato. Usados para render o
-   * card de ciência de conflito com processo, local, data/hora e data de
+   * card de ciência de conflito com processo, bairro, data/hora e data de
    * solicitação do evento encontrado.
    */
   readonly conflitosDetalhados: readonly ConflitoDetalhado[]
@@ -47,7 +47,7 @@ export interface RascunhoTabelaVisao {
   readonly valido: boolean
 }
 
-/** Evento em conflito exato de local e período. */
+/** Evento em conflito exato de bairro e período. */
 export interface ConflitoDetalhado {
   readonly eventoId: string
   readonly numeroProcesso: string

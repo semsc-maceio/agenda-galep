@@ -32,7 +32,7 @@ import {
 /**
  * Formulário de criação/edição de evento (RF-2.3): estado dos campos,
  * validação imediata por campo, prévia de ocorrências e verificação de
- * conflitos com o mesmo local antes de salvar. A gravação passa pelo serviço;
+ * conflitos com o mesmo bairro antes de salvar. A gravação passa pelo serviço;
  * o banco recalcula os derivados. Ao fechar, o pai recarrega o mês.
  */
 
@@ -158,18 +158,21 @@ export function useFormularioEvento(
 
   const mensagemConflito = computed<string>(() => {
     if (erroConflito.value.length > 0) return erroConflito.value
-    if (conferindoConflitos.value) return 'Verificando conflitos de local…'
+    if (campos.value.bairroTexto.trim().length === 0 || validacao.value.ocupacao.length === 0) {
+      return 'Preencha bairro, datas e horário para verificar conflitos.'
+    }
+    if (conferindoConflitos.value) return 'Verificando conflitos de bairro…'
     if (!conflitosConferidos.value) return ''
     if (conflitos.value.length === 0) {
       if (locaisParecidos.value.length > 0) {
         const total = locaisParecidos.value.length
         const processos = locaisParecidos.value.map((p) => p.numeroProcesso)
-        return `Nenhum conflito exato de local. ${total} ${total === 1 ? 'evento está' : 'eventos estão'} em local parecido no período${citacaoProcessos(processos)} — confira se é o mesmo lugar.`
+        return `Nenhum conflito exato de bairro. ${total} ${total === 1 ? 'evento está' : 'eventos estão'} em local parecido no período${citacaoProcessos(processos)} — confira se é o mesmo lugar.`
       }
-      return 'Nenhum conflito de local no período informado.'
+      return 'Nenhum conflito de bairro no período informado.'
     }
     const processos = conflitos.value.map((c) => c.numeroProcesso)
-    return `${conflitos.value.length} ${conflitos.value.length === 1 ? 'evento já ocupa' : 'eventos já ocupam'} este local no período informado${citacaoProcessos(processos)}.`
+    return `${conflitos.value.length} ${conflitos.value.length === 1 ? 'evento já ocupa' : 'eventos já ocupam'} este bairro no período informado${citacaoProcessos(processos)}.`
   })
 
   const resumoErros = computed<string>(() => {
@@ -220,7 +223,9 @@ export function useFormularioEvento(
 
   async function conferirConflitos(): Promise<void> {
     const atual = validacao.value
-    if (atual.ocupacao.length === 0 || campos.value.endereco.trim().length === 0) {
+    const bairro = campos.value.bairroTexto.trim()
+    const endereco = campos.value.endereco.trim()
+    if (atual.ocupacao.length === 0 || (bairro.length === 0 && endereco.length === 0)) {
       conflitos.value = []
       locaisParecidos.value = []
       conflitosConferidos.value = false
@@ -239,19 +244,23 @@ export function useFormularioEvento(
     locaisParecidos.value = []
     try {
       const [lista, impedimentos] = await Promise.all([
-        verificarConflitos(
-          campos.value.endereco,
-          atual.ocupacao,
-          props.evento?.id ?? null,
-          signal,
-        ),
-        verificarImpedimentos(campos.value.endereco, atual.ocupacao, signal).catch(
-          () => [] as readonly ImpedimentoPrevisto[],
-        ),
+        bairro.length > 0
+          ? verificarConflitos(
+              campos.value.bairroTexto,
+              atual.ocupacao,
+              props.evento?.id ?? null,
+              signal,
+            )
+          : Promise.resolve([] as readonly ConflitoPrevisto[]),
+        endereco.length > 0
+          ? verificarImpedimentos(campos.value.endereco, atual.ocupacao, signal).catch(
+              () => [] as readonly ImpedimentoPrevisto[],
+            )
+          : Promise.resolve([] as readonly ImpedimentoPrevisto[]),
       ])
       if (signal.aborted) return
       conflitos.value = lista
-      conflitosConferidos.value = true
+      conflitosConferidos.value = bairro.length > 0
       impedimentosPrevistos.value = impedimentos ?? []
       const impedimento = impedimentos[0]
       erroImpedimento.value =
@@ -283,6 +292,7 @@ export function useFormularioEvento(
 
   watch(
     () => [
+      campos.value.bairroTexto,
       campos.value.endereco,
       campos.value.datasTexto,
       campos.value.horarioTexto,
@@ -335,7 +345,7 @@ export function useFormularioEvento(
     erroImpedimento.value = ''
     try {
       const lista = await verificarConflitos(
-        campos.value.endereco,
+        campos.value.bairroTexto,
         validacao.value.ocupacao,
         props.evento?.id ?? null,
       )

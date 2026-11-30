@@ -109,6 +109,23 @@ describe('useRascunhoTabela — bloqueio por impedimento previsto', () => {
     expect(criarEvento).toHaveBeenCalled()
   })
 
+  it('verifica conflitos pelo bairro, não pelo endereço', async () => {
+    const rascunho = montarRascunho()
+    preencherCamposValidos(rascunho)
+
+    definirImpedimentosPrevistos(rascunho, [])
+    ;(criarEvento as unknown as ReturnType<typeof vi.fn>).mockResolvedValue('evento-1')
+
+    await rascunho.salvar()
+
+    expect(verificarConflitos).toHaveBeenCalledWith('CENTRO', expect.any(Array), null)
+    expect(verificarConflitos).not.toHaveBeenCalledWith(
+      'RUA DESEMBARGADOR JOSÉ BATISTA DE MELO, 120',
+      expect.any(Array),
+      null,
+    )
+  })
+
   it('mantém os campos intactos e exibe erro quando o banco rejeita com IMPEDIMENTO', async () => {
     const rascunho = montarRascunho()
     preencherCamposValidos(rascunho)

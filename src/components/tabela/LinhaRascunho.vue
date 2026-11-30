@@ -183,7 +183,7 @@ const camposObrigatoriosPendentes = computed(() => {
                   'rascunho-acoes__badge--parecido': temParecido && !temConflito,
                 }"
               >
-                {{ temConflito ? 'CONFLITO DE LOCAL' : 'LOCAL PARECIDO' }}
+                {{ temConflito ? 'CONFLITO DE BAIRRO' : 'LOCAL PARECIDO' }}
               </span>
               <span class="rascunho-acoes__conflito-titulo">
                 Sobreposição na agenda — o evento poderá ser salvo e enviado para triagem na seção de conflitos.
@@ -201,7 +201,7 @@ const camposObrigatoriosPendentes = computed(() => {
                 </span>
                 <strong>{{ c.nomeEvento }}</strong>
                 <span class="rascunho-acoes__detalhe">
-                  Local: {{ c.endereco }} ·
+                  <template v-if="c.endereco !== ''">Local: {{ c.endereco }} · </template>
                   {{ formatarDataBR(deInstante(c.inicio).data) }} {{ formatarHora(deInstante(c.inicio).minutos) }}–
                   {{ formatarDataBR(deInstante(c.fim).data) }} {{ formatarHora(deInstante(c.fim).minutos) }} ·
                   <span class="rascunho-acoes__solicitacao">

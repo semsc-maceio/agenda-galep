@@ -358,9 +358,9 @@ const temImpedimentoOuPrevisto = computed(
         'conflitos--parecido': conflitos.length === 0 && locaisParecidosTexto.length > 0,
       }"
       aria-live="polite"
-      aria-label="Conflitos de local"
+      aria-label="Conflitos de bairro"
     >
-      <h3 class="conflitos__titulo">Conflitos de local</h3>
+      <h3 class="conflitos__titulo">Conflitos de bairro</h3>
       <p v-if="mensagemConflito.length > 0" class="conflitos__mensagem">{{ mensagemConflito }}</p>
       <ul v-if="conflitosTexto.length > 0" class="conflitos__lista">
         <li v-for="(texto, i) in conflitosTexto" :key="i">{{ texto }}</li>
@@ -372,7 +372,7 @@ const temImpedimentoOuPrevisto = computed(
         Se for o mesmo lugar, é possível gerenciar os eventos na seção de conflitos.
       </p>
       <p v-if="precisaConfirmar" class="conflitos__confirmar" role="alert">
-        Este evento se sobrepõe a outro no mesmo local. Use "Salvar mesmo assim" se a
+        Este evento se sobrepõe a outro no mesmo bairro. Use "Salvar mesmo assim" se a
         sobreposição for intencional.
       </p>
       <p v-if="erroConflito.length > 0" class="conflitos__erro">{{ erroConflito }}</p>

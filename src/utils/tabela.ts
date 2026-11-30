@@ -125,8 +125,8 @@ export function temFiltroAtivo(filtros: FiltrosEvento): boolean {
 /**
  * Estreita a tabela conforme a linha de rascunho é preenchida: com período
  * digitado, fica só nos eventos que caem nas datas do rascunho; quando o
- * endereço entra e a prévia de conflitos responde, estreita para os eventos
- * apontados (mesmo local ou parecido). Não muta a entrada.
+ * bairro entra e a prévia de conflitos responde, estreita para os eventos
+ * apontados (mesmo bairro ou local parecido). Não muta a entrada.
  */
 export function filtrarPorRascunho<Item extends { readonly id: string }>(
   linhas: readonly LinhaTabela<Item>[],
