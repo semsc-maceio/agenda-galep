@@ -3688,41 +3688,42 @@ tbody tr.tabela__rascunho--ativa:hover .tabela__celula {
   min-height: 0;
 }
 
-.cartao--maximizado .mapa-coropletico__canvas {
-  height: 100%;
-  width: 100%;
-  min-height: 0;
-  min-width: 0;
-}
-
 /* Mapa do dashboard em tela cheia: o card inteiro ocupa a viewport. */
 .cartao--maximizado.dashboard__mapa-card {
   background: #fff;
+  min-height: 0;
 }
 
+.cartao--maximizado .dashboard__secao-cabecalho--mapa {
+  flex: 0 0 auto;
+}
+
+/* Cadeia de alturas definidas em tela cheia:
+   cartão (fixed/inset:0) → container → wrapper → mapa → canvas.
+   Antes o container era uma grid com `align-items: start`, o que deixa a
+   linha com altura automática; o `height: 100%` do wrapper resolvia contra
+   uma altura indefinida e o mapa colapsava (~0px) ao maximizar. O painel
+   lateral fica oculto nesse modo, então o mapa ocupa toda a largura. */
 .cartao--maximizado .dashboard__mapa-container {
-  /* No modo mapa em tela cheia o painel lateral fica oculto, então o mapa
-     ocupa 100% da largura. Usamos flex: 1 (como calendário e tabela) em vez
-     de height: 100%, porque o pai é um flex column com padding e overflow. */
-  display: grid;
-  grid-template-columns: 1fr;
-  gap: 0;
-  align-items: start;
+  display: flex;
+  align-items: stretch;
   flex: 1 1 auto;
   min-height: 0;
   min-width: 0;
 }
 
 .cartao--maximizado .dashboard__mapa-wrapper {
-  min-height: 0;
+  display: flex;
+  flex: 1 1 auto;
   min-width: 0;
-  height: 100%;
+  min-height: 0;
 }
 
 /* O canvas do mapa preenche todo o espaço disponível no modo tela cheia. */
 .cartao--maximizado .mapa-coropletico__canvas {
-  height: 100%;
+  flex: 1 1 auto;
   width: 100%;
+  height: auto;
   min-height: 0;
   min-width: 0;
 }

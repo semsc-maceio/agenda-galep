@@ -71,9 +71,23 @@ test.describe('Área autenticada', () => {
 
   test('maximizar expande o mapa para a viewport e Esc restaura', async ({ page }) => {
     await page.goto('/dashboard')
+    const canvas = page.locator('.mapa-coropletico__canvas')
+    await expect(canvas).toBeVisible()
+    const alturaNormal = (await canvas.boundingBox())?.height ?? 0
+
     await page.getByRole('button', { name: 'Maximizar visualização' }).click()
     await expect(page.locator('.cartao--maximizado')).toBeVisible()
+
+    // Regressão: o mapa colapsava (~0px) ao maximizar porque a cadeia de
+    // alturas do cartão era indefinida. Ele precisa ocupar quase toda a tela.
+    const alturaMaximizada = (await canvas.boundingBox())?.height ?? 0
+    const alturaViewport = page.viewportSize()?.height ?? 0
+    expect(alturaMaximizada).toBeGreaterThan(alturaNormal)
+    expect(alturaMaximizada).toBeGreaterThan(alturaViewport * 0.75)
+
     await page.keyboard.press('Escape')
     await expect(page.locator('.cartao--maximizado')).toHaveCount(0)
+    const alturaRestaurada = (await canvas.boundingBox())?.height ?? 0
+    expect(alturaRestaurada).toBe(alturaNormal)
   })
 })
