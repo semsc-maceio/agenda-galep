@@ -3,6 +3,12 @@ import { markRaw } from 'vue'
 import L from 'leaflet'
 import type { Feature, FeatureCollection, Polygon } from 'geojson'
 import { corDaContagem, type FaixaEscala } from '@/utils/escalaMapa'
+import {
+  CAMADA_BASE_FALLBACK,
+  CAMADA_BASE_PRIMARIA,
+  precisaFallback,
+  type CamadaBase,
+} from '@/utils/camadaBase'
 
 // GeoJSON servido de public/geo/ (comprimido pela Vercel Edge com Brotli)
 const urlBairros = '/geo/bairros.json'
@@ -92,9 +98,14 @@ export function useMapaCoropletico(
 
   let mapa: L.Map | null = null
   let camadaGeoJson: L.GeoJSON | null = null
+  let camadaBase: L.TileLayer | null = null
   let tooltipAtual: L.Tooltip | null = null
   let observadorTamanho: ResizeObserver | null = null
   let htmlElRef: Element | null = null
+  // Contadores da camada base: alimentam a troca automática de contingência.
+  let errosTilesBase = 0
+  let tilesBaseCarregados = 0
+  let usandoFallback = false
 
   const corFiltro = '#0b5cad' // cor institucional para bairros filtrados
   const corSelecao = '#b42318' // vermelho para o bairro aberto no painel
@@ -271,6 +282,32 @@ export function useMapaCoropletico(
     })
   }
 
+  function criarCamadaBase(definicao: CamadaBase): L.TileLayer {
+    return L.tileLayer(definicao.url, {
+      maxZoom: definicao.maxZoom,
+      attribution: definicao.atribuicao,
+    })
+  }
+
+  /**
+   * Troca a camada base primária pela contingência (CARTO Positron).
+   * Ao remover/adicionar a camada, o controle de atribuição do Leaflet
+   * atualiza sozinho o crédito exibido no canto do mapa. A troca é única:
+   * não ficamos alternando entre provedores durante a sessão.
+   */
+  function trocarCamadaBase(): void {
+    if (usandoFallback || !mapa) return
+    usandoFallback = true
+
+    if (camadaBase) {
+      mapa.removeLayer(camadaBase)
+      camadaBase.off()
+      camadaBase = null
+    }
+
+    camadaBase = criarCamadaBase(CAMADA_BASE_FALLBACK).addTo(mapa)
+  }
+
   async function aoMontar(el: Element | null): Promise<void> {
     if (!el || mapa) return
     const htmlEl = el as HTMLElement
@@ -281,17 +318,27 @@ export function useMapaCoropletico(
         center: [-9.6658, -35.735], // Maceió
         zoom: 11,
         zoomControl: false,
-        attributionControl: false,
+        // Atribuição obrigatória pela política de uso dos tiles do OSM
+        // (e pelo ODbL). O CARTO, usado na contingência, também exige.
+        attributionControl: true,
         scrollWheelZoom: true,
         doubleClickZoom: false,
         boxZoom: false,
       })
 
-      // Camada base OSM
-      L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
-        maxZoom: 19,
-        attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>',
-      }).addTo(mapa)
+      // Camada base com contingência automática: a política de tiles exige o
+      // host único (sem {s}), mas o OSM é best-effort e aplica rate-limit em
+      // IPs compartilhados (NAT da Secretaria). Se a primária falhar de forma
+      // predominante, trocamos para o CARTO Positron sem perder o mapa.
+      camadaBase = criarCamadaBase(CAMADA_BASE_PRIMARIA)
+      camadaBase.on('tileload', () => {
+        tilesBaseCarregados += 1
+      })
+      camadaBase.on('tileerror', () => {
+        errosTilesBase += 1
+        if (precisaFallback(errosTilesBase, tilesBaseCarregados)) trocarCamadaBase()
+      })
+      camadaBase.addTo(mapa)
 
       // Carregar GeoJSON dos bairros
       const resp = await fetch(urlBairros)
@@ -400,6 +447,10 @@ export function useMapaCoropletico(
       mapa.remove()
       mapa = null
       camadaGeoJson = null
+      camadaBase = null
+      usandoFallback = false
+      errosTilesBase = 0
+      tilesBaseCarregados = 0
     }
   })
 
