@@ -5224,6 +5224,41 @@ tbody tr.tabela__rascunho--ativa:hover .tabela__celula {
     text-align: center;
   }
 
+  /* Cabeçalho institucional da Prefeitura, repetido pelo thead em cada folha. */
+  .impressao-oficial__tabela th.impressao-oficial__institucional {
+    position: relative;
+    padding: 6px 8px !important;
+    border: 0 !important;
+    border-bottom: 0.75pt solid #9aa4ae !important;
+    background: #fff !important;
+    color: #000 !important;
+    font-size: 9pt !important;
+    line-height: 1.3;
+    text-align: center !important;
+  }
+
+  .impressao-oficial__brasao {
+    position: absolute;
+    top: 50%;
+    left: 8px;
+    width: auto;
+    height: 56px;
+    transform: translateY(-50%);
+  }
+
+  .impressao-oficial__hierarquia {
+    display: block;
+  }
+
+  .impressao-oficial__hierarquia span {
+    display: block;
+  }
+
+  .impressao-oficial__orgao {
+    font-size: 10pt;
+    font-weight: 700;
+  }
+
   .impressao-oficial__titulo {
     padding: 7px 4px !important;
     background: #0f293a !important;

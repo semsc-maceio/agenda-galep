@@ -3,6 +3,7 @@ import type { Evento } from '@/types/evento'
 import {
   COLUNAS_EXPORTACAO,
   CORES_EXPORTACAO,
+  HIERARQUIA_SEMSC,
   corDaNatureza,
   corDoStatus,
   montarLinhasExportacao,
@@ -26,6 +27,20 @@ const TOTAL_COLUNAS = COLUNAS_EXPORTACAO.length
 const LARGURAS_BASE = [16, 13, 34, 26, 42, 18, 16, 20, 20, 16, 16, 18, 15] as const
 const LARGURAS_MAXIMAS = [18, 15, 52, 32, 58, 24, 20, 26, 24, 20, 18, 22, 17] as const
 const COLUNAS_COM_QUEBRA = new Set([2, 3, 4, 5, 7, 8, 11, 12])
+
+/**
+ * Cabeçalho institucional (linhas 1–4), banner (5), período (6), colunas (7) e
+ * dados a partir da 8. `printTitlesRow` repete o bloco 1:7 em toda folha.
+ */
+const PRIMEIRA_LINHA_INSTITUCIONAL = 1
+const LINHA_BANNER = 5
+const LINHA_PERIODO = 6
+const LINHA_CABECALHO = 7
+const PRIMEIRA_LINHA_DADOS = 8
+const ULTIMA_LINHA_REPETIDA = LINHA_CABECALHO
+
+/** Brasão em `public/`: asset local, sem requisição externa. */
+const CAMINHO_BRASAO = 'brasao-maceio.png'
 
 const BORDA_FINA = {
   top: { style: 'thin' as const, color: { argb: CORES_EXPORTACAO.borda } },
@@ -94,9 +109,60 @@ async function carregarExcelJs() {
   return biblioteca
 }
 
+/**
+ * O `exceljs` só aceita PNG/JPEG embutido. Lemos o brasão de `public/` e o
+ * convertemos para data URL em memória; se o asset não estiver disponível
+ * (ex.: testes em Node), a planilha é gerada sem o brasão em vez de falhar.
+ */
+async function carregarBrasaoBase64(): Promise<string | null> {
+  if (typeof fetch !== 'function' || typeof FileReader === 'undefined') return null
+  try {
+    const resposta = await fetch(`${import.meta.env.BASE_URL}${CAMINHO_BRASAO}`)
+    if (!resposta.ok) return null
+    const imagem = await resposta.blob()
+    return await new Promise<string>((resolver, rejeitar) => {
+      const leitor = new FileReader()
+      leitor.onload = () => {
+        if (typeof leitor.result === 'string') resolver(leitor.result)
+        else rejeitar(new Error('Brasão inválido'))
+      }
+      leitor.onerror = () => rejeitar(new Error('Falha ao ler o brasão'))
+      leitor.readAsDataURL(imagem)
+    })
+  } catch {
+    return null
+  }
+}
+
+/** Faixa branca do cabeçalho institucional, com borda só no topo/rodapé. */
+function estilizarLinhaInstitucional(
+  celula: ExcelJS.Cell,
+  negrito: boolean,
+  primeira: boolean,
+  ultima: boolean,
+): void {
+  celula.fill = {
+    type: 'pattern',
+    pattern: 'solid',
+    fgColor: { argb: CORES_EXPORTACAO.branco },
+  }
+  celula.font = {
+    name: 'Arial',
+    size: 9,
+    bold: negrito,
+    color: { argb: CORES_EXPORTACAO.texto },
+  }
+  celula.alignment = { horizontal: 'center', vertical: 'middle', wrapText: false }
+  const borda: Partial<ExcelJS.Borders> = {}
+  if (primeira) borda.top = BORDA_FINA.top
+  if (ultima) borda.bottom = BORDA_FINA.bottom
+  celula.border = borda
+}
+
 export async function gerarPlanilhaAgenda(eventos: readonly Evento[]): Promise<PlanilhaGerada> {
   const ExcelJS = await carregarExcelJs()
   const linhas = montarLinhasExportacao(eventos)
+  const brasao = await carregarBrasaoBase64()
 
   const workbook = new ExcelJS.Workbook()
   workbook.creator = 'Agenda de Eventos SEMSC'
@@ -109,16 +175,43 @@ export async function gerarPlanilhaAgenda(eventos: readonly Evento[]): Promise<P
       fitToPage: true,
       fitToWidth: 1,
       fitToHeight: 0,
+      horizontalCentered: true,
+      // Repete o cabeçalho da Prefeitura + banner + colunas em toda folha.
+      printTitlesRow: `${PRIMEIRA_LINHA_INSTITUCIONAL}:${ULTIMA_LINHA_REPETIDA}`,
       margins: { left: 0.4, right: 0.4, top: 0.5, bottom: 0.5, header: 0.2, footer: 0.2 },
     },
-    views: [{ state: 'frozen', ySplit: 3 }],
+    views: [{ state: 'frozen', ySplit: LINHA_CABECALHO }],
   })
 
-  // Banner institucional (linha 1) e período (linha 2).
-  planilha.mergeCells(1, 1, 1, TOTAL_COLUNAS)
-  planilha.mergeCells(2, 1, 2, TOTAL_COLUNAS)
+  // Cabeçalho institucional (linhas 1–4), centralizado; o brasão fica à
+  // esquerda, na área das colunas A/B, para não sobrepor as siglas.
+  HIERARQUIA_SEMSC.forEach((texto, indice) => {
+    const numeroLinha = PRIMEIRA_LINHA_INSTITUCIONAL + indice
+    planilha.mergeCells(numeroLinha, 1, numeroLinha, TOTAL_COLUNAS)
+    const celula = planilha.getCell(numeroLinha, 1)
+    celula.value = texto
+    estilizarLinhaInstitucional(
+      celula,
+      indice === 0,
+      indice === 0,
+      indice === HIERARQUIA_SEMSC.length - 1,
+    )
+    planilha.getRow(numeroLinha).height = 17
+  })
 
-  const titulo = planilha.getCell('A1')
+  if (brasao !== null) {
+    const idBrasao = workbook.addImage({ base64: brasao, extension: 'png' })
+    planilha.addImage(idBrasao, {
+      tl: { col: 0.12, row: 0.1 },
+      ext: { width: 58, height: 56 },
+    })
+  }
+
+  // Banner "AGENDAMENTO DE EVENTOS" (linha 5) e período (linha 6).
+  planilha.mergeCells(LINHA_BANNER, 1, LINHA_BANNER, TOTAL_COLUNAS)
+  planilha.mergeCells(LINHA_PERIODO, 1, LINHA_PERIODO, TOTAL_COLUNAS)
+
+  const titulo = planilha.getCell(LINHA_BANNER, 1)
   titulo.value = 'AGENDAMENTO DE EVENTOS'
   titulo.fill = {
     type: 'pattern',
@@ -133,7 +226,7 @@ export async function gerarPlanilhaAgenda(eventos: readonly Evento[]): Promise<P
   }
   titulo.alignment = { horizontal: 'center', vertical: 'middle' }
 
-  const subtitulo = planilha.getCell('A2')
+  const subtitulo = planilha.getCell(LINHA_PERIODO, 1)
   subtitulo.value = periodoDosEventos(eventos)
   subtitulo.fill = {
     type: 'pattern',
@@ -148,11 +241,11 @@ export async function gerarPlanilhaAgenda(eventos: readonly Evento[]): Promise<P
   }
   subtitulo.alignment = { horizontal: 'center', vertical: 'middle' }
 
-  planilha.getRow(1).height = 28
-  planilha.getRow(2).height = 22
+  planilha.getRow(LINHA_BANNER).height = 28
+  planilha.getRow(LINHA_PERIODO).height = 22
 
-  // Cabeçalho das 13 colunas (linha 3).
-  const cabecalho = planilha.getRow(3)
+  // Cabeçalho das 13 colunas (linha 7).
+  const cabecalho = planilha.getRow(LINHA_CABECALHO)
   COLUNAS_EXPORTACAO.forEach((rotulo, indice) => {
     const celula = cabecalho.getCell(indice + 1)
     celula.value = rotulo
@@ -167,9 +260,9 @@ export async function gerarPlanilhaAgenda(eventos: readonly Evento[]): Promise<P
     planilha.getColumn(indice + 1).width = larguras[indice] ?? 16
   }
 
-  // Linhas de dados a partir da linha 4, já em ordem cronológica.
+  // Linhas de dados a partir da linha 8, já em ordem cronológica.
   linhas.forEach((linha, posicao) => {
-    const numeroLinha = posicao + 4
+    const numeroLinha = posicao + PRIMEIRA_LINHA_DADOS
     const valores = valoresDaLinha(linha)
     const linhaPlanilha = planilha.getRow(numeroLinha)
 

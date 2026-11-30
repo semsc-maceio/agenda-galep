@@ -11,6 +11,14 @@ import { semAcentos } from './normalizacao'
  * usem exatamente a mesma ordenação e os mesmos rótulos.
  */
 
+/** Hierarquia administrativa do cabeçalho institucional (Excel e impressão). */
+export const HIERARQUIA_SEMSC = [
+  'SECRETARIA MUNICIPAL DE SEGURANÇA CIDADÃ - SEMSC',
+  'DIRETORIA DE CONVÍVIO SOCIAL - DCS',
+  'COORDENAÇÃO GERAL DE CONTROLE DE ATIVIDADES NO ESPAÇO PÚBLICO E DE PROCESSOS ESPECIAIS - CGCAP',
+  'GERÊNCIA DE ANÁLISE E LICENCIAMENTO DE EVENTOS, PUBLICIDADE E UTILIZAÇÃO SONORA - GALEPS',
+] as const
+
 /** Cabeçalho oficial da planilha da SEMSC, na ordem das 13 colunas. */
 export const COLUNAS_EXPORTACAO = [
   'Nº PROCESSO',

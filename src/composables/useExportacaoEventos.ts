@@ -42,6 +42,30 @@ function baixarArquivo(conteudo: Uint8Array, nomeArquivo: string): void {
   window.setTimeout(() => URL.revokeObjectURL(url), 1000)
 }
 
+const ESPERA_MAXIMA_IMAGENS = 1500
+
+/** Espera o brasão carregar para não imprimir o cabeçalho sem ele. */
+function aguardarImagem(imagem: HTMLImageElement): Promise<void> {
+  if (imagem.complete) return Promise.resolve()
+  return new Promise<void>((resolver) => {
+    const concluir = (): void => {
+      imagem.removeEventListener('load', concluir)
+      imagem.removeEventListener('error', concluir)
+      resolver()
+    }
+    imagem.addEventListener('load', concluir)
+    imagem.addEventListener('error', concluir)
+    window.setTimeout(concluir, ESPERA_MAXIMA_IMAGENS)
+  })
+}
+
+async function aguardarImagensDaImpressao(): Promise<void> {
+  const imagens = Array.from(
+    document.querySelectorAll<HTMLImageElement>('.impressao-oficial img'),
+  )
+  await Promise.all(imagens.map(aguardarImagem))
+}
+
 async function copiarTexto(texto: string): Promise<void> {
   if (navigator.clipboard !== undefined) {
     await navigator.clipboard.writeText(texto)
@@ -85,6 +109,7 @@ export function useExportacaoEventos(
     eventosImpressao.value = eventos
     imprimindo.value = true
     await nextTick()
+    await aguardarImagensDaImpressao()
     document.body.classList.add('imprimindo')
     try {
       window.print()

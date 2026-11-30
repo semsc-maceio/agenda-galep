@@ -3,6 +3,7 @@ import type * as ExcelJS from 'exceljs'
 import type { Evento } from '@/types/evento'
 import {
   COLUNAS_EXPORTACAO,
+  HIERARQUIA_SEMSC,
   datasFimDeSemana,
   montarLinhasExportacao,
   nomeArquivoPlanilha,
@@ -150,13 +151,26 @@ describe('gerarPlanilhaAgenda', () => {
     expect(ws).toBeDefined()
     if (ws === undefined) return
 
-    expect(ws.getCell('A1').value).toBe('AGENDAMENTO DE EVENTOS')
-    expect(ws.getCell('A2').value).toBe('NOVEMBRO 2026')
-    expect(COLUNAS_EXPORTACAO.map((_, i) => ws.getCell(3, i + 1).value)).toEqual([
+    // Cabeçalho institucional nas linhas 1–4, uma linha por órgão.
+    HIERARQUIA_SEMSC.forEach((texto, indice) => {
+      expect(ws.getCell(indice + 1, 1).value).toBe(texto)
+    })
+    expect(ws.getCell('A1').font?.bold).toBe(true)
+    expect(ws.getCell('A2').font?.bold ?? false).toBe(false)
+    const merges = ws.model.merges ?? []
+    for (let linha = 1; linha <= 4; linha += 1) {
+      expect(merges).toContain(`A${linha}:M${linha}`)
+    }
+
+    // Banner, período e colunas deslocados para 5, 6 e 7; dados na 8.
+    expect(ws.getCell('A5').value).toBe('AGENDAMENTO DE EVENTOS')
+    expect(ws.getCell('A6').value).toBe('NOVEMBRO 2026')
+    expect(COLUNAS_EXPORTACAO.map((_, i) => ws.getCell(7, i + 1).value)).toEqual([
       ...COLUNAS_EXPORTACAO,
     ])
+    expect(ws.getCell(8, 1).value).toBe('SEMSC 001/2026')
 
-    const celulaData = ws.getCell('H4')
+    const celulaData = ws.getCell('H8')
     expect(celulaData.value).toBe('05/11/2026')
     expect(celulaData.fill).toMatchObject({
       type: 'pattern',
@@ -166,6 +180,23 @@ describe('gerarPlanilhaAgenda', () => {
     expect(celulaData.font?.bold).toBe(true)
 
     expect(planilha.nomeArquivo).toBe('AGENDAMENTO_EVENTOS_NOVEMBRO_2026.xlsx')
+  })
+
+  it('configura a impressão em A4 paisagem repetindo as linhas 1–7', async () => {
+    const planilha = await gerarPlanilhaAgenda([evento()])
+    const ExcelJSModulo = await import('exceljs')
+    const biblioteca =
+      (ExcelJSModulo as unknown as { default?: typeof ExcelJSModulo }).default ?? ExcelJSModulo
+    const workbook = new biblioteca.Workbook()
+    await workbook.xlsx.load(planilha.conteudo as unknown as ExcelJS.Buffer)
+    const ws = workbook.getWorksheet('Agenda')
+    expect(ws).toBeDefined()
+    if (ws === undefined) return
+
+    expect(ws.pageSetup.orientation).toBe('landscape')
+    expect(ws.pageSetup.fitToWidth).toBe(1)
+    expect(ws.pageSetup.fitToHeight).toBe(0)
+    expect(ws.pageSetup.printTitlesRow).toBe('1:7')
   })
 })
 

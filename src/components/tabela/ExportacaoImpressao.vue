@@ -3,6 +3,7 @@ import { computed } from 'vue'
 import type { Evento } from '@/types/evento'
 import {
   COLUNAS_EXPORTACAO,
+  HIERARQUIA_SEMSC,
   montarLinhasExportacao,
   periodoDosEventos,
 } from '@/utils/agenda-exportacao'
@@ -15,6 +16,9 @@ import {
 
 const props = defineProps<{ readonly eventos: readonly Evento[] }>()
 
+/** Brasão local em `public/`, sem requisição externa. */
+const brasaoUrl = `${import.meta.env.BASE_URL}brasao-maceio.svg`
+
 const periodo = computed<string>(() => periodoDosEventos(props.eventos))
 const linhas = computed(() => montarLinhasExportacao(props.eventos))
 </script>
@@ -24,6 +28,26 @@ const linhas = computed(() => montarLinhasExportacao(props.eventos))
     <section class="impressao-oficial">
       <table class="impressao-oficial__tabela">
         <thead>
+          <tr>
+            <th
+              :colspan="COLUNAS_EXPORTACAO.length"
+              class="impressao-oficial__institucional"
+            >
+              <img
+                :src="brasaoUrl"
+                alt=""
+                class="impressao-oficial__brasao"
+                aria-hidden="true"
+              />
+              <span class="impressao-oficial__hierarquia">
+                <span
+                  v-for="(linha, indice) in HIERARQUIA_SEMSC"
+                  :key="linha"
+                  :class="{ 'impressao-oficial__orgao': indice === 0 }"
+                >{{ linha }}</span>
+              </span>
+            </th>
+          </tr>
           <tr>
             <th :colspan="COLUNAS_EXPORTACAO.length" class="impressao-oficial__titulo">
               AGENDAMENTO DE EVENTOS

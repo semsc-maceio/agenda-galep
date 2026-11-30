@@ -501,8 +501,11 @@ Detalhes:
 - Exportação (`useExportacaoEventos`): planilha oficial da SEMSC em
   `utils/exportarAgendaExcel.ts` (13 colunas, `exceljs` carregado por
   `import()` só no clique), impressão A4 paisagem sem a interface
-  (`ExportacaoImpressao` + `@media print`) e resumo para despacho. Cada
-  exportação registra `EXPORTAR_AGENDA_<FORMATO>` em `auditoria_acesso`
+  (`ExportacaoImpressao` + `@media print`) e resumo para despacho. As duas
+  saídas oficiais abrem com o cabeçalho institucional (brasão em
+  `public/brasao-maceio.svg`/`.png` + SEMSC/DCS/CGCAP/GALEPS); no Excel ele
+  ocupa as linhas 1–4 e é repetido junto com as colunas via `printTitlesRow`.
+  Cada exportação registra `EXPORTAR_AGENDA_<FORMATO>` em `auditoria_acesso`
   (best-effort, LGPD).
 
 ### 6.4 Dashboard e mapa coroplético

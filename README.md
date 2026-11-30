@@ -127,6 +127,8 @@ autenticado por não ter credenciais do projeto.
 9. ✅ **Exportação institucional** — seleção por checkbox na tabela (persiste
    entre páginas e filtros), atalhos para autorizados do filtro e de sex–dom,
    aviso de itens não autorizados e saída em planilha `.xlsx` no padrão da
-   SEMSC, PDF/impressão A4 paisagem ou resumo copiável. O `exceljs` entra por
-   `import()` dinâmico (chunk próprio) e cada exportação é registrada em
+   SEMSC, PDF/impressão A4 paisagem ou resumo copiável. Excel e impressão
+   abrem com o cabeçalho institucional (brasão de Maceió + SEMSC/DCS/CGCAP/
+   GALEPS), repetido em todas as páginas. O `exceljs` entra por `import()`
+   dinâmico (chunk próprio) e cada exportação é registrada em
    `auditoria_acesso` (LGPD).
