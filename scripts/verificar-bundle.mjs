@@ -13,8 +13,8 @@ const ASSETS = join(process.cwd(), 'dist', 'assets')
 /** Limite por prefixo de chunk: [prefixo, limite bytes gzip]. */
 const ORCAMENTO = [
   ['index-', 120 * 1024], // entrada (vue + router + pinia + supabase-js)
-  ['DashboardView-', 60 * 1024], // tela do mapa (leaflet + dashboard)
-  ['AdminView-', 45 * 1024], // área administrativa (catálogos)
+  ['dashboard-', 60 * 1024], // tela do mapa (leaflet + dashboard)
+  ['admin-', 45 * 1024], // área administrativa (catálogos)
 ]
 
 const falhas = []

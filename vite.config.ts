@@ -10,7 +10,33 @@ export default defineConfig({
     },
   },
   server: {
-    allowedHosts: ['66d4-2804-14d-12ab-83d8-c203-27e6-d544-2aa9.ngrok-free.app'],
+    allowedHosts: ['87dd-2804-14d-12ab-83d8-c203-27e6-d544-2aa9.ngrok-free.app'],
+  },
+  build: {
+    cssCodeSplit: true,
+    rollupOptions: {
+      output: {
+        manualChunks: (id) => {
+          if (id.includes('node_modules')) {
+            if (id.includes('vue') || id.includes('vue-router') || id.includes('pinia')) {
+              return 'vue-vendor'
+            }
+            if (id.includes('@supabase/supabase-js')) {
+              return 'supabase-vendor'
+            }
+            if (id.includes('leaflet')) {
+              return 'leaflet-vendor'
+            }
+            return 'vendor'
+          }
+          if (id.includes('views/DashboardView.vue')) return 'dashboard'
+          if (id.includes('views/AdminView.vue')) return 'admin'
+          if (id.includes('views/ImportacaoView.vue')) return 'importacao'
+          if (id.includes('views/KanbanView.vue')) return 'kanban'
+        },
+      },
+    },
+    chunkSizeWarningLimit: 1000,
   },
   test: {
     // Os specs em e2e/ são do Playwright, não do Vitest.
