@@ -25,6 +25,9 @@ export interface EventoTabelaProps {
   readonly permiteNovo: boolean
   /** Rascunho aberto na tabela; null = linha só de convite. */
   readonly rascunho: RascunhoTabelaVisao | null
+  /** Coluna de seleção para exportação (TabelaView; desligada no modal do dia). */
+  readonly selecionavel?: boolean | undefined
+  readonly selecionados?: ReadonlySet<string> | undefined
 }
 
 export interface EventoTabelaEmits {
@@ -40,6 +43,8 @@ export interface EventoTabelaEmits {
   (e: 'rascunho-teclar', campo: CampoEvento, evento: KeyboardEvent): void
   (e: 'rascunho-salvar'): void
   (e: 'rascunho-descartar'): void
+  (e: 'selecionar', evento: Evento, marcado: boolean): void
+  (e: 'selecionar-pagina', linhas: readonly LinhaTabela<Evento>[], marcado: boolean): void
 }
 
 export interface EventoTabelaApi {
@@ -47,6 +52,13 @@ export interface EventoTabelaApi {
   readonly rascunhoAtual: ComputedRef<RascunhoTabelaVisao | null>
   readonly rascunhoAtivo: ComputedRef<boolean>
   readonly mostrarTabela: ComputedRef<boolean>
+  readonly selecaoAtiva: ComputedRef<boolean>
+  readonly selecionados: ComputedRef<ReadonlySet<string>>
+  readonly todosDaPaginaSelecionados: ComputedRef<boolean>
+  readonly algumDaPaginaSelecionado: ComputedRef<boolean>
+  estaSelecionado(eventoId: string): boolean
+  aoSelecionarLinha(evento: Evento, domEvento: Event): void
+  aoSelecionarPagina(domEvento: Event): void
   ariaSort(coluna: ColunaConfig<Evento>): 'ascending' | 'descending' | 'none'
   classeColuna(coluna: ColunaConfig<Evento>): string
   rotuloOrdenacao(coluna: ColunaConfig<Evento>): string
@@ -78,6 +90,36 @@ export function useEventoTabela(
   const mostrarTabela = computed<boolean>(
     () => props.estado === 'PRONTO' || rascunhoAtivo.value,
   )
+
+  const selecaoAtiva = computed<boolean>(() => props.selecionavel === true)
+  const selecionados = computed<ReadonlySet<string>>(
+    () => props.selecionados ?? new Set<string>(),
+  )
+  const todosDaPaginaSelecionados = computed<boolean>(
+    () =>
+      selecaoAtiva.value &&
+      props.linhas.length > 0 &&
+      props.linhas.every((linha) => selecionados.value.has(linha.item.id)),
+  )
+  const algumDaPaginaSelecionado = computed<boolean>(
+    () =>
+      selecaoAtiva.value &&
+      props.linhas.some((linha) => selecionados.value.has(linha.item.id)),
+  )
+
+  function estaSelecionado(eventoId: string): boolean {
+    return selecionados.value.has(eventoId)
+  }
+
+  function aoSelecionarLinha(evento: Evento, domEvento: Event): void {
+    const alvo = domEvento.target as HTMLInputElement | null
+    emit('selecionar', evento, alvo?.checked === true)
+  }
+
+  function aoSelecionarPagina(domEvento: Event): void {
+    const alvo = domEvento.target as HTMLInputElement | null
+    emit('selecionar-pagina', props.linhas, alvo?.checked === true)
+  }
 
   /** Janela de páginas ao redor da atual, com a primeira e a última fixas. */
   const listaPaginas = computed<readonly number[]>(() => {
@@ -204,6 +246,13 @@ export function useEventoTabela(
     rascunhoAtual,
     rascunhoAtivo,
     mostrarTabela,
+    selecaoAtiva,
+    selecionados,
+    todosDaPaginaSelecionados,
+    algumDaPaginaSelecionado,
+    estaSelecionado,
+    aoSelecionarLinha,
+    aoSelecionarPagina,
     ariaSort,
     classeColuna,
     rotuloOrdenacao,

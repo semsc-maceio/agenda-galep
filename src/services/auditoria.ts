@@ -52,3 +52,26 @@ export function registrarAcessoEvento(
       () => undefined,
     )
 }
+
+export type FormatoExportacao = 'XLSX' | 'PDF' | 'RESUMO'
+
+/**
+ * Auditoria da exportação institucional (LGPD, Art. 46): o arquivo leva o
+ * nome do responsável para fora da SEMSC, então cada evento incluído recebe
+ * uma linha com o formato gerado. Best-effort — falhar não cancela o download.
+ */
+export function registrarExportacaoAgenda(
+  eventoIds: readonly string[],
+  usuarioId: string,
+  formato: FormatoExportacao,
+): void {
+  if (usuarioId.length === 0 || eventoIds.length === 0) return
+  const acao = `EXPORTAR_AGENDA_${formato}`
+  void supabase
+    .from('auditoria_acesso')
+    .insert(eventoIds.map((eventoId) => ({ evento_id: eventoId, usuario_id: usuarioId, acao })))
+    .then(
+      () => undefined,
+      () => undefined,
+    )
+}

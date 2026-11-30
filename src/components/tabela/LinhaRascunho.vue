@@ -45,6 +45,11 @@ const camposObrigatoriosPendentes = computed(() => {
   <template v-else>
     <!-- Linha de edição (fundo listrado = identificador visual de rascunho) -->
     <tr class="tabela__rascunho tabela__rascunho--ativa" aria-label="Novo evento — linha em edição">
+      <td
+        v-if="selecionavel"
+        class="tabela__celula tabela__celula--selecao tabela__rascunho-selecao"
+        aria-hidden="true"
+      />
       <td v-for="celula in celulas" :key="celula.chave" :class="classeDaCelula(celula)">
         <template v-if="celula.editor === 'NATUREZA'">
           <select

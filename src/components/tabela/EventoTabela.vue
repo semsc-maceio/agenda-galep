@@ -13,6 +13,8 @@ const {
   aoClicarColuna, aoTeclarColuna, aoClicarPagina, aoClicarLinha, aoClicarProcesso, aoNovo,
   aoEditarRascunho, aoFocarRascunho, aoSairRascunho, aoTeclarRascunho,
   aoSalvarRascunho, aoDescartarRascunho,
+  selecaoAtiva, selecionados, todosDaPaginaSelecionados, algumDaPaginaSelecionado, estaSelecionado,
+  aoSelecionarLinha, aoSelecionarPagina,
   mensagemVazia,
 } = useEventoTabela(props, emit)
 </script>
@@ -30,12 +32,26 @@ const {
         <thead>
           <tr>
             <th
+              v-if="selecaoAtiva"
+              scope="col"
+              class="tabela__celula tabela__celula--selecao"
+            >
+              <input
+                type="checkbox"
+                class="tabela__selecao-caixa"
+                aria-label="Selecionar todos os eventos desta página"
+                :checked="todosDaPaginaSelecionados"
+                :indeterminate.prop="algumDaPaginaSelecionado && !todosDaPaginaSelecionados"
+                @change="aoSelecionarPagina"
+              />
+            </th>
+            <th
               v-for="coluna in colunas"
               :key="coluna.chave"
               scope="col"
               :class="classeColuna(coluna)"
               :aria-sort="ariaSort(coluna)"
-              :style="{ minWidth: `${coluna.larguraMinima}px` }"
+              :style="{ minWidth: `${coluna.larguraMinima}px`, left: selecaoAtiva && coluna.fixa ? '44px' : undefined }"
               :tabindex="coluna.ordenavel ? 0 : undefined"
               @click="aoClicarColuna(coluna)"
               @keydown="aoTeclarColuna($event, coluna)"
@@ -53,14 +69,29 @@ const {
           <tr
             v-for="linha in linhas"
             :key="linha.item.id"
-            v-memo="[linha.item.id, linha.indicadores, termos]"
+            v-memo="[linha.item.id, linha.indicadores, termos, selecionados]"
             class="tabela__linha"
+            :class="{ 'tabela__linha--selecionada': estaSelecionado(linha.item.id) }"
             @click="aoClicarLinha(linha.item)"
           >
+            <td
+              v-if="selecaoAtiva"
+              class="tabela__celula tabela__celula--selecao"
+            >
+              <input
+                type="checkbox"
+                class="tabela__selecao-caixa"
+                :checked="estaSelecionado(linha.item.id)"
+                :aria-label="`Selecionar o evento ${linha.item.numeroProcesso} — ${linha.item.nomeEvento}`"
+                @click.stop
+                @change="aoSelecionarLinha(linha.item, $event)"
+              />
+            </td>
             <td
               v-for="coluna in colunas"
               :key="coluna.chave"
               :class="classeColuna(coluna)"
+              :style="{ left: selecaoAtiva && coluna.fixa ? '44px' : undefined }"
             >
               <template v-if="coluna.chave === 'numeroProcesso'">
                 <span class="tabela__processo-celula">
@@ -113,6 +144,7 @@ const {
             v-if="permiteNovo || rascunhoAtual !== null"
             :colunas="colunas"
             :rascunho="rascunhoAtual"
+            :selecionavel="selecaoAtiva"
             @novo="aoNovo"
             @editar="aoEditarRascunho"
             @focar="aoFocarRascunho"

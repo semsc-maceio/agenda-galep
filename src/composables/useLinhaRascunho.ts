@@ -22,6 +22,8 @@ import {
 export interface LinhaRascunhoProps {
   readonly colunas: readonly ColunaConfig<Evento>[]
   readonly rascunho: RascunhoTabelaVisao | null
+  /** A tabela tem a coluna extra de seleção (colspan do rascunho cresce). */
+  readonly selecionavel?: boolean | undefined
 }
 
 export interface LinhaRascunhoEmits {
@@ -101,7 +103,9 @@ export function useLinhaRascunho(
   props: LinhaRascunhoProps,
   emit: LinhaRascunhoEmits,
 ): LinhaRascunhoApi {
-  const colspan = computed<number>(() => Math.max(1, props.colunas.length))
+  const colspan = computed<number>(
+    () => Math.max(1, props.colunas.length) + (props.selecionavel === true ? 1 : 0),
+  )
   const ativo = computed<boolean>(() => props.rascunho !== null)
   const dados = computed<RascunhoTabelaVisao>(() => props.rascunho ?? VAZIO)
 

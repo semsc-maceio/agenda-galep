@@ -1,0 +1,152 @@
+import { nextTick, ref, shallowRef, type Ref } from 'vue'
+import { registrarExportacaoAgenda, type FormatoExportacao } from '@/services/auditoria'
+import { useAuthStore } from '@/stores/auth'
+import type { Evento } from '@/types/evento'
+import { resumoTextoAgenda } from '@/utils/agenda-exportacao'
+import type { SelecaoEventosApi } from './useSelecaoEventos'
+
+/**
+ * Painel de exportação da agenda: planilha institucional (ExcelJS sob demanda),
+ * impressão/PDF em A4 paisagem e resumo para despacho. O log de auditoria é
+ * disparado antes de liberar o arquivo e nunca bloqueia a geração.
+ */
+
+export interface ExportacaoEventosOpcoes {
+  readonly selecao: SelecaoEventosApi
+}
+
+export interface ExportacaoEventosApi {
+  readonly painelAberto: Ref<boolean>
+  readonly gerando: Ref<boolean>
+  readonly mensagem: Ref<string>
+  readonly mensagemErro: Ref<boolean>
+  readonly imprimindo: Ref<boolean>
+  readonly eventosImpressao: Readonly<Ref<readonly Evento[]>>
+  abrirPainel(): void
+  fecharPainel(): void
+  exportar(formato: FormatoExportacao): Promise<void>
+}
+
+const MIME_XLSX = 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
+
+function baixarArquivo(conteudo: Uint8Array, nomeArquivo: string): void {
+  const blob = new Blob([conteudo], { type: MIME_XLSX })
+  const url = URL.createObjectURL(blob)
+  const link = document.createElement('a')
+  link.href = url
+  link.download = nomeArquivo
+  link.rel = 'noopener'
+  document.body.appendChild(link)
+  link.click()
+  link.remove()
+  window.setTimeout(() => URL.revokeObjectURL(url), 1000)
+}
+
+async function copiarTexto(texto: string): Promise<void> {
+  if (navigator.clipboard !== undefined) {
+    await navigator.clipboard.writeText(texto)
+    return
+  }
+  const area = document.createElement('textarea')
+  area.value = texto
+  area.setAttribute('readonly', '')
+  area.style.position = 'fixed'
+  area.style.opacity = '0'
+  document.body.appendChild(area)
+  area.select()
+  document.execCommand('copy')
+  area.remove()
+}
+
+export function useExportacaoEventos(
+  opcoes: ExportacaoEventosOpcoes,
+): ExportacaoEventosApi {
+  const auth = useAuthStore()
+  const painelAberto = ref<boolean>(false)
+  const gerando = ref<boolean>(false)
+  const mensagem = ref<string>('')
+  const mensagemErro = ref<boolean>(false)
+  const imprimindo = ref<boolean>(false)
+  const eventosImpressao = shallowRef<readonly Evento[]>([])
+
+  function abrirPainel(): void {
+    mensagem.value = ''
+    mensagemErro.value = false
+    painelAberto.value = true
+  }
+
+  function fecharPainel(): void {
+    painelAberto.value = false
+    eventosImpressao.value = []
+    imprimindo.value = false
+  }
+
+  async function imprimir(eventos: readonly Evento[]): Promise<void> {
+    eventosImpressao.value = eventos
+    imprimindo.value = true
+    await nextTick()
+    document.body.classList.add('imprimindo')
+    try {
+      window.print()
+    } finally {
+      document.body.classList.remove('imprimindo')
+      imprimindo.value = false
+      eventosImpressao.value = []
+    }
+  }
+
+  async function exportar(formato: FormatoExportacao): Promise<void> {
+    if (gerando.value) return
+    mensagem.value = ''
+    mensagemErro.value = false
+    gerando.value = true
+    try {
+      const eventos = await opcoes.selecao.obterSelecionados()
+      if (eventos.length === 0) {
+        mensagem.value = 'Selecione ao menos um evento para exportar.'
+        mensagemErro.value = true
+        return
+      }
+
+      registrarExportacaoAgenda(
+        eventos.map((evento) => evento.id),
+        auth.usuarioId,
+        formato,
+      )
+
+      if (formato === 'XLSX') {
+        // O módulo (e o exceljs dentro dele) só entra no bundle neste clique.
+        const { gerarPlanilhaAgenda } = await import('@/utils/exportarAgendaExcel')
+        const planilha = await gerarPlanilhaAgenda(eventos)
+        baixarArquivo(planilha.conteudo, planilha.nomeArquivo)
+        mensagem.value = `Planilha gerada com ${eventos.length} ${eventos.length === 1 ? 'evento' : 'eventos'}.`
+      } else if (formato === 'PDF') {
+        await imprimir(eventos)
+        mensagem.value = `Visualização em A4 paisagem pronta para ${eventos.length} ${eventos.length === 1 ? 'evento' : 'eventos'}.`
+      } else {
+        await copiarTexto(resumoTextoAgenda(eventos))
+        mensagem.value = `Resumo copiado com ${eventos.length} ${eventos.length === 1 ? 'evento' : 'eventos'}.`
+      }
+    } catch (e) {
+      mensagem.value =
+        e instanceof Error && e.message.length > 0
+          ? e.message
+          : 'Não foi possível gerar a exportação. Tente novamente.'
+      mensagemErro.value = true
+    } finally {
+      gerando.value = false
+    }
+  }
+
+  return {
+    painelAberto,
+    gerando,
+    mensagem,
+    mensagemErro,
+    imprimindo,
+    eventosImpressao,
+    abrirPainel,
+    fecharPainel,
+    exportar,
+  }
+}

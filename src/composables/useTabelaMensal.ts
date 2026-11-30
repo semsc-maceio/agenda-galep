@@ -16,6 +16,9 @@ import { useEdicaoEventos } from './useEdicaoEventos'
 import type { DestinoMensagem, ModoEdicao } from './useEdicaoEventos'
 import { useRascunhoTabela } from './useRascunhoTabela'
 import { useMaximizado } from './useMaximizado'
+import { useSelecaoEventos } from './useSelecaoEventos'
+import { useExportacaoEventos } from './useExportacaoEventos'
+import type { FormatoExportacao } from '@/services/auditoria'
 import {
   adicionarDias,
   diasDaOcorrencia,
@@ -142,6 +145,25 @@ export interface TabelaMensalApi {
   /** true quando a tabela ocupa a viewport inteira (Esc desfaz). */
   readonly maximizado: Readonly<Ref<boolean>>
   alternarMaximizar(): void
+  // Seleção e exportação institucional.
+  readonly idsSelecionados: Readonly<Ref<ReadonlySet<string>>>
+  readonly selecionadosCount: ComputedRef<number>
+  readonly naoAutorizadosSelecionados: ComputedRef<number>
+  alternarSelecao(evento: Evento, marcado: boolean): void
+  alternarSelecaoPagina(linhas: readonly LinhaTabela<Evento>[], marcado: boolean): void
+  limparSelecao(): void
+  selecionarAutorizadosDoFiltro(): void
+  selecionarAutorizadosFimDeSemana(): void
+  manterApenasAutorizados(): void
+  readonly painelExportacaoAberto: Ref<boolean>
+  readonly exportando: Ref<boolean>
+  readonly mensagemExportacao: Ref<string>
+  readonly mensagemExportacaoErro: Ref<boolean>
+  readonly imprimindo: Ref<boolean>
+  readonly eventosImpressao: Readonly<Ref<readonly Evento[]>>
+  abrirPainelExportacao(): void
+  fecharPainelExportacao(): void
+  exportarAgenda(formato: FormatoExportacao): Promise<void>
 }
 
 export function useTabelaMensal(): TabelaMensalApi {
@@ -574,6 +596,24 @@ export function useTabelaMensal(): TabelaMensalApi {
     )
   })
 
+  // -------------------------------------------------------------------------
+  // Seleção institucional e exportação (Excel/PDF/resumo)
+  // -------------------------------------------------------------------------
+
+  const selecao = useSelecaoEventos({
+    linhasFiltradas: () => linhasBuscadas.value,
+    datasDoEvento,
+  })
+  const exportacao = useExportacaoEventos({ selecao })
+
+  function alternarSelecao(evento: Evento, marcado: boolean): void {
+    selecao.alternar(evento, marcado)
+  }
+
+  function alternarSelecaoPagina(linhas: readonly LinhaTabela<Evento>[], marcado: boolean): void {
+    selecao.alternarPagina(linhas, marcado)
+  }
+
   const linhasOrdenadas = computed<readonly LinhaTabela<Evento>[]>(() =>
     ordenarLinhas(linhasBuscadas.value, COLUNA_POR_CHAVE.get(ordem.value.chave), ordem.value.direcao),
   )
@@ -776,5 +816,29 @@ export function useTabelaMensal(): TabelaMensalApi {
     irParaMesDaMensagem,
     maximizado,
     alternarMaximizar,
+    idsSelecionados: selecao.idsSelecionados,
+    selecionadosCount: selecao.quantidade,
+    naoAutorizadosSelecionados: selecao.naoAutorizados,
+    alternarSelecao,
+    alternarSelecaoPagina,
+    limparSelecao: selecao.limpar,
+    selecionarAutorizadosDoFiltro: () => {
+      selecao.selecionarAutorizadosDoFiltro()
+    },
+    selecionarAutorizadosFimDeSemana: () => {
+      selecao.selecionarAutorizadosFimDeSemana()
+    },
+    manterApenasAutorizados: () => {
+      selecao.manterApenasAutorizados()
+    },
+    painelExportacaoAberto: exportacao.painelAberto,
+    exportando: exportacao.gerando,
+    mensagemExportacao: exportacao.mensagem,
+    mensagemExportacaoErro: exportacao.mensagemErro,
+    imprimindo: exportacao.imprimindo,
+    eventosImpressao: exportacao.eventosImpressao,
+    abrirPainelExportacao: exportacao.abrirPainel,
+    fecharPainelExportacao: exportacao.fecharPainel,
+    exportarAgenda: exportacao.exportar,
   }
 }

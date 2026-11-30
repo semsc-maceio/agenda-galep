@@ -494,6 +494,16 @@ Detalhes:
 - Indicadores por linha: "inicia em outro mês", "continua em …", N datas, conflito,
   achado nas observações.
 - Modo **maximizado** (`.cartao--maximizado`): rolagem da tabela preenche a área útil.
+- Seleção institucional (`useSelecaoEventos`): coluna de checkbox com seleção
+  por página; os ids ficam em um `Set` imutável e sobrevivem à paginação e aos
+  filtros. Atalhos marcam os AUTORIZADOS do filtro ou de sex–dom e permitem
+  remover não autorizados em um clique.
+- Exportação (`useExportacaoEventos`): planilha oficial da SEMSC em
+  `utils/exportarAgendaExcel.ts` (13 colunas, `exceljs` carregado por
+  `import()` só no clique), impressão A4 paisagem sem a interface
+  (`ExportacaoImpressao` + `@media print`) e resumo para despacho. Cada
+  exportação registra `EXPORTAR_AGENDA_<FORMATO>` em `auditoria_acesso`
+  (best-effort, LGPD).
 
 ### 6.4 Dashboard e mapa coroplético
 

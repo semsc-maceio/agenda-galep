@@ -2,6 +2,8 @@
 import EventoTabela from '@/components/tabela/EventoTabela.vue'
 import DetalheEvento from '@/components/tabela/DetalheEvento.vue'
 import FormularioEvento from '@/components/tabela/FormularioEvento.vue'
+import PainelExportacao from '@/components/tabela/PainelExportacao.vue'
+import ExportacaoImpressao from '@/components/tabela/ExportacaoImpressao.vue'
 import Modal from '@/components/ui/Modal.vue'
 import BotaoMaximizar from '@/components/ui/BotaoMaximizar.vue'
 import { COLUNAS_EVENTO } from '@/components/tabela/colunasEvento'
@@ -26,6 +28,12 @@ const {
   aoEditarCelulaRascunho, aoFocarCelulaRascunho, aoSairCelulaRascunho, aoTeclarCelulaRascunho,
   abrirConflito,
   irParaMesDaMensagem,
+  idsSelecionados, selecionadosCount, naoAutorizadosSelecionados,
+  alternarSelecao, alternarSelecaoPagina, limparSelecao,
+  selecionarAutorizadosDoFiltro, selecionarAutorizadosFimDeSemana, manterApenasAutorizados,
+  painelExportacaoAberto, exportando, mensagemExportacao, mensagemExportacaoErro,
+  imprimindo, eventosImpressao,
+  abrirPainelExportacao, fecharPainelExportacao, exportarAgenda,
 } = useTabelaMensal()
 </script>
 
@@ -216,6 +224,17 @@ const {
             Cabeçalho e processo fixos · Arraste para ver mais colunas
             <span aria-hidden="true">→</span>
           </p>
+          <button
+            type="button"
+            class="botao-exportar"
+            :class="{ 'botao-exportar--ativo': selecionadosCount > 0 }"
+            @click="abrirPainelExportacao"
+          >
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M12 3v12M7 10l5 5 5-5M5 20h14" />
+            </svg>
+            Exportar<span v-if="selecionadosCount > 0"> ({{ selecionadosCount }})</span>
+          </button>
           <BotaoMaximizar :maximizado="maximizado" @alternar="alternarMaximizar" />
         </div>
       </header>
@@ -247,6 +266,8 @@ const {
         :mensagem-erro="mensagemErro"
         :permite-novo="true"
         :rascunho="rascunhoVisao"
+        :selecionavel="true"
+        :selecionados="idsSelecionados"
         @ordenar="cicloOrdenacao"
         @mudar-pagina="mudarPagina"
         @abrir="abrirDetalheEvento"
@@ -258,8 +279,36 @@ const {
         @rascunho-teclar="aoTeclarCelulaRascunho"
         @rascunho-salvar="salvarRascunho"
         @rascunho-descartar="descartarRascunho"
+        @selecionar="alternarSelecao"
+        @selecionar-pagina="alternarSelecaoPagina"
       />
     </section>
+
+    <Modal
+      v-if="painelExportacaoAberto"
+      titulo="Exportar agenda"
+      largura="640px"
+      @fechar="fecharPainelExportacao"
+    >
+      <PainelExportacao
+        :quantidade="selecionadosCount"
+        :nao-autorizados="naoAutorizadosSelecionados"
+        :gerando="exportando"
+        :mensagem="mensagemExportacao"
+        :mensagem-erro="mensagemExportacaoErro"
+        @selecionar-autorizados="selecionarAutorizadosDoFiltro"
+        @selecionar-fim-semana="selecionarAutorizadosFimDeSemana"
+        @manter-autorizados="manterApenasAutorizados"
+        @limpar="limparSelecao"
+        @fechar="fecharPainelExportacao"
+        @exportar="exportarAgenda"
+      />
+    </Modal>
+
+    <ExportacaoImpressao
+      v-if="imprimindo"
+      :eventos="eventosImpressao"
+    />
 
     <Modal
       v-if="formularioAberto"

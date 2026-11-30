@@ -893,6 +893,47 @@ button:focus-visible {
   stroke-linejoin: round;
 }
 
+.botao-exportar {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 32px;
+  padding: 0 12px;
+  border: 1px solid #d0d5dd;
+  border-radius: 8px;
+  background: #fff;
+  color: #344054;
+  font-size: 12.5px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.botao-exportar:hover {
+  border-color: var(--cor-primaria);
+  color: var(--cor-primaria);
+}
+
+.botao-exportar--ativo {
+  border-color: var(--cor-primaria);
+  background: var(--cor-primaria);
+  color: #fff;
+}
+
+.botao-exportar--ativo:hover {
+  background: #094a8a;
+  color: #fff;
+}
+
+.botao-exportar svg {
+  width: 15px;
+  height: 15px;
+  fill: none;
+  stroke: currentColor;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-width: 1.8;
+}
+
 /* Aviso do filtro progressivo do rascunho: fica no topo do card, fora da
    área rolável, para continuar visível com a barra horizontal arrastada. */
 .tabela-card__filtro-rascunho {
@@ -1033,6 +1074,44 @@ thead .tabela__celula--ordenada .tabela__seta {
 thead .tabela__celula--fixa {
   z-index: 4;
   background: #fafbfc;
+}
+
+/* Coluna de seleção para exportação (fica à esquerda do processo fixo) */
+.tabela__celula--selecao {
+  width: 44px;
+  min-width: 44px;
+  padding: 8px 10px;
+  text-align: center;
+}
+
+th.tabela__celula--selecao,
+td.tabela__celula--selecao {
+  position: sticky;
+  left: 0;
+  z-index: 2;
+  background: #fff;
+  border-right: 1px solid #eef0f3;
+}
+
+thead th.tabela__celula--selecao {
+  z-index: 4;
+  background: #fafbfc;
+}
+
+.tabela__selecao-caixa {
+  width: 16px;
+  height: 16px;
+  margin: 0;
+  accent-color: var(--cor-primaria);
+  cursor: pointer;
+}
+
+tbody tr.tabela__linha--selecionada .tabela__celula {
+  background: #eef6ff;
+}
+
+tbody tr.tabela__linha--selecionada:hover .tabela__celula {
+  background: #e4efff;
 }
 
 td.tabela__celula--processo {
@@ -4950,5 +5029,229 @@ tbody tr.tabela__rascunho--ativa:hover .tabela__celula {
   .top-locais__barra-container {
     grid-column: 1 / -1;
     grid-row: 4;
+  }
+}
+
+/* -------------------------------------------------------------------------
+   Exportação institucional da agenda (Excel/PDF/resumo)
+   ------------------------------------------------------------------------- */
+
+.exportacao {
+  display: grid;
+  gap: 16px;
+}
+
+.exportacao__topo {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.exportacao__contagem {
+  margin: 0;
+  font-size: 13px;
+  color: #344054;
+}
+
+.exportacao__contagem strong {
+  font-size: 18px;
+  color: #101828;
+}
+
+.exportacao__atalhos {
+  display: grid;
+  gap: 8px;
+  grid-template-columns: 1fr 1fr;
+}
+
+.exportacao__aviso {
+  display: grid;
+  gap: 10px;
+  padding: 12px 14px;
+  border: 1px solid #fecdca;
+  border-radius: 10px;
+  background: #fef3f2;
+  color: #912018;
+  font-size: 12.5px;
+}
+
+.exportacao__aviso p {
+  margin: 0;
+  line-height: 1.45;
+}
+
+.exportacao__aviso .botao {
+  justify-self: start;
+}
+
+.exportacao__formatos {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.exportacao__legenda {
+  padding: 0;
+  margin-bottom: 2px;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: #667085;
+}
+
+.exportacao__formato {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 10px 12px;
+  border: 1px solid #e4e7ec;
+  border-radius: 10px;
+  background: #fff;
+  cursor: pointer;
+}
+
+.exportacao__formato:hover {
+  border-color: #b2c8e8;
+}
+
+.exportacao__formato--ativo {
+  border-color: var(--cor-primaria);
+  background: #f5f9ff;
+}
+
+.exportacao__formato input {
+  margin-top: 2px;
+  accent-color: var(--cor-primaria);
+}
+
+.exportacao__formato span {
+  display: grid;
+  gap: 2px;
+}
+
+.exportacao__formato strong {
+  font-size: 13px;
+  color: #101828;
+}
+
+.exportacao__formato small {
+  font-size: 12px;
+  line-height: 1.4;
+  color: #52606d;
+}
+
+.exportacao__mensagem {
+  margin: 0;
+  padding: 10px 12px;
+  border-radius: 8px;
+  background: #ecfdf3;
+  color: #177245;
+  font-size: 12.5px;
+}
+
+.exportacao__mensagem--erro {
+  background: #fef3f2;
+  color: var(--cor-erro);
+}
+
+.exportacao__acoes {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 8px;
+  padding-top: 4px;
+}
+
+/* Impressão oficial: só aparece quando o body está em modo de impressão. */
+.impressao-oficial {
+  display: none;
+}
+
+@page {
+  size: A4 landscape;
+  margin: 10mm;
+}
+
+@media print {
+  body.imprimindo #app {
+    display: none !important;
+  }
+
+  body.imprimindo .impressao-oficial {
+    display: block;
+  }
+
+  .impressao-oficial {
+    color: #000;
+    font-family: Arial, 'Liberation Sans', sans-serif;
+    font-size: 8px;
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+
+  .impressao-oficial__tabela {
+    width: 100%;
+    border-collapse: collapse;
+    table-layout: fixed;
+  }
+
+  .impressao-oficial__tabela thead {
+    display: table-header-group;
+  }
+
+  .impressao-oficial__tabela tr {
+    break-inside: avoid;
+  }
+
+  .impressao-oficial__tabela th,
+  .impressao-oficial__tabela td {
+    padding: 3px 4px;
+    border: 0.5pt solid #333;
+    text-align: left;
+    vertical-align: middle;
+    overflow-wrap: anywhere;
+  }
+
+  .impressao-oficial__tabela th {
+    background: #0f293a;
+    color: #fff;
+    font-size: 7px;
+    text-align: center;
+  }
+
+  .impressao-oficial__titulo {
+    padding: 7px 4px !important;
+    background: #0f293a !important;
+    font-size: 14px !important;
+    letter-spacing: 0.04em;
+  }
+
+  .impressao-oficial__periodo {
+    padding: 5px 4px !important;
+    background: #0b5d4b !important;
+    font-size: 10px !important;
+  }
+
+  .impressao-oficial__data {
+    background: #ffff00 !important;
+    font-weight: 700;
+    text-align: center;
+  }
+
+  .impressao-oficial__natureza,
+  .impressao-oficial__status {
+    font-weight: 700;
+    text-align: center;
+  }
+}
+
+@media (max-width: 768px) {
+  .exportacao__atalhos {
+    grid-template-columns: 1fr;
   }
 }

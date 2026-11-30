@@ -2,6 +2,24 @@ import { fileURLToPath, URL } from 'node:url'
 import { defineConfig } from 'vitest/config'
 import vue from '@vitejs/plugin-vue'
 
+/**
+ * Árvore de dependências do exceljs. Ela só é alcançável pelo import()
+ * dinâmico da exportação; sem um chunk próprio, o manualChunks genérico a
+ * juntaria ao `vendor` e aumentaria o carregamento inicial da TabelaView.
+ */
+const MODULOS_EXCELJS = [
+  'exceljs',
+  'archiver',
+  'dayjs',
+  'fast-csv',
+  'jszip',
+  'readable-stream',
+  'saxes',
+  'tmp',
+  'unzipper',
+  'uuid',
+]
+
 export default defineConfig({
   plugins: [vue()],
   resolve: {
@@ -18,6 +36,9 @@ export default defineConfig({
       output: {
         manualChunks: (id) => {
           if (id.includes('node_modules')) {
+            if (MODULOS_EXCELJS.some((pacote) => id.includes(`node_modules/${pacote}/`))) {
+              return 'exceljs'
+            }
             if (id.includes('vue') || id.includes('vue-router') || id.includes('pinia')) {
               return 'vue-vendor'
             }
