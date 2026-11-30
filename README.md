@@ -79,7 +79,7 @@ autenticado por não ter credenciais do projeto.
    catálogos, normalização, campos derivados, ocorrências e ocupações.
 2. ✅ **Importação de CSV (Feature 0) + componente de tabela.**
 3. ✅ **Tabela mensal** — linha rascunho, formulário de novo evento, modal de
-   detalhe com edição/exclusão e verificação prévia de conflitos de local.
+   detalhe com edição/exclusão e verificação prévia de conflitos de bairro.
 4. ✅ **Calendário** — grade mensal, indicadores por status, modal do dia e
    modais empilhados.
 5. ✅ **Conflitos** — detecção no banco (`detectar_conflitos`), kanban por

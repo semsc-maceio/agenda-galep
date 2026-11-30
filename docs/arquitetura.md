@@ -355,7 +355,7 @@ A exclusão é **lógica**: o front grava `excluido_em/excluido_por`; DELETE fí
 | `importar_lote_eventos(jsonb)` | Recebe lote de linhas (máx. 500) e faz INSERT com isolamento de erro por linha; devolve `{ indice, erro }` por rejeitada. Importações entram com a flag `app.pular_bloqueio_autorizacao`. |
 | `detectar_conflitos(int, int)` | Retorna grupos de conflitos por ano/mês: chave de local, janela de sobreposição, eventos envolvidos, tipo (`CRITICO`/`ATENCAO`/`COTACAO_MULTIPLA`). |
 | `mudar_status_evento(uuid, status_evento, text)` | Transiciona status, registra em `historico_status` (observação via GUC) e aplica o bloqueio de autorização conflitante. |
-| `conflitos_previstos(text, text[], uuid)` | Verifica conflitos do rascunho do formulário (`p_ignorar` evita auto-conflito). |
+| `conflitos_previstos(text, text[], uuid)` | Verifica conflitos do rascunho por bairro e período (não por endereço); `p_ignorar` evita auto-conflito. |
 | `locais_parecidos_previstos(text, text[], uuid)` | Devolve eventos no mesmo período cujo Local é parecido (tokens contidos, conectivos ignorados), para a prévia avisar sobre grafias que a normalização não uniu; não bloqueia a gravação. |
 | `dashboard_agregados(...)` | Agregados do dashboard: próximos 7 dias, mês corrente, contagens por status, por bairro e catálogo sem polígono. |
 | `reclassificar_tipo_espaco()` | Marco 8: reclassifica os eventos existentes quando o catálogo de tipos de espaço muda (seção 6.3 da spec); devolve quantos mudaram. Só `ADMIN`. |
