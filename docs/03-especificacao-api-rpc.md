@@ -37,7 +37,7 @@ Assinatura final: `conflitos_previstos(p_bairro text, p_periodos text[], p_ignor
 
 ### `dashboard_agregados`
 
-`dashboard_agregados(p_ano int default null, p_mes int default null, p_bairros text[] default null, p_status status_evento default null, p_natureza uuid default null)`. Exemplo: `{"p_ano":2026,"p_mes":12,"p_bairros":["CENTRO"],"p_status":null,"p_natureza":null}`. Retorna somente agregados: `geradoEm`, `hoje`, `proximos7Dias`, `noMes`, `kpis`, `tiposEspaco`, `topLocais`, `mapa`, `catalogoSemPoligono` e `filtro`; não devolve linhas de eventos. Mês deve estar entre 1 e 12 e ano entre 1900 e 2200.
+`dashboard_agregados(p_ano int default null, p_mes int default null, p_bairros text[] default null, p_status status_evento default null, p_natureza uuid default null, p_apenas_interdicao boolean default false)`. Exemplo: `{"p_ano":2026,"p_mes":12,"p_bairros":["CENTRO"],"p_status":null,"p_natureza":null,"p_apenas_interdicao":true}`. Retorna somente agregados: `geradoEm`, `hoje`, `proximos7Dias`, `noMes`, `kpis`, `tiposEspaco`, `topLocais`, `mapa`, `catalogoSemPoligono` e `filtro`; não devolve linhas de eventos. Em `mapa`, cada bairro traz `interdicoes` e `locaisInterditados` lista todas as vias dos trajetos com interdição no recorte. Mês deve estar entre 1 e 12 e ano entre 1900 e 2200.
 
 ### Administração e auditoria
 

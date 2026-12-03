@@ -14,7 +14,7 @@ No Kanban, grupos encadeados são classificados como `CRITICO` (dois ou mais aut
 
 ## Dashboard e mapa
 
-O dashboard chama somente `dashboard_agregados`, que devolve contagens e indicadores, não eventos individualizados. O GeoJSON é carregado sob demanda de `/geo/bairros.json`, com os polígonos locais versionados. O mapa usa Leaflet, escala relativa às contagens do filtro, hover, seleção e indicador de eventos sem bairro.
+O dashboard chama somente `dashboard_agregados`, que devolve contagens e indicadores, não eventos individualizados. O GeoJSON é carregado sob demanda de `/geo/bairros.json`, com os polígonos locais versionados. O mapa usa Leaflet, escala relativa às contagens do filtro, hover, seleção e indicador de eventos sem bairro. Com "Apenas interdição de via", o mapa carrega `/geo/vias/<bairro>.json` e usa `/geo/vias/index.json` (chave da via → bairros) para completar trajetos de corrida que passam por bairros não listados no evento; somente as vias interditadas são desenhadas, em violeta, e os bairros ficam apenas com o contorno (sem preenchimento).
 
 A camada base primária é OpenStreetMap e a contingência automática é CARTO Positron quando a função de fallback detectar falha de tiles. A CSP de produção permite somente `tile.openstreetmap.org` e `basemaps.cartocdn.com`/subdomínios para imagens; alteração de provedor de tiles exige alterar também `vercel.json`.
 

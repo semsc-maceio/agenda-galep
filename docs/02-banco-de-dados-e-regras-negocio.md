@@ -7,7 +7,7 @@ Enums: `status_evento` (`PENDENTE`, `AUTORIZADO`, `INDEFERIDO`, `DESISTENTE`, `I
 - `perfis`: `id` referencia `auth.users`, e-mail único, papel e data de criação. O trigger em `auth.users` cria o perfil com `EQUIPE`.
 - `bairros`: nome/chave únicos, apelidos, indicador de polígono e criação. `naturezas` tem nome/chave únicos, situação e criação. `tipos_espaco` tem ordem, nome/chave e palavras-chave.
 - `excecoes_local`: origem única e destino; `abreviacoes_logradouro`: abreviação (PK) e expansão. Ambos participam da formação da chave de local.
-- `eventos`: identificação administrativa, responsável, endereço/bairro, textos de montagem/desmontagem, datas/horários, natureza, público, status, observações, campos derivados, exclusão lógica e auditoria. `primeira_data` é derivada posteriormente por trigger.
+- `eventos`: identificação administrativa, responsável, endereço/bairro, textos de montagem/desmontagem, datas/horários, natureza, público, status, observações, campos derivados, exclusão lógica e auditoria. `primeira_data` é derivada posteriormente por trigger. `local_chave` guarda a primeira via do endereço; `locais_chave` e `bairros_chave` guardam todas as vias e bairros de trajetos separados por vírgula. `bairro_id` só é preenchido quando há exatamente um bairro resolvido.
 - `evento_ocorrencias`: uma ocorrência por `evento_id` e data, com início/fim. `evento_ocupacoes`: uma faixa semiaberta `[)` por bloco de datas.
 - `importacoes`: nome, usuário, contagens e `desfazer_ate` com padrão de sete dias; a tabela registra a carga, mas a migration não implementa uma RPC de desfazer.
 - `historico_status`: transição, autor, data e observação.
@@ -16,7 +16,7 @@ Enums: `status_evento` (`PENDENTE`, `AUTORIZADO`, `INDEFERIDO`, `DESISTENTE`, `I
 
 ## Índices e extensões
 
-`unaccent` e `pg_trgm` estão habilitadas. Há GIST para intervalos de ocorrências, ocupações e impedimentos; GIN trigram para `eventos.busca_texto` e `numero_processo`; e índices B-tree para status, natureza, bairro, primeira data, chave de local ativa, histórico e auditoria. A coluna `evento_ocorrencias.data` também é indexada.
+`unaccent` e `pg_trgm` estão habilitadas. Há GIST para intervalos de ocorrências, ocupações e impedimentos; GIN trigram para `eventos.busca_texto` e `numero_processo`; GIN para os arrays `locais_chave` e `bairros_chave`; e índices B-tree para status, natureza, bairro, primeira data, chave de local ativa, histórico e auditoria. A coluna `evento_ocorrencias.data` também é indexada.
 
 ## Regras derivadas
 
@@ -43,4 +43,4 @@ Ocorrências e ocupações são somente leitura para autenticados (as policies d
 
 ## Conflitos e impedimentos
 
-O bloqueio de autorização compara ocupações não excluídas de mesmo `local_chave`. O Kanban agrupa cadeias de sobreposição de eventos `PENDENTE` e `AUTORIZADO`: dois ou mais autorizados são `CRITICO`, um autorizado é `ATENCAO` e nenhum é `COTACAO_MULTIPLA`. A prévia de formulário `conflitos_previstos`, na definição final `0018`, compara bairro resolvido por catálogo/apelido, com fallback à chave do texto do bairro; locais parecidos continuam apenas aviso por endereço.
+O bloqueio de autorização compara ocupações não excluídas de mesmo `local_chave`. O Kanban agrupa cadeias de sobreposição de eventos `PENDENTE` e `AUTORIZADO`: dois ou mais autorizados são `CRITICO`, um autorizado é `ATENCAO` e nenhum é `COTACAO_MULTIPLA`. A prévia de formulário `conflitos_previstos`, na definição final `0022`, compara todos os bairros do evento (inclusive trajetos separados por vírgula), resolvidos por catálogo/apelido, com fallback à chave do texto do bairro; locais parecidos continuam apenas aviso por endereço.
