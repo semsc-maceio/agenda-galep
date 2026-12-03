@@ -192,97 +192,98 @@ onBeforeUnmount(() => {
           </span>
         </div>
 
-        <!-- Botão popover -->
-        <div ref="popoverRef" class="filtros-dashboard__popover-trigger">
-          <button
-            type="button"
-            class="filtros-dashboard__popover-btn"
-            :aria-expanded="popoverAberto"
-            :aria-controls="popoverAberto ? 'bairros-popover' : undefined"
-            aria-haspopup="listbox"
-            @click="popoverAberto = !popoverAberto"
-          >
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
-              <path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z" />
-              <polyline points="9 22 9 12 15 12 15 22" />
-            </svg>
-            <span class="filtros-dashboard__popover-label">
-              {{ bairrosSelecionados.length === 0
-                ? `Todos (${totalBairros})`
-                : `${bairrosSelecionados.length} selecionado${bairrosSelecionados.length !== 1 ? 's' : ''}` }}
-            </span>
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
-              <polyline points="6 9 12 15 18 9" />
-            </svg>
-          </button>
-
-          <!-- Popover com busca e lista -->
-          <div
-            v-if="popoverAberto"
-            id="bairros-popover"
-            class="filtros-dashboard__popover"
-            role="listbox"
-            aria-label="Selecionar bairros"
-          >
-            <div class="filtros-dashboard__popover-busca">
+        <!-- Linha com seletor de bairros + botão limpar filtros lado a lado -->
+        <div class="filtros-dashboard__bairros-row">
+          <!-- Botão popover -->
+          <div ref="popoverRef" class="filtros-dashboard__popover-trigger">
+            <button
+              type="button"
+              class="filtros-dashboard__popover-btn"
+              :aria-expanded="popoverAberto"
+              :aria-controls="popoverAberto ? 'bairros-popover' : undefined"
+              aria-haspopup="listbox"
+              @click="popoverAberto = !popoverAberto"
+            >
               <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
-                <circle cx="11" cy="11" r="8" />
-                <line x1="21" y1="21" x2="16.65" y2="16.65" />
+                <path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z" />
+                <polyline points="9 22 9 12 15 12 15 22" />
               </svg>
-              <input
-                type="search"
-                class="filtros-dashboard__busca-input"
-                placeholder="Buscar bairro..."
-                :value="buscaBairro"
-                aria-label="Buscar bairro"
-                @input="$emit('atualizar-busca', $event)"
-              />
-            </div>
-            <div class="filtros-dashboard__popover-acoes">
-              <button
-                type="button"
-                class="botao botao--fantasma botao--pequeno"
-                :disabled="bairrosSelecionados.length === 0"
-                @click="limparBairros"
-              >
-                Limpar seleção
-              </button>
-            </div>
-            <ul class="filtros-dashboard__popover-lista" role="listbox">
-              <li
-                v-for="bairro in props.bairros"
-                :key="bairro.chave"
-                class="filtros-dashboard__popover-item"
-                :class="{ 'filtros-dashboard__popover-item--selecionado': bairro.selecionado }"
-                role="option"
-                :aria-selected="bairro.selecionado"
-                @click="alternarBairroPopover(bairro.chave)"
-              >
-                <span class="filtros-dashboard__popover-item-nome">{{ bairro.nome }}</span>
-                <svg
-                  v-if="bairro.selecionado"
-                  width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
-                  class="filtros-dashboard__popover-check"
-                  aria-hidden="true"
-                >
-                  <polyline points="20 6 9 17 4 12" />
+              <span class="filtros-dashboard__popover-label">
+                {{ bairrosSelecionados.length === 0
+                  ? `Todos (${totalBairros})`
+                  : `${bairrosSelecionados.length} selecionado${bairrosSelecionados.length !== 1 ? 's' : ''}` }}
+              </span>
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                <polyline points="6 9 12 15 18 9" />
+              </svg>
+            </button>
+
+            <!-- Popover com busca e lista -->
+            <div
+              v-if="popoverAberto"
+              id="bairros-popover"
+              class="filtros-dashboard__popover"
+              role="listbox"
+              aria-label="Selecionar bairros"
+            >
+              <div class="filtros-dashboard__popover-busca">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                  <circle cx="11" cy="11" r="8" />
+                  <line x1="21" y1="21" x2="16.65" y2="16.65" />
                 </svg>
-              </li>
-            </ul>
+                <input
+                  type="search"
+                  class="filtros-dashboard__busca-input"
+                  placeholder="Buscar bairro..."
+                  :value="buscaBairro"
+                  aria-label="Buscar bairro"
+                  @input="$emit('atualizar-busca', $event)"
+                />
+              </div>
+              <div class="filtros-dashboard__popover-acoes">
+                <button
+                  type="button"
+                  class="botao botao--fantasma botao--pequeno"
+                  :disabled="bairrosSelecionados.length === 0"
+                  @click="limparBairros"
+                >
+                  Limpar seleção
+                </button>
+              </div>
+              <ul class="filtros-dashboard__popover-lista" role="listbox">
+                <li
+                  v-for="bairro in props.bairros"
+                  :key="bairro.chave"
+                  class="filtros-dashboard__popover-item"
+                  :class="{ 'filtros-dashboard__popover-item--selecionado': bairro.selecionado }"
+                  role="option"
+                  :aria-selected="bairro.selecionado"
+                  @click="alternarBairroPopover(bairro.chave)"
+                >
+                  <span class="filtros-dashboard__popover-item-nome">{{ bairro.nome }}</span>
+                  <svg
+                    v-if="bairro.selecionado"
+                    width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                    class="filtros-dashboard__popover-check"
+                    aria-hidden="true"
+                  >
+                    <polyline points="20 6 9 17 4 12" />
+                  </svg>
+                </li>
+              </ul>
+            </div>
           </div>
+
+          <!-- Botão limpar todos os filtros (ao lado do filtro de bairros) -->
+          <button type="button" class="botao botao--fantasma" @click="$emit('limpar')">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+              <polyline points="3 6 5 6 21 6" />
+              <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2" />
+            </svg>
+            Limpar filtros
+          </button>
         </div>
       </div>
-    </div>
-
-    <!-- Botão limpar todos os filtros -->
-    <div class="filtros-dashboard__acoes">
-      <button type="button" class="botao botao--fantasma" @click="$emit('limpar')">
-        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
-          <polyline points="3 6 5 6 21 6" />
-          <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2" />
-        </svg>
-        Limpar filtros
-      </button>
     </div>
   </section>
 </template>

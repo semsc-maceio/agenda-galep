@@ -4735,6 +4735,30 @@ tbody tr.tabela__rascunho--ativa:hover .tabela__celula {
   width: 100%;
 }
 
+/* Linha com o seletor de bairros + botão "Limpar filtros" lado a lado */
+.filtros-dashboard__bairros-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+}
+
+.filtros-dashboard__bairros-row .filtros-dashboard__popover-trigger {
+  flex: 1;
+  width: auto;
+}
+
+/* Responsivo: em telas pequenas o botão "Limpar filtros" quebra abaixo */
+@media (max-width: 640px) {
+  .filtros-dashboard__bairros-row {
+    flex-direction: column;
+    align-items: stretch;
+  }
+  .filtros-dashboard__bairros-row .filtros-dashboard__popover-trigger {
+    width: 100%;
+  }
+}
+
 .filtros-dashboard__chips {
   display: flex;
   flex-wrap: wrap;
