@@ -1,0 +1,1 @@
+{"type":"FeatureCollection","features":[{"type":"Feature","properties":{"nome":"PAJUÇARA","chave":"PAJUCARA"},"geometry":{"type":"MultiLineString","coordinates":[[[-35.76015,-9.54891],[-35.74438,-9.54087]]]}},{"type":"Feature","properties":{"nome":"A28","chave":"A28"},"geometry":{"type":"MultiLineString","coordinates":[[[-35.77916,-9.54228],[-35.77769,-9.54149]]]}}]}
