@@ -25,7 +25,7 @@ export interface CartaoMes {
   readonly porStatus: readonly ContagemStatus[]
 }
 
-/** Bairro do mapa coroplético (enriquecido no Marco 15). */
+/** Bairro do mapa coroplético (enriquecido no Marco 15 + Marco 19). */
 export interface BairroMapa {
   readonly chave: string
   readonly nome: string
@@ -35,11 +35,15 @@ export interface BairroMapa {
   readonly pendentes: number
   readonly autorizados: number
   readonly topLocal: string | null
+  /** Quantidade de eventos com interdição de via no bairro (Marco 19). */
+  readonly interdicoes: number
 }
 
 export interface ResumoMapa {
   readonly porBairro: readonly BairroMapa[]
   readonly semBairro: number
+  /** Chaves de local (local_chave) dos eventos com interdição de via no filtro atual (Marco 19). */
+  readonly locaisInterditados: readonly string[]
 }
 
 /** KPIs executivos do período filtrado (Marco 15). */
@@ -88,6 +92,7 @@ export interface DashboardAgregados {
     readonly bairros: readonly string[]
     readonly status: string | null
     readonly natureza: string | null
+    readonly apenasInterdicao: boolean
   }
 }
 
@@ -102,4 +107,6 @@ export interface FiltrosDashboard {
   readonly status: StatusEvento | ''
   /** Id da natureza; '' = todas. */
   readonly naturezaId: string
+  /** Filtro "Apenas interdição de via" (Marco 19). */
+  readonly apenasInterdicao: boolean
 }

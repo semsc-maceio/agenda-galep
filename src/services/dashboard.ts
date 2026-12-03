@@ -87,6 +87,7 @@ function converterBairroMapa(valor: unknown): BairroMapa[] {
       pendentes: inteiro(linha?.pendentes),
       autorizados: inteiro(linha?.autorizados),
       topLocal: linha?.topLocal === null ? null : texto(linha?.topLocal, undefined),
+      interdicoes: inteiro(linha?.interdicoes),
     })
   }
   return bairros
@@ -94,9 +95,13 @@ function converterBairroMapa(valor: unknown): BairroMapa[] {
 
 function converterMapa(valor: unknown): ResumoMapa {
   const linha = (valor ?? {}) as Record<string, unknown>
+  const locais = Array.isArray(linha.locaisInterditados)
+    ? (linha.locaisInterditados as readonly unknown[]).filter((n): n is string => typeof n === 'string')
+    : []
   return {
     porBairro: converterBairroMapa(linha.porBairro),
     semBairro: inteiro(linha.semBairro),
+    locaisInterditados: locais,
   }
 }
 
@@ -154,6 +159,7 @@ export function converterDashboard(data: unknown): DashboardAgregados {
   const catalogo = Array.isArray(linha.catalogoSemPoligono)
     ? (linha.catalogoSemPoligono as readonly unknown[]).filter((n): n is string => typeof n === 'string')
     : []
+  const filtroObj = linha.filtro && typeof linha.filtro === 'object' ? (linha.filtro as Record<string, unknown>) : null
   return {
     geradoEm: texto(linha.geradoEm),
     hoje: texto(linha.hoje),
@@ -166,13 +172,14 @@ export function converterDashboard(data: unknown): DashboardAgregados {
     tiposEspaco: converterTiposEspaco(linha.tiposEspaco),
     topLocais: converterTopLocais(linha.topLocais),
     filtro: {
-      ano: linha.filtro && typeof linha.filtro === 'object' ? (linha.filtro as Record<string, unknown>).ano as number | null : null,
-      mes: linha.filtro && typeof linha.filtro === 'object' ? (linha.filtro as Record<string, unknown>).mes as number | null : null,
-      bairros: Array.isArray((linha.filtro as Record<string, unknown> | null)?.bairros)
-        ? ((linha.filtro as Record<string, unknown>).bairros as readonly unknown[]).filter((n): n is string => typeof n === 'string')
+      ano: filtroObj?.ano as number | null ?? null,
+      mes: filtroObj?.mes as number | null ?? null,
+      bairros: Array.isArray(filtroObj?.bairros)
+        ? (filtroObj.bairros as readonly unknown[]).filter((n): n is string => typeof n === 'string')
         : [],
-      status: linha.filtro && typeof linha.filtro === 'object' ? texto((linha.filtro as Record<string, unknown>).status, undefined) : null,
-      natureza: linha.filtro && typeof linha.filtro === 'object' ? texto((linha.filtro as Record<string, unknown>).natureza, undefined) : null,
+      status: filtroObj ? texto(filtroObj.status, undefined) : null,
+      natureza: filtroObj ? texto(filtroObj.natureza, undefined) : null,
+      apenasInterdicao: filtroObj ? (filtroObj.apenasInterdicao === true) : false,
     },
   }
 }
@@ -185,6 +192,7 @@ export async function carregarDashboard(filtros: FiltrosDashboard): Promise<Dash
     p_bairros: filtros.bairros.length > 0 ? [...filtros.bairros] : null,
     p_status: filtros.status === '' ? null : filtros.status,
     p_natureza: filtros.naturezaId === '' ? null : filtros.naturezaId,
+    p_apenas_interdicao: filtros.apenasInterdicao === true,
   })
   if (error !== null) throw new Error(`Falha ao carregar o dashboard: ${error.message}`)
   return converterDashboard(data)

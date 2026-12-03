@@ -1,5 +1,5 @@
 import { computed, ref, watch, type ComputedRef, type Ref } from 'vue'
-import { useRouter } from 'vue-router'
+import { useRouter, useRoute } from 'vue-router'
 import { useAuthStore } from '@/stores/auth'
 import { useMaximizado } from './useMaximizado'
 import { carregarDashboard } from '@/services/dashboard'
@@ -8,7 +8,7 @@ import { carregarBairros, carregarNaturezas } from '@/services/importacao-db'
 import { STATUSES_EVENTO, ORDEM_STATUS } from '@/types/evento'
 import { ROTULOS_STATUS } from '@/components/tabela/colunasEvento'
 import type { StatusEvento } from '@/types/evento'
-import type { DashboardAgregados, KpisExecutivos, TipoEspacoAgregado, TopLocal, BairroMapa } from '@/types/dashboard'
+import type { DashboardAgregados, KpisExecutivos, TipoEspacoAgregado, TopLocal, BairroMapa, FiltrosDashboard } from '@/types/dashboard'
 import type { Natureza, Bairro } from '@/types/catalogo'
 import { chaveComparacao } from '@/utils/normalizacao'
 import { faixasRelativas, type FaixaEscala } from '@/utils/escalaMapa'
@@ -47,6 +47,8 @@ export interface DashboardApi {
   readonly status: Ref<StatusEvento | ''>
   readonly naturezaId: Ref<string>
   readonly buscaBairro: Ref<string>
+  /** Filtro "Apenas interdição de via" (Marco 19). */
+  readonly apenasInterdicao: Ref<boolean>
   readonly anos: Ref<readonly number[]>
   readonly anosCarregando: Ref<boolean>
   readonly meses: typeof MESES_PT
@@ -81,6 +83,8 @@ export interface DashboardApi {
   limparFiltros(): void
   recarregar(): Promise<void>
   irParaTabela(statusLinha: StatusEvento): void
+  /** Novo — Marco 19: Interdição de Via */
+  alternarInterdicao(): void
   /** Novos — Marco 15: Inteligência Operacional */
   readonly kpis: ComputedRef<KpisExecutivos>
   readonly tiposEspaco: ComputedRef<readonly TipoEspacoAgregado[]>
@@ -93,6 +97,9 @@ export interface DashboardApi {
   /** Ação: navegar para tabela/calendário com filtro do bairro */
   irParaTabelaComBairro(chave: string): void
   irParaCalendarioComBairro(chave: string): void
+  /** Marco 19: interdições por bairro e lista de locais interditados para o mapa */
+  readonly interdicoesPorBairro: ComputedRef<Record<string, number>>
+  readonly locaisInterditados: ComputedRef<readonly string[]>
 }
 
 /** Bairro do catálogo com a flag de seleção para o filtro (RF-3.4). */
@@ -117,6 +124,7 @@ function montarCartao(porStatus: readonly { readonly status: StatusEvento; reado
 
 export function useDashboard(): DashboardApi {
   const router = useRouter()
+  const route = useRoute()
   const auth = useAuthStore()
   const { maximizado, alternarMaximizar } = useMaximizado()
   const anoCorrente = new Date().getFullYear()
@@ -127,6 +135,7 @@ export function useDashboard(): DashboardApi {
   const status = ref<StatusEvento | ''>('')
   const naturezaId = ref<string>('')
   const buscaBairro = ref<string>('')
+  const apenasInterdicao = ref<boolean>(false)
 
   const anos = ref<readonly number[]>([anoCorrente])
   const anosCarregando = ref<boolean>(true)
@@ -161,6 +170,12 @@ export function useDashboard(): DashboardApi {
     () => { /* o mapa ainda funciona sem a lista do filtro */ },
   )
 
+  // Sincronizar apenasInterdicao com ?interdicao=1 na URL
+  const queryInterdicao = route.query.interdicao
+  if (queryInterdicao === '1' || queryInterdicao === 'true') {
+    apenasInterdicao.value = true
+  }
+
   let token = 0
   let agendado: ReturnType<typeof setTimeout> | null = null
 
@@ -169,12 +184,13 @@ export function useDashboard(): DashboardApi {
     estado.value = dados.value === null ? 'CARREGANDO' : estado.value
     mensagemErro.value = ''
     try {
-      const filtros = {
+      const filtros: FiltrosDashboard = {
         ano: ano.value,
         mes: mes.value,
         bairros: bairrosSelecionados.value,
         status: status.value,
         naturezaId: naturezaId.value,
+        apenasInterdicao: apenasInterdicao.value,
       }
       const resultado = await cacheDashboard.getOrFetch(filtros, () => carregarDashboard(filtros), TTL.DASHBOARD)
       if (meu !== token) return
@@ -192,7 +208,7 @@ export function useDashboard(): DashboardApi {
     agendado = setTimeout(() => { void carregar() }, 150)
   }
 
-  watch([ano, mes, bairrosSelecionados, status, naturezaId], agendar)
+  watch([ano, mes, bairrosSelecionados, status, naturezaId, apenasInterdicao], agendar)
 
   const bairrosComSelecao = computed<readonly BairroFiltro[]>(() => {
     const busca = chaveComparacao(buscaBairro.value)
@@ -314,6 +330,19 @@ export function useDashboard(): DashboardApi {
     buscaBairro.value = valor
   }
 
+  function alternarInterdicao(): void {
+    const novo = !apenasInterdicao.value
+    apenasInterdicao.value = novo
+    // Sincroniza com a URL
+    const query = { ...route.query }
+    if (novo) {
+      query.interdicao = '1'
+    } else {
+      delete query.interdicao
+    }
+    void router.replace({ query })
+  }
+
   function limparFiltros(): void {
     ano.value = new Date().getFullYear()
     mes.value = null
@@ -321,6 +350,12 @@ export function useDashboard(): DashboardApi {
     status.value = ''
     naturezaId.value = ''
     buscaBairro.value = ''
+    apenasInterdicao.value = false
+    if (route.query.interdicao !== undefined) {
+      const query = { ...route.query }
+      delete query.interdicao
+      void router.replace({ query })
+    }
   }
 
   function recarregar(): Promise<void> {
@@ -381,11 +416,27 @@ export function useDashboard(): DashboardApi {
     bairroSelecionado.value = null
   }
 
+  // Computeds para o mapa de interdição
+  const interdicoesPorBairro = computed<Record<string, number>>(() => {
+    const mapa: Record<string, number> = {}
+    if (dados.value !== null) {
+      for (const b of dados.value.mapa.porBairro) {
+        if (b.interdicoes > 0) mapa[b.chave] = b.interdicoes
+      }
+    }
+    return mapa
+  })
+
+  const locaisInterditados = computed<readonly string[]>(() =>
+    dados.value?.mapa.locaisInterditados ?? []
+  )
+
   // Carga inicial (sem esperar os catálogos).
   void carregar()
 
   return {
     ano, mes, bairrosSelecionados, status, naturezaId, buscaBairro,
+    apenasInterdicao,
     anos, anosCarregando, meses: MESES_PT, naturezas, bairrosComSelecao,
     dados, estado, mensagemErro,
     cartao7Dias, cartaoNoMes, contagensMapa, nomesMapa, maximoMapa, faixasMapa,
@@ -395,9 +446,12 @@ export function useDashboard(): DashboardApi {
     maximizado, alternarMaximizar,
     selecionarAno, selecionarMes, alternarBairro, selecionarStatus, selecionarNatureza,
     buscarBairro, limparFiltros, recarregar, irParaTabela,
+    alternarInterdicao,
     // Marco 15
     kpis, tiposEspaco, topLocais,
     bairroSelecionado,
     selecionarBairroMapa, filtrarPorBairro, irParaTabelaComBairro, irParaCalendarioComBairro,
+    // Marco 19
+    interdicoesPorBairro, locaisInterditados,
   }
 }
