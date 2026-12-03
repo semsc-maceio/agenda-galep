@@ -1,14 +1,25 @@
 import { onBeforeUnmount, ref, watch, type Ref } from 'vue'
 import { markRaw } from 'vue'
 import L from 'leaflet'
-import type { Feature, FeatureCollection, Polygon } from 'geojson'
+import type { Feature, FeatureCollection, Polygon, LineString, MultiLineString } from 'geojson'
 import { corDaContagem, type FaixaEscala } from '@/utils/escalaMapa'
+import { COR_VIA_INTERDITADA, COR_VIA_INTERDITADA_ATIVA } from '@/utils/coresMapa'
 import {
   CAMADA_BASE_FALLBACK,
   CAMADA_BASE_PRIMARIA,
   precisaFallback,
   type CamadaBase,
 } from '@/utils/camadaBase'
+import {
+  slugBairro,
+  carregarViasBairro,
+  carregarIndiceVias,
+  criarControleGeracao,
+  montarSetLocaisInterditados,
+  bairrosDasVias,
+  filtrarViasInterditadas,
+  limparCacheVias,
+} from '@/utils/viasInterdicao'
 
 // GeoJSON servido de public/geo/ (comprimido pela Vercel Edge com Brotli)
 const urlBairros = '/geo/bairros.json'
@@ -39,6 +50,7 @@ export interface BairroSelecionado {
   readonly pendentes: number
   readonly autorizados: number
   readonly topLocal: string | null
+  readonly interdicoes: number
 }
 
 interface LayerWithFeature extends L.Path {
@@ -68,6 +80,12 @@ export interface MapaCoropleticoProps {
   }>>
   /** Bairro atualmente selecionado no painel (para highlight persistente). */
   readonly bairroAtivo?: string | null
+  /** Marco 19: Filtro "Apenas interdição de via" */
+  readonly apenasInterdicao: boolean
+  /** Marco 19: Interdições por bairro (chave -> contagem) */
+  readonly interdicoesPorBairro: Readonly<Record<string, number>>
+  /** Marco 19: Lista de chaves de local (local_chave) com interdição ativa */
+  readonly locaisInterditados: readonly string[]
 }
 
 /** Callbacks disparados pela interação com os polígonos. */
@@ -86,6 +104,38 @@ export interface UseMapaCoropleticoReturn {
   readonly zoomOut: () => void
   readonly redimensionar: () => void
   readonly garantirMapa: () => void
+}
+
+/** Tooltip de via com texto puro — nunca interpreta o nome como HTML. */
+function criarTooltipVia(nome: string): HTMLElement {
+  const span = document.createElement('span')
+  span.textContent = nome
+  return span
+}
+
+/** Tooltip do bairro montado com nós de texto, sem interpolação de HTML. */
+function criarConteudoTooltipBairro(
+  nome: string,
+  total: number,
+  publico: number,
+  pendentes: number,
+): HTMLElement {
+  const container = document.createElement('div')
+  const titulo = document.createElement('strong')
+  titulo.textContent = nome
+  container.append(titulo, document.createElement('br'))
+
+  const adicionarLinha = (rotulo: string, valor: string): void => {
+    container.append(document.createTextNode(`${rotulo}: `))
+    const forte = document.createElement('strong')
+    forte.textContent = valor
+    container.append(forte, document.createElement('br'))
+  }
+
+  adicionarLinha('Eventos', String(total))
+  adicionarLinha('Público estimado', publico.toLocaleString('pt-BR'))
+  adicionarLinha('Pendentes', String(pendentes))
+  return container
 }
 
 export function useMapaCoropletico(
@@ -107,11 +157,34 @@ export function useMapaCoropletico(
   let tilesBaseCarregados = 0
   let usandoFallback = false
 
+  // Marco 19: Camada de vias com interdição
+  let camadaVias: L.GeoJSON | null = null
+  const controladorVias = criarControleGeracao()
+  let setLocaisInterditados: Set<string> = new Set()
+
+  // Catálogo de bairros válidos para validação de slug
+  const bairrosCatalogo = new Set<string>()
+
   const corFiltro = '#0b5cad' // cor institucional para bairros filtrados
   const corSelecao = '#b42318' // vermelho para o bairro aberto no painel
   // Borda escura garante que os limites dos bairros fiquem visíveis sobre
   // qualquer tom de mapa (antes era branca e sumia no fundo claro do OSM).
   const corBorda = '#344054'
+
+  /**
+   * Estilo de um bairro. Com "Apenas interdição de via" o bairro é só
+   * referência geográfica: sem preenchimento, apenas o contorno, para a via
+   * vermelha ser o único destaque do mapa.
+   */
+  function estiloBairro(total: number, selecionado: boolean, ativo: boolean): L.PathOptions {
+    return {
+      fillColor: corDaContagem(total, props.faixas),
+      weight: ativo ? 3.5 : (selecionado ? 2.5 : (props.apenasInterdicao ? 1.5 : 1.2)),
+      opacity: 1,
+      color: ativo ? corSelecao : (selecionado ? corFiltro : corBorda),
+      fillOpacity: props.apenasInterdicao ? 0 : (total > 0 ? 0.72 : 0.28),
+    }
+  }
 
   function estiloBase(feature: Feature<Polygon> | undefined): L.PathOptions {
     if (!feature) {
@@ -120,31 +193,26 @@ export function useMapaCoropletico(
         weight: 1,
         opacity: 0.9,
         color: corBorda,
-        fillOpacity: 0.25,
+        fillOpacity: props.apenasInterdicao ? 0 : 0.25,
       }
     }
     const chave = feature.properties?.BAIRRO ?? ''
-    const total = props.contagens[chave] ?? 0
-    const selecionado = props.selecionados.includes(chave)
-    const ativo = props.bairroAtivo === chave
-
-    return {
-      fillColor: corDaContagem(total, props.faixas),
-      weight: ativo ? 3.5 : (selecionado ? 2.5 : 1.2),
-      opacity: 1,
-      color: ativo ? corSelecao : (selecionado ? corFiltro : corBorda),
-      fillOpacity: total > 0 ? 0.72 : 0.28,
-    }
+    return estiloBairro(
+      props.contagens[chave] ?? 0,
+      props.selecionados.includes(chave),
+      props.bairroAtivo === chave,
+    )
   }
 
   function estiloHover(feature: Feature<Polygon> | undefined): L.PathOptions {
-    if (!feature) {
+    if (!feature || props.apenasInterdicao) {
       return {
         fillColor: '#fff3cd',
-        weight: 2.5,
+        weight: props.apenasInterdicao ? 3 : 2.5,
         opacity: 1,
         color: '#856404',
-        fillOpacity: 0.85,
+        // No modo interdição o hover não pinta o bairro: só reforça o contorno.
+        fillOpacity: props.apenasInterdicao ? 0 : 0.85,
       }
     }
     return {
@@ -174,6 +242,16 @@ export function useMapaCoropletico(
   function ajustarVisao(): void {
     if (!mapa || !camadaGeoJson) return
     mapa.invalidateSize()
+
+    // Com o filtro de interdição ativo, o trajeto manda: enquadrar as vias
+    // evita cortar trechos de corridas que atravessam vários bairros.
+    if (props.apenasInterdicao && camadaVias) {
+      const caixaVias = camadaVias.getBounds()
+      if (caixaVias.isValid()) {
+        mapa.fitBounds(caixaVias, { padding: [24, 24], maxZoom: 14 })
+        return
+      }
+    }
 
     const comEventos = L.latLngBounds([])
     camadaGeoJson.eachLayer((layer) => {
@@ -219,12 +297,7 @@ export function useMapaCoropletico(
     const pendentes = dados?.pendentes ?? 0
     tooltipAtual
       .setLatLng(e.latlng)
-      .setContent(
-        `<strong>${nome}</strong><br>` +
-        `Eventos: <strong>${total}</strong><br>` +
-        `Público estimado: <strong>${publico.toLocaleString('pt-BR')}</strong><br>` +
-        `Pendentes: <strong>${pendentes}</strong>`
-      )
+      .setContent(criarConteudoTooltipBairro(nome, total, publico, pendentes))
       .addTo(mapa!)
 
     // Callback para painel externo (hover)
@@ -279,6 +352,7 @@ export function useMapaCoropletico(
       pendentes: dados.pendentes,
       autorizados: dados.autorizados,
       topLocal: dados.topLocal,
+      interdicoes: props.interdicoesPorBairro[chave] ?? 0,
     })
   }
 
@@ -345,6 +419,12 @@ export function useMapaCoropletico(
       if (!resp.ok) throw new Error('Falha ao carregar GeoJSON dos bairros')
       const geoJson = markRaw((await resp.json()) as FeatureCollection<Polygon>)
 
+      // Popular catálogo de bairros para validação de slug
+      for (const feat of geoJson.features) {
+        const chave = feat.properties?.BAIRRO
+        if (chave) bairrosCatalogo.add(chave)
+      }
+
       camadaGeoJson = L.geoJSON(geoJson, {
         style: estiloBaseTyped,
         onEachFeature: (_feature, layer) => {
@@ -355,6 +435,20 @@ export function useMapaCoropletico(
           })
         },
       }).addTo(mapa)
+
+      // Marco 19: Criar pane para vias (acima dos bairros, abaixo dos marcadores)
+      if (mapa.getPane('vias') === undefined) {
+        mapa.createPane('vias')
+        // O overlayPane do Leaflet usa z-index 400; as vias precisam ficar
+        // acima dele (e abaixo de shadowPane 500/markerPane 600) para não
+        // sumirem atrás do preenchimento dos bairros.
+        mapa.getPane('vias')!.style.zIndex = '450'
+      }
+
+      // Marco 19: Inicializar camada de vias se filtro ativo
+      if (props.apenasInterdicao) {
+        await atualizarCamadaVias()
+      }
 
       // Enquadra nos bairros com eventos (ou em todos, se o filtro estiver vazio).
       let primeiroAjuste = true
@@ -390,7 +484,13 @@ export function useMapaCoropletico(
 
   // Reagir a mudanças de props (filtros, contagens, seleção)
   watch(
-    [() => props.contagens, () => props.selecionados, () => props.bairroAtivo, () => props.bairrosDados],
+    [
+      () => props.contagens,
+      () => props.selecionados,
+      () => props.bairroAtivo,
+      () => props.bairrosDados,
+      () => props.apenasInterdicao,
+    ],
     () => {
       if (!camadaGeoJson) return
       camadaGeoJson.eachLayer((layer) => {
@@ -401,17 +501,165 @@ export function useMapaCoropletico(
         const selecionado = props.selecionados.includes(chave)
         const total = props.contagens[chave] ?? 0
         const pathLayer = layer as L.Path
-        pathLayer.setStyle({
-          fillColor: corDaContagem(total, props.faixas),
-          weight: ativo ? 3.5 : (selecionado ? 2.5 : 1.2),
-          opacity: 1,
-          color: ativo ? corSelecao : (selecionado ? corFiltro : corBorda),
-          fillOpacity: total > 0 ? 0.72 : 0.28,
-        })
+        pathLayer.setStyle(estiloBairro(total, selecionado, ativo))
       })
     },
     { deep: true },
   )
+
+  // Marco 19: Reagir ao filtro de interdição
+  watch(
+    () => props.apenasInterdicao,
+    async (novo) => {
+      if (!mapa) return
+      if (!novo) {
+        // Remover camada de vias e cancelar cargas em andamento
+        controladorVias.cancelar()
+        removerCamadaVias()
+        setLocaisInterditados = new Set()
+        return
+      }
+      await atualizarCamadaVias()
+      ajustarVisao()
+    },
+    { immediate: false },
+  )
+
+  // Marco 19: Reagir às mudanças de locais interditados (período/filtros).
+  // Antes apenas atualizava o Set em memória; a camada ficava desatualizada
+  // até o filtro ser desligado e ligado de novo.
+  watch(
+    () => props.locaisInterditados,
+    async () => {
+      if (!props.apenasInterdicao || !mapa) return
+      await atualizarCamadaVias()
+      // O novo recorte pode estar fora da área visível (outro trajeto).
+      if (props.apenasInterdicao && camadaVias) ajustarVisao()
+    },
+    { deep: true },
+  )
+
+  /**
+   * Remove a camada de vias e seus listeners antes de descartá-la. Sem o
+   * `.off()` o Leaflet mantém referências aos handlers e às feições antigas,
+   * vazando memória a cada troca de filtro/período.
+   */
+  function removerCamadaVias(): void {
+    if (!camadaVias) return
+    camadaVias.off()
+    camadaVias.clearLayers()
+    mapa?.removeLayer(camadaVias)
+    camadaVias = null
+  }
+
+  /** Atualiza a camada de vias conforme o filtro de interdição */
+  async function atualizarCamadaVias(): Promise<void> {
+    if (!mapa) return
+    if (!props.apenasInterdicao) return
+    // O catálogo é populado junto com o GeoJSON dos bairros; sem ele não é
+    // possível validar o slug do arquivo de vias.
+    if (bairrosCatalogo.size === 0) return
+
+    // Sem nenhuma via interditada no recorte atual não há o que desenhar:
+    // evita carregar índice e GeoJSONs de bairro à toa.
+    if (props.locaisInterditados.length === 0) {
+      controladorVias.cancelar()
+      setLocaisInterditados = new Set()
+      removerCamadaVias()
+      return
+    }
+
+    // Nova geração cancela qualquer carga anterior (anti-stale).
+    const sinal = controladorVias.novaGeracao()
+
+    try {
+      setLocaisInterditados = montarSetLocaisInterditados(props.locaisInterditados)
+
+      // Limpar camada anterior
+      removerCamadaVias()
+
+      // Coletar bairros com interdições ativas.
+      const bairrosComInterdicao = new Set(Object.keys(props.interdicoesPorBairro))
+
+      // O índice completa trajetos: uma rua do percurso pode estar cadastrada
+      // em um bairro que não foi digitado no campo Bairro do evento.
+      const indice = await carregarIndiceVias(sinal)
+      if (sinal.aborted) return
+      if (indice !== null) {
+        for (const bairro of bairrosDasVias(props.locaisInterditados, indice)) {
+          bairrosComInterdicao.add(bairro)
+        }
+      }
+
+      // Carregar vias de todos os bairros com interdição (e dos bairros
+      // encontrados pelo índice para completar o trajeto).
+      const viasPromises = [...bairrosComInterdicao].map(async (bairro) => {
+        const slug = slugBairro(bairro)
+        if (!slug) return null as FeatureCollection | null
+        return carregarViasBairro(slug, sinal, bairrosCatalogo)
+      })
+
+      const viasResults = await Promise.allSettled(viasPromises)
+
+      if (sinal.aborted) return
+
+      // Unir todas as vias em um único FeatureCollection
+      const features: Feature<LineString | MultiLineString>[] = []
+      for (const result of viasResults) {
+        if (result.status === 'fulfilled' && result.value !== null) {
+          for (const f of result.value.features) {
+            features.push(f as Feature<LineString | MultiLineString>)
+          }
+        }
+      }
+
+      // Somente as vias realmente interditadas entram na camada. Desenhar a
+      // malha inteira do bairro em vermelho dava a impressão de que todas as
+      // ruas estavam interditadas.
+      const interditadas = filtrarViasInterditadas(features, setLocaisInterditados)
+
+      if (sinal.aborted || interditadas.length === 0) return
+
+      const fc = markRaw({
+        type: 'FeatureCollection',
+        features: interditadas,
+      }) as FeatureCollection<LineString | MultiLineString>
+
+      camadaVias = L.geoJSON(fc, {
+        pane: 'vias',
+        style: () => ({
+          color: COR_VIA_INTERDITADA,
+          weight: 6,
+          opacity: 0.95,
+          lineCap: 'round',
+          lineJoin: 'round',
+        }),
+        onEachFeature: (feat, layer) => {
+          const n = (feat.properties as { nome?: string } | undefined)?.nome ?? ''
+          const path = layer as L.Path
+          if (n) {
+            // Texto puro (não HTML): o nome vem do GeoJSON externo e nunca
+            // deve ser interpretado como markup pelo Leaflet.
+            path.bindTooltip(criarTooltipVia(n), {
+              direction: 'top',
+              className: 'mapa-tooltip-via',
+              opacity: 1,
+            })
+          }
+          path.on('mouseover', () => {
+            path.setStyle({ color: COR_VIA_INTERDITADA_ATIVA, weight: 8 })
+            path.bringToFront()
+          })
+          path.on('mouseout', () => {
+            path.setStyle({ color: COR_VIA_INTERDITADA, weight: 6 })
+          })
+        },
+      }).addTo(mapa)
+    } catch (e) {
+      // Erro de carregamento: ignorar silenciosamente
+      console.error('Erro ao carregar vias de interdição:', e)
+    }
+  }
 
   // Reenquadra quando o filtro muda (nova distribuição de eventos) ou quando
   // a visualização é maximizada/restaurada (Leaflet precisa recalcular o mapa).
@@ -443,7 +691,12 @@ export function useMapaCoropletico(
   onBeforeUnmount(() => {
     observadorTamanho?.disconnect()
     observadorTamanho = null
+    controladorVias.cancelar()
+    limparCacheVias()
     if (mapa) {
+      removerCamadaVias()
+      camadaGeoJson?.off()
+      camadaBase?.off()
       mapa.remove()
       mapa = null
       camadaGeoJson = null

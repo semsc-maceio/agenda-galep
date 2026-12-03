@@ -1141,6 +1141,19 @@ td.tabela__celula--nome {
   color: #667085;
 }
 
+/* Marco 19: selo discreto de via interditada na listagem */
+.tabela__nota--interdicao {
+  display: inline-flex;
+  width: fit-content;
+  padding: 1px 7px;
+  border: 1px solid #fecaca;
+  border-radius: 10px;
+  background: #fef2f2;
+  color: #991b1b;
+  font-size: 10.5px;
+  font-weight: 600;
+}
+
 /* Selo de status da linha */
 .selo {
   display: inline-flex;
@@ -1413,6 +1426,36 @@ mark.destaque {
 
 .campo--largo {
   grid-column: 1 / -1;
+}
+
+/* Marco 19: campo de marcação (checkbox) no formulário.
+   Sem este ajuste o seletor genérico `.campo input` esticava o checkbox
+   para 100% da largura, exibindo um quadrado azul gigante. */
+.campo--checkbox {
+  grid-template-columns: auto 1fr;
+  align-items: center;
+  align-content: center;
+  column-gap: 10px;
+  row-gap: 2px;
+  padding: 10px 12px;
+  border: 1px solid #e4e7ec;
+  border-radius: 8px;
+  background: #f9fafb;
+}
+
+/* O desenho do controle fica no bloco "checkbox customizado" ao final do
+   arquivo; aqui só posicionamos o input no grid do campo. */
+.campo--checkbox input[type='checkbox'] {
+  grid-row: 1 / span 2;
+}
+
+.campo--checkbox .campo__rotulo {
+  align-self: end;
+  cursor: pointer;
+}
+
+.campo--checkbox .campo__dica {
+  align-self: start;
 }
 
 .campo__rotulo {
@@ -1882,6 +1925,22 @@ tbody tr.tabela__rascunho--ativa:hover .tabela__celula {
   margin-top: 5px;
   font-size: 11px;
   line-height: 24px;
+}
+
+/* Marco 19: checkbox de interdição na linha de rascunho (célula estreita).
+   O rótulo textual fica no title/aria-label; na célula mostramos só o
+   controle, centralizado, para não estourar a largura da coluna. */
+.rascunho__editor--checkbox {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  cursor: pointer;
+}
+
+.rascunho__editor--checkbox:focus-within {
+  outline: 2px solid var(--cor-primaria);
+  outline-offset: -1px;
 }
 
 .rascunho__editor--erro {
@@ -3148,6 +3207,21 @@ tbody tr.tabela__rascunho--ativa:hover .tabela__celula {
   cursor: pointer;
 }
 
+/* Marco 19: selo de interdição de via no cabeçalho do detalhe */
+.detalhe__selo-interdicao {
+  display: inline-flex;
+  align-items: center;
+  height: 26px;
+  padding: 0 10px;
+  border: 1px solid #fecaca;
+  border-radius: 13px;
+  background: #fef2f2;
+  color: #991b1b;
+  font-size: 11.5px;
+  font-weight: 700;
+  letter-spacing: 0.03em;
+}
+
 .detalhe__conflito--critico {
   border-color: #fecdca;
   background: #fef3f2;
@@ -3283,6 +3357,13 @@ tbody tr.tabela__rascunho--ativa:hover .tabela__celula {
   gap: 12px;
 }
 
+/* Marco 19: linha do filtro de interdição, separada dos demais filtros */
+.filtros-dashboard__interdicao {
+  margin-top: 4px;
+  padding-top: 10px;
+  border-top: 1px dashed #e4e7ec;
+}
+
 .filtros-dashboard__campo {
   display: flex;
   flex-direction: column;
@@ -3369,8 +3450,13 @@ tbody tr.tabela__rascunho--ativa:hover .tabela__celula {
 }
 
 .filtros-dashboard__checkbox {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
   margin: 0;
-  accent-color: var(--cor-primaria);
+  font-size: 13px;
+  color: #344054;
+  cursor: pointer;
 }
 
 .filtros-dashboard__vazio {
@@ -3630,6 +3716,23 @@ tbody tr.tabela__rascunho--ativa:hover .tabela__celula {
   height: 12px;
   border: 1px solid rgb(16 24 40 / 0.15);
   border-radius: 3px;
+}
+
+.legenda-mapa__via {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0;
+  color: #344054;
+  font-size: 11.5px;
+  font-weight: 600;
+}
+
+.legenda-mapa__via-cor {
+  width: 22px;
+  height: 4px;
+  border-radius: 999px;
+  background: #dc2626;
 }
 
 .legenda-mapa__nota {
@@ -4980,6 +5083,21 @@ tbody tr.tabela__rascunho--ativa:hover .tabela__celula {
   border-left-color: #101828 !important;
 }
 
+.mapa-tooltip-via {
+  padding: 5px 8px !important;
+  border: 1px solid #991b1b !important;
+  border-radius: 6px !important;
+  background: #dc2626 !important;
+  color: #fff !important;
+  font-size: 12px !important;
+  font-weight: 700 !important;
+  box-shadow: 0 4px 12px rgb(153 27 27 / 0.35) !important;
+}
+
+.mapa-tooltip-via::before {
+  border-top-color: #dc2626 !important;
+}
+
 /* --- Responsividade --- */
 @media (max-width: 1200px) {
   .dashboard__linha--kpis {
@@ -5289,4 +5407,58 @@ tbody tr.tabela__rascunho--ativa:hover .tabela__celula {
   .exportacao__atalhos {
     grid-template-columns: 1fr;
   }
+}
+
+/* ---------------------------------------------------------------------------
+   Marco 19 — Checkbox customizado (interdição de via)
+
+   O checkbox nativo muda de tamanho e desenho conforme navegador/sistema.
+   Aqui o controle é desenhado por CSS (appearance: none) com marca de seleção
+   em SVG, garantindo o mesmo visual no rascunho, no formulário e no filtro do
+   dashboard.
+   --------------------------------------------------------------------------- */
+.rascunho__checkbox,
+.campo--checkbox input[type='checkbox'],
+.filtros-dashboard__checkbox-input {
+  appearance: none;
+  -webkit-appearance: none;
+  display: inline-block;
+  flex: 0 0 auto;
+  width: 18px;
+  height: 18px;
+  min-height: 0;
+  margin: 0;
+  padding: 0;
+  border: 2px solid #98a2b3;
+  border-radius: 5px;
+  background-color: #fff;
+  background-position: center;
+  background-repeat: no-repeat;
+  background-size: 12px 12px;
+  cursor: pointer;
+  transition:
+    border-color 0.15s ease,
+    background-color 0.15s ease,
+    box-shadow 0.15s ease;
+}
+
+.rascunho__checkbox:hover,
+.campo--checkbox input[type='checkbox']:hover,
+.filtros-dashboard__checkbox-input:hover {
+  border-color: var(--cor-primaria);
+}
+
+.rascunho__checkbox:checked,
+.campo--checkbox input[type='checkbox']:checked,
+.filtros-dashboard__checkbox-input:checked {
+  border-color: var(--cor-primaria);
+  background-color: var(--cor-primaria);
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath fill='none' stroke='%23fff' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round' d='M3 8.5l3.2 3.2L13 4.8'/%3E%3C/svg%3E");
+}
+
+.rascunho__checkbox:focus-visible,
+.campo--checkbox input[type='checkbox']:focus-visible,
+.filtros-dashboard__checkbox-input:focus-visible {
+  outline: none;
+  box-shadow: 0 0 0 3px rgb(11 92 173 / 0.22);
 }

@@ -33,6 +33,12 @@ const props = defineProps<{
   }>>
   /** Bairro atualmente selecionado no painel (para highlight persistente). */
   bairroAtivo: string | null
+  /** Marco 19: Filtro "Apenas interdição de via" */
+  apenasInterdicao: boolean
+  /** Marco 19: Interdições por bairro (chave -> contagem) */
+  interdicoesPorBairro: Readonly<Record<string, number>>
+  /** Marco 19: Lista de chaves de local (local_chave) com interdição ativa */
+  locaisInterditados: readonly string[]
 }>()
 
 const emit = defineEmits<{
@@ -44,6 +50,13 @@ const mapaContainer = ref<HTMLElement | null>(null)
 const { estado, mensagemErro, aoMontar, zoomIn, zoomOut, redimensionar, garantirMapa } = useMapaCoropletico(props, {
   aoClicarBairro: (bairro: BairroMapa) => emit('selecionar-bairro', bairro),
 })
+
+// Marco 19: reagir ao filtro de interdição (caso o mapa já esteja montado)
+watch(
+  () => props.apenasInterdicao,
+  () => { void redimensionar() },
+  { immediate: false },
+)
 
 defineExpose({ redimensionar, garantirMapa })
 
@@ -103,6 +116,11 @@ watch(
       </button>
     </div>
 
-    <LegendaMapa :faixas="faixas" :sem-bairro="semBairro" :maximo="maximo" />
+    <LegendaMapa
+      :faixas="faixas"
+      :sem-bairro="semBairro"
+      :maximo="maximo"
+      :apenas-interdicao="apenasInterdicao"
+    />
   </div>
 </template>
