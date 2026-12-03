@@ -215,6 +215,7 @@ export function camposDeEvento(evento: Evento): CamposEvento {
     publicoEstimado: evento.publicoEstimado === null ? '' : String(evento.publicoEstimado),
     status: evento.status,
     observacoes: evento.observacoes,
+    interdicaoVia: evento.interdicaoVia === true,
   }
 }
 
@@ -235,5 +236,6 @@ export function camposNovoEvento(dataInicial?: DataISO): CamposEvento {
     publicoEstimado: '',
     status: 'PENDENTE',
     observacoes: '',
+    interdicaoVia: false,
   }
 }

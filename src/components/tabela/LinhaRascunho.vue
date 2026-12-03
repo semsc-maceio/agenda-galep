@@ -72,6 +72,22 @@ const camposObrigatoriosPendentes = computed(() => {
           </select>
         </template>
 
+        <template v-else-if="celula.campo === 'interdicaoVia'">
+          <label class="rascunho__editor rascunho__editor--checkbox" title="Interdição de via">
+            <input
+              :id="celula.id"
+              type="checkbox"
+              class="rascunho__checkbox"
+              :checked="celula.valor === 'true'"
+              :aria-label="celula.rotulo"
+              @change="aoEditar(celula.campo, $event)"
+              @focus="aoFocar(celula.campo)"
+              @blur="aoSair(celula.campo)"
+              @keydown="aoTeclar(celula.campo, $event)"
+            />
+          </label>
+        </template>
+
         <template v-else-if="celula.chave === 'nomeEvento'">
           <input
             :id="celula.id"

@@ -132,6 +132,7 @@ const temImpedimentoOuPrevisto = computed(
           />
           <small class="campo__dica">
             O início do endereço define o tipo de espaço (RUA, AVENIDA, PRAÇA, ESCOLA, ORLA).
+            Em corridas, separe as ruas do trajeto por vírgula.
           </small>
           <small v-if="erroDe('endereco')" id="erro-endereco" class="campo__erro">
             {{ erroDe('endereco') }}
@@ -155,6 +156,9 @@ const temImpedimentoOuPrevisto = computed(
           <datalist id="lista-bairros">
             <option v-for="bairro in bairros" :key="bairro.id" :value="bairro.nome" />
           </datalist>
+          <small class="campo__dica">
+            Se o trajeto atravessar mais de um bairro, separe os nomes por vírgula.
+          </small>
           <small v-if="erroDe('bairroTexto')" id="erro-bairroTexto" class="campo__erro">
             {{ erroDe('bairroTexto') }}
           </small>
@@ -305,6 +309,19 @@ const temImpedimentoOuPrevisto = computed(
             </option>
           </select>
           <small v-if="erroDe('status')" class="campo__erro">{{ erroDe('status') }}</small>
+        </label>
+
+        <!-- Marco 19: Interdição de via -->
+        <label class="campo campo--checkbox">
+          <input
+            id="campo-interdicaoVia"
+            type="checkbox"
+            :checked="campos.interdicaoVia"
+            @change="aoEditarCampo('interdicaoVia', $event)"
+            @blur="aoSairCampo('interdicaoVia')"
+          />
+          <span class="campo__rotulo">Interdição de via</span>
+          <small class="campo__dica">Marque se o evento interdita a via pública durante o período.</small>
         </label>
       </div>
 

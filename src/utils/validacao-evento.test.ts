@@ -26,6 +26,7 @@ function campos(alteracoes: Partial<CamposEvento> = {}): CamposEvento {
     publicoEstimado: '1500',
     status: 'PENDENTE',
     observacoes: '',
+    interdicaoVia: false,
     ...alteracoes,
   }
 }

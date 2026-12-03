@@ -101,6 +101,13 @@ const CELULAS: Readonly<Record<string, CelulaRascunho>> = {
     caixaAlta: true,
     placeholder: 'opcional',
   },
+  /** Marco 19: Interdição de via */
+  interdicaoVia: {
+    campo: 'interdicaoVia',
+    editor: 'TEXTO', // checkbox renderizado no template
+    caixaAlta: false,
+    placeholder: '',
+  },
 }
 
 export function celulaRascunho(chave: string): CelulaRascunho | null {
@@ -123,6 +130,7 @@ export const CAMPOS_NA_ORDEM: readonly CampoEvento[] = [
   'montagemTexto',
   'desmontagemTexto',
   'observacoes',
+  'interdicaoVia',
 ]
 
 /** Campos livres convertidos para caixa alta enquanto a pessoa digita. */

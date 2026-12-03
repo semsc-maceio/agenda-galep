@@ -59,8 +59,9 @@ describe('proximoCampo', () => {
     expect(proximoCampo('status')).toBe('datasTexto')
   })
 
-  it('termina na última célula', () => {
-    expect(proximoCampo('observacoes')).toBeNull()
+  it('termina na última célula (interdicaoVia)', () => {
+    expect(proximoCampo('observacoes')).toBe('interdicaoVia')
+    expect(proximoCampo('interdicaoVia')).toBeNull()
   })
 })
 

@@ -226,11 +226,21 @@ export function validarLinhas(
     }
 
     const bairroTexto = (campo.BAIRRO ?? '').trim()
-    const bairroChave = chaveComparacao(bairroTexto)
-    const bairro = bairroPorChave.get(bairroChave) ?? bairroPorApelido.get(bairroChave)
-    if (bairro === undefined) {
-      bairrosDesconhecidos.add(bairroTexto)
+    // Corridas podem listar vários bairros separados por vírgula.
+    const bairrosResolvidos = new Map<string, Bairro>()
+    for (const segmento of bairroTexto.split(',')) {
+      const textoBairro = segmento.trim()
+      if (textoBairro.length === 0) continue
+      const chave = chaveComparacao(textoBairro)
+      const encontrado = bairroPorChave.get(chave) ?? bairroPorApelido.get(chave)
+      if (encontrado === undefined) {
+        bairrosDesconhecidos.add(textoBairro)
+      } else {
+        bairrosResolvidos.set(encontrado.id, encontrado)
+      }
     }
+    // O vínculo único só existe quando o evento pertence a um bairro.
+    const bairro = bairrosResolvidos.size === 1 ? [...bairrosResolvidos.values()][0] : undefined
 
     // Sem erro nesta linha: monta o registro.
     const errosDaLinha = erros.filter((e) => e.linha === numeroLinha)

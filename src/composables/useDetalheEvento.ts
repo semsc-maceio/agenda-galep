@@ -151,6 +151,7 @@ export function useDetalheEvento(
             rotulo: 'Público estimado',
             valor: e.publicoEstimado === null ? '—' : e.publicoEstimado.toLocaleString('pt-BR'),
           },
+          { rotulo: 'Interdição de via', valor: e.interdicaoVia ? 'Sim (via interditada)' : 'Não' },
           { rotulo: 'Observações', valor: ouTraco(e.observacoes) },
         ],
       },

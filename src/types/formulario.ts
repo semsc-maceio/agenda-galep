@@ -29,6 +29,8 @@ export interface CamposEvento {
   readonly publicoEstimado: string
   readonly status: StatusEvento
   readonly observacoes: string
+  /** Interdição de via: bloqueia a via pública durante o evento. */
+  readonly interdicaoVia: boolean
 }
 
 export type CampoEvento = keyof CamposEvento

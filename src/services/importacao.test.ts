@@ -61,6 +61,19 @@ describe('validarLinhas', () => {
     expect(r.validas[1]?.registro.bairro_id).toBe('b2')
   })
 
+  it('aceita trajeto com vários bairros separados por vírgula', () => {
+    const linha = [...(linhasValidas[0] ?? [])]
+    linha[0] = '2026-099'
+    linha[5] = 'Ponta Verde, Jatiúca'
+
+    const r = validarLinhas([linha], mapearCabecalho(CABECALHO), catalogos, new Set())
+
+    expect(r.erros).toHaveLength(0)
+    expect(r.validas[0]?.registro.bairro_id).toBeNull()
+    expect(r.validas[0]?.registro.bairro_texto).toBe('PONTA VERDE, JATIÚCA')
+    expect(r.bairrosDesconhecidos).toHaveLength(0)
+  })
+
   it('rejeita processo duplicado no arquivo e já cadastrado', () => {
     const m = mapearCabecalho(CABECALHO)
     const duplicadas: readonly (readonly string[])[] = [

@@ -427,7 +427,9 @@ export function useRascunhoTabela(opcoes: RascunhoTabelaOpcoes): RascunhoTabelaA
     if (anterior === null) return
     const valor = anterior[campo]
     const alvo = evento.target as HTMLInputElement | HTMLSelectElement | null
-    if (alvo !== null) alvo.value = valor
+    // Converter boolean para string para checkbox (interdicaoVia)
+    const valorString = typeof valor === 'boolean' ? (valor ? 'true' : 'false') : valor
+    if (alvo !== null) alvo.value = valorString
     precisaConfirmar.value = false
     campos.value = { ...campos.value, [campo]: valor }
   }
