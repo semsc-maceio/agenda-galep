@@ -23,7 +23,8 @@ const COLUNAS = `
   desmontagem_informada, datas_texto, horario_texto, horario_padrao_inicio_min,
   horario_padrao_fim_min, excecoes_horario, natureza_id, naturezas(nome),
   tipo_espaco_id, tipos_espaco(nome), local_chave, grande_porte,
-  publico_estimado, status, observacoes, primeira_data, criado_em, atualizado_em
+  publico_estimado, status, observacoes, primeira_data, criado_em, atualizado_em,
+  interdicao_via
 `
 
 interface LinhaEventoDb {
@@ -60,6 +61,7 @@ interface LinhaEventoDb {
   primeira_data: string | null
   criado_em: string
   atualizado_em: string
+  interdicao_via: boolean
 }
 
 export interface EventosDoMes {
@@ -125,6 +127,7 @@ function converterEvento(linha: LinhaEventoDb): Evento {
       atualizadoPor: '',
       atualizadoEm: linha.atualizado_em,
     },
+    interdicaoVia: linha.interdicao_via,
   }
 }
 

@@ -117,6 +117,8 @@ export interface Evento {
   /** Primeira ocorrência do evento (derivada no banco, migração 0002). */
   readonly primeiraData: DataISO | null
   readonly auditoria: Auditoria
+  /** Indica se o evento interdita a via pública (seção 6.1 / Marco 19). */
+  readonly interdicaoVia: boolean
 }
 
 /** Rascunho de evento em edição no formulário ou na linha nova da tabela. */

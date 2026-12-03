@@ -31,6 +31,7 @@ export interface LinhaGravacao {
   readonly publico_estimado: number | null
   readonly status: StatusEvento
   readonly observacoes: string
+  readonly interdicao_via: boolean
 }
 
 /** Campos do formulário → colunas graváveis (sem derivados). */
@@ -50,6 +51,7 @@ export function linhaDeCampos(campos: CamposEvento): LinhaGravacao {
     publico_estimado: parsePublico(campos.publicoEstimado).valor,
     status: campos.status,
     observacoes: campos.observacoes.trim(),
+    interdicao_via: campos.interdicaoVia,
   }
 }
 

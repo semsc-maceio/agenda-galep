@@ -23,6 +23,7 @@ const {
       </div>
       <div class="detalhe__selos">
         <StatusBadge :status="evento.status" />
+        <span v-if="evento.interdicaoVia" class="detalhe__selo-interdicao" title="Este evento interdita a via pública">Via interditada</span>
         <button
           v-if="conflito !== null"
           type="button"
