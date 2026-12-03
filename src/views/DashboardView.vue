@@ -17,6 +17,7 @@ function formatarNumero(valor: number): string {
 
 const {
   ano, mes, status, naturezaId, buscaBairro, bairrosSelecionados,
+  apenasInterdicao,
   anos, meses, naturezas, bairrosComSelecao,
   estado, mensagemErro,
   cartao7Dias, cartaoNoMes,
@@ -25,11 +26,14 @@ const {
   maximizado, alternarMaximizar,
   selecionarAno, selecionarMes, selecionarStatus, selecionarNatureza,
   buscarBairro, alternarBairro, limparFiltros, recarregar, irParaTabela,
+  alternarInterdicao,
   // Marco 15
   kpis, tiposEspaco, topLocais,
   bairroSelecionado,
   selecionarBairroMapa, filtrarPorBairro, irParaTabelaComBairro, irParaCalendarioComBairro,
   dados,
+  // Marco 19
+  interdicoesPorBairro, locaisInterditados,
 } = useDashboard()
 
 // Computed para transformar bairrosDados em Record para o mapa
@@ -213,7 +217,7 @@ const iconeMapa = `
       <h1 class="pagina__titulo">Dashboard</h1>
     </header>
 
-    <!-- Filtros compactos (Marco 15) -->
+    <!-- Filtros compactos (Marco 15 + 19) -->
     <FiltrosDashboard
       :anos="anos"
       :ano="ano"
@@ -224,6 +228,7 @@ const iconeMapa = `
       :naturezas="naturezas"
       :bairros="bairrosComSelecao"
       :busca-bairro="buscaBairro"
+      :apenas-interdicao="apenasInterdicao"
       @selecionar-ano="selecionarAno"
       @selecionar-mes="selecionarMes"
       @selecionar-status="selecionarStatus"
@@ -231,6 +236,7 @@ const iconeMapa = `
       @atualizar-busca="buscarBairro"
       @alternar-bairro="alternarBairro"
       @limpar="limparFiltros"
+      @alternar-interdicao="alternarInterdicao"
     />
 
     <div class="dashboard">
@@ -294,6 +300,9 @@ const iconeMapa = `
               :maximo="maximoMapa"
               :bairros-dados="bairrosDadosMapa"
               :bairro-ativo="bairroSelecionado?.chave ?? null"
+              :apenas-interdicao="apenasInterdicao"
+              :interdicoes-por-bairro="interdicoesPorBairro"
+              :locais-interditados="locaisInterditados"
               @selecionar-bairro="aoSelecionarBairroMapa"
             />
           </div>

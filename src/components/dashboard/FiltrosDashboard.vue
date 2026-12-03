@@ -16,6 +16,8 @@ const props = defineProps<{
   naturezas: readonly Natureza[]
   bairros: readonly BairroFiltro[]
   buscaBairro: string
+  /** Filtro "Apenas interdição de via" (Marco 19). */
+  apenasInterdicao: boolean
 }>()
 
 const emit = defineEmits<{
@@ -26,6 +28,7 @@ const emit = defineEmits<{
   (e: 'atualizar-busca', evento: Event): void
   (e: 'alternar-bairro', chave: string): void
   (e: 'limpar'): void
+  (e: 'alternar-interdicao'): void
 }>()
 
 const popoverAberto = ref(false)
@@ -242,6 +245,20 @@ onBeforeUnmount(() => {
           </div>
         </div>
       </div>
+    </div>
+
+    <!-- Interdição de Via (Marco 19) -->
+    <div class="filtros-dashboard__linha filtros-dashboard__interdicao">
+      <label class="filtros-dashboard__checkbox" for="filtro-interdicao">
+        <input
+          id="filtro-interdicao"
+          type="checkbox"
+          class="filtros-dashboard__checkbox-input"
+          :checked="apenasInterdicao"
+          @change="$emit('alternar-interdicao')"
+        />
+        <span class="filtros-dashboard__checkbox-texto">Apenas interdição de via</span>
+      </label>
     </div>
 
     <!-- Botão limpar todos os filtros -->
