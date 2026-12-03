@@ -127,6 +127,43 @@ describe('filtrarEventos', () => {
     expect(filtrarEventos(itens, FILTROS_VAZIOS)).toHaveLength(2)
   })
 
+  it('casa evento de trajeto com qualquer um dos bairros listados', () => {
+    const trajeto = [
+      {
+        ...linha('3', 'Corrida', null, 'PENDENTE'),
+        item: {
+          id: '3',
+          nome: 'Corrida',
+          numero: null,
+          status: 'PENDENTE' as const,
+          bairroId: null,
+          bairroTexto: 'PAJUÇARA, PONTA VERDE, JATIÚCA',
+          naturezaId: 'n1',
+          tipoEspacoId: 't1',
+          grandePorte: true,
+        },
+      },
+    ] as readonly LinhaTabela<ItemTeste & {
+      naturezaId: string
+      tipoEspacoId: string
+      grandePorte: boolean
+      bairroId: string | null
+      bairroTexto: string
+    }>[]
+
+    const porPontaVerde = filtrarEventos(trajeto, {
+      ...FILTROS_VAZIOS,
+      bairroIds: ['PONTA VERDE'],
+    })
+    const porCentro = filtrarEventos(trajeto, {
+      ...FILTROS_VAZIOS,
+      bairroIds: ['CENTRO'],
+    })
+
+    expect(porPontaVerde).toHaveLength(1)
+    expect(porCentro).toHaveLength(0)
+  })
+
   it('grupo status filtra; grupos distintos combinam por E', () => {
     const r = filtrarEventos(itens, { ...FILTROS_VAZIOS, status: ['AUTORIZADO'] })
     expect(r).toHaveLength(1)

@@ -7,7 +7,7 @@ import type {
 import { ORDEM_STATUS } from '@/types/evento'
 import type { StatusEvento } from '@/types/evento'
 import type { DataISO } from '@/types/tempo'
-import { chaveComparacao, semAcentos } from './normalizacao'
+import { bairrosDoTexto, chaveComparacao, semAcentos } from './normalizacao'
 
 /**
  * Módulo de dados do componente de tabela (seção 8): ordenação (RT-3),
@@ -98,9 +98,12 @@ export function filtrarEventos<Item extends {
       const bairroIdIgual =
         evento.bairroId !== null && filtros.bairroIds.includes(evento.bairroId as string)
       if (bairroIdIgual) return true
-      // Fallback: casar pelo texto do bairro (eventos importados sem bairroId preenchido).
-      const chaveBairroEvento = chaveComparacao(evento.bairroTexto ?? '')
-      const bairroTextoIgual = filtros.bairroIds.some((id) => chaveComparacao(id) === chaveBairroEvento)
+      // Fallback: casar pelo texto do bairro (eventos importados sem bairroId
+      // preenchido) ou por qualquer bairro de um trajeto com vários bairros.
+      const chavesBairroEvento = bairrosDoTexto(evento.bairroTexto ?? '')
+      const bairroTextoIgual = filtros.bairroIds.some((id) =>
+        chavesBairroEvento.includes(chaveComparacao(id)),
+      )
       if (!bairroTextoIgual) return false
     }
     return true

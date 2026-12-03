@@ -309,7 +309,12 @@ export function useKanban(): KanbanApi {
   const bairrosOpcoes = computed<readonly string[]>(() => {
     const nomes = new Set<string>()
     for (const grupo of grupos.value) {
-      if (grupo.bairroTexto.length > 0) nomes.add(grupo.bairroTexto)
+      // Trajetos de corrida listam vários bairros no mesmo campo; o filtro
+      // deve oferecer cada um deles separadamente.
+      for (const segmento of grupo.bairroTexto.split(',')) {
+        const nome = segmento.trim()
+        if (nome.length > 0) nomes.add(nome)
+      }
     }
     return [...nomes].sort((a, b) => a.localeCompare(b))
   })

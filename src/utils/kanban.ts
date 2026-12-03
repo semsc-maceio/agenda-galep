@@ -11,7 +11,7 @@ import {
 import type { IntervaloAbsoluto, Instante } from '@/types/tempo'
 import { deInstante } from '@/utils/datas'
 import { formatarDataBR } from '@/utils/formatacao'
-import { chaveComparacao } from '@/utils/normalizacao'
+import { bairrosDoTexto, chaveComparacao } from '@/utils/normalizacao'
 import { separarTermos } from '@/utils/tabela'
 
 /**
@@ -173,7 +173,13 @@ export function filtrarRaias(
   return raias.filter((raia) => {
     if (filtros.situacao === 'EM_CONFLITO' && raia.resolvida) return false
     if (filtros.situacao === 'RESOLVIDOS' && !raia.resolvida) return false
-    if (filtros.bairro !== '' && raia.grupo.bairroTexto !== filtros.bairro) return false
+    // Um trajeto pode listar vários bairros: o filtro casa com qualquer um.
+    if (
+      filtros.bairro !== ''
+      && !bairrosDoTexto(raia.grupo.bairroTexto).includes(chaveComparacao(filtros.bairro))
+    ) {
+      return false
+    }
     return grupoPassaPorEvento(raia.grupo, filtros, tipoEspacoPorEvento)
   })
 }

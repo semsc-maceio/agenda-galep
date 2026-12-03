@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import {
   aplicarExcecaoLocal,
+  bairrosDoTexto,
   chaveComparacao,
   chaveLocal,
   derivarTipoEspaco,
@@ -25,6 +26,20 @@ describe('semAcentos / chaveComparacao', () => {
   it('chave de comparação ignora caixa e acentos', () => {
     expect(chaveComparacao('  Ponta Verde ')).toBe('PONTA VERDE')
     expect(chaveComparacao('CENTRÔ')).toBe('CENTRO')
+  })
+})
+
+describe('bairrosDoTexto', () => {
+  it('separa trajetos por vírgula e normaliza cada bairro', () => {
+    expect(bairrosDoTexto('PAJUÇARA, Ponta Verde , JATIÚCA')).toEqual([
+      'PAJUCARA',
+      'PONTA VERDE',
+      'JATIUCA',
+    ])
+  })
+
+  it('ignora segmentos vazios e repetições', () => {
+    expect(bairrosDoTexto('CENTRO, , centro,  ')).toEqual(['CENTRO'])
   })
 })
 

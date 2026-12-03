@@ -120,6 +120,7 @@ const {
                   <TextoDestacado :texto="coluna.formatar(linha)" :termos="termos" />
                 </span>
                 <StatusBadge :status="linha.item.status" />
+                <span v-if="linha.item.interdicaoVia" class="tabela__nota tabela__nota--interdicao" title="Via interditada">Via interditada</span>
                 <span
                   v-for="indicador in linha.indicadores"
                   :key="indicador.tipo"

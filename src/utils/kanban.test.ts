@@ -278,6 +278,24 @@ describe('filtrarRaias', () => {
     expect(resultado).toHaveLength(0)
   })
 
+  it('filtra por qualquer bairro de um trajeto de corrida', () => {
+    const corrida = { ...critico, bairroTexto: 'PAJUÇARA, PONTA VERDE, JATIÚCA' }
+    const raiasCorrida = montarRaias([corrida], new Map())
+    const filtrosBase = {
+      naturezaId: '',
+      tipoEspacoId: '',
+      grandePorte: null,
+      situacao: 'TODOS' as const,
+    }
+
+    expect(
+      filtrarRaias(raiasCorrida, { ...filtrosBase, bairro: 'PONTA VERDE' }, new Map()),
+    ).toHaveLength(1)
+    expect(
+      filtrarRaias(raiasCorrida, { ...filtrosBase, bairro: 'CENTRO' }, new Map()),
+    ).toHaveLength(0)
+  })
+
   it('situacao EM_CONFLITO esconde as resolvidas', () => {
     const resolvidas = new Map([[idDaRaia(critico), critico]])
     const todas = montarRaias([], resolvidas)

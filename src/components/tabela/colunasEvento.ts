@@ -175,6 +175,17 @@ export const COLUNAS_EVENTO: readonly ColunaEvento[] = [
     formatar: (linha) => textoOuTraco(linha.item.observacoes),
     valorOrdenacao: (linha) => linha.item.observacoes,
   },
+  /** Marco 19: Interdição de via */
+  {
+    chave: 'interdicaoVia',
+    rotulo: 'Interdição',
+    larguraMinima: 100,
+    fixa: false,
+    ordenavel: true,
+    tipoOrdenacao: 'TEXTO',
+    formatar: (linha) => (linha.item.interdicaoVia ? 'Sim' : 'Não'),
+    valorOrdenacao: (linha) => (linha.item.interdicaoVia ? '1' : '0'),
+  },
 ] as const satisfies readonly ColunaEvento[]
 
 /** Coluna por chave, para a ordenação vinda da URL (RT-8). */

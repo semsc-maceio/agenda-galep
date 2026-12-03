@@ -21,7 +21,7 @@ import { indiceDeConflitos, ROTULOS_TIPO_CONFLITO } from '@/utils/kanban'
 import { adicionarDias, deInstante, hojeMaceio } from '@/utils/datas'
 import { DIAS_SEMANA_PT, formatarDataBR, formatarMesAno, MESES_PT, nomeMes } from '@/utils/formatacao'
 import { createRpcCache, TTL } from './useRpcCache'
-import { chaveComparacao } from '@/utils/normalizacao'
+import { bairrosDoTexto, chaveComparacao } from '@/utils/normalizacao'
 
 /**
  * Estado da visão Calendário (RF-1): grade mensal com navegação por mês/ano,
@@ -263,7 +263,10 @@ export function useCalendario(): CalendarioApi {
     const eventos = dadosMes.value?.eventos ?? []
     if (!bairroIdSelecionado.value) return eventos
     const chaveBairro = chaveComparacao(bairroIdSelecionado.value)
-    return eventos.filter((e) => e.bairroId === bairroIdSelecionado.value || chaveComparacao(e.bairroTexto) === chaveBairro)
+    return eventos.filter((e) =>
+      e.bairroId === bairroIdSelecionado.value
+      || bairrosDoTexto(e.bairroTexto).includes(chaveBairro),
+    )
   })
 
   const semanas = computed<readonly (readonly DiaCalendario[])[]>(() => {

@@ -26,6 +26,20 @@ export function chaveComparacao(texto: string): string {
   return semAcentos(paraCaixaAlta(texto))
 }
 
+/**
+ * Chaves de bairro de um texto que pode listar vários bairros separados por
+ * vírgula (trajetos de corrida). Devolve cada segmento normalizado, sem
+ * repetições e preservando a ordem digitada.
+ */
+export function bairrosDoTexto(texto: string): string[] {
+  const bairros: string[] = []
+  for (const segmento of texto.split(',')) {
+    const chave = chaveComparacao(segmento)
+    if (chave.length > 0 && !bairros.includes(chave)) bairros.push(chave)
+  }
+  return bairros
+}
+
 /** Abreviações de logradouro expandidas na derivação do Local (seção 6.3). */
 const ABBREVIACOES_LOGRADOURO: ReadonlyMap<string, string> = new Map([
   ['AV', 'AVENIDA'],
