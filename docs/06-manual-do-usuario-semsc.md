@@ -1,0 +1,25 @@
+# Manual do usuário SEMSC
+
+## Perfis
+
+`EQUIPE` consulta e trabalha com eventos, conforme RLS. `ADMIN` também acessa Importação e Administração: bairros, naturezas, tipos de espaço, exceções de local, abreviações, impedimentos, usuários e histórico de importações.
+
+## Consulta e cadastro
+
+Use Calendário para navegar por dias, Tabela para pesquisar/filtrar e abrir detalhes, e Dashboard para indicadores e mapa por bairro. Para criar ou editar, informe os campos administrativos, datas e horários no formato solicitado. O sistema valida datas, horários, montagem/desmontagem e normaliza dados ao gravar. Excluir pela interface é exclusão lógica: o evento deixa as visões, mas preserva trilha.
+
+Antes de salvar, analise três avisos: conflito previsto no bairro, grafia de local parecida e impedimento. Aviso de local parecido exige conferência do responsável; impedimento ativo bloqueia o salvamento/autorizar quando há sobreposição.
+
+## Kanban
+
+Abra o mês no Kanban e priorize `CRITICO`, depois `ATENCAO`; `COTACAO_MULTIPLA` informa concorrência ainda sem autorizado. Registre observação objetiva ao mudar status. Se a autorização falhar, não force o fluxo: confira o evento já autorizado ou o impedimento indicado e decida administrativamente.
+
+## Importação e catálogos (ADMIN)
+
+Envie CSV, revise mapeamento e prévia, resolva natureza/bairro desconhecidos e só então confirme. Baixe o CSV de rejeitadas quando houver falha. O registro mostra prazo de desfazer de sete dias; como a versão atual não oferece botão de desfazer, solicite procedimento administrativo/técnico antes de qualquer reversão.
+
+Mantenha os catálogos com nomes consistentes. Altere tipos de espaço com cuidado: ao salvar, os eventos existentes são reclassificados. Cadastre exceção de local apenas após verificar a equivalência real, pois ela recalcula as chaves existentes. Cadastre impedimento com endereço, motivo e período corretos; ele bloqueia eventos sobrepostos.
+
+## Exportação oficial de sexta-feira
+
+Na Tabela, marque eventos ou use “autorizados do filtro”/“autorizados de sexta a domingo”. Revise o alerta para itens não autorizados e mantenha apenas autorizados quando a pauta exigir. Escolha Excel para `.xlsx` institucional, impressão/PDF para A4 paisagem ou resumo copiável. Trate o arquivo como documento de trabalho institucional: não encaminhe dados pessoais fora da finalidade administrativa. A exportação deixa trilha de auditoria.

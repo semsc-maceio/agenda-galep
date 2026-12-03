@@ -1,0 +1,46 @@
+# Banco de dados e regras de negócio
+
+## Tipos e tabelas
+
+Enums: `status_evento` (`PENDENTE`, `AUTORIZADO`, `INDEFERIDO`, `DESISTENTE`, `IRREGULAR`), `situacao_catalogo` (`ATIVA`, `INATIVA`) e `papel_usuario` (`EQUIPE`, `ADMIN`).
+
+- `perfis`: `id` referencia `auth.users`, e-mail único, papel e data de criação. O trigger em `auth.users` cria o perfil com `EQUIPE`.
+- `bairros`: nome/chave únicos, apelidos, indicador de polígono e criação. `naturezas` tem nome/chave únicos, situação e criação. `tipos_espaco` tem ordem, nome/chave e palavras-chave.
+- `excecoes_local`: origem única e destino; `abreviacoes_logradouro`: abreviação (PK) e expansão. Ambos participam da formação da chave de local.
+- `eventos`: identificação administrativa, responsável, endereço/bairro, textos de montagem/desmontagem, datas/horários, natureza, público, status, observações, campos derivados, exclusão lógica e auditoria. `primeira_data` é derivada posteriormente por trigger.
+- `evento_ocorrencias`: uma ocorrência por `evento_id` e data, com início/fim. `evento_ocupacoes`: uma faixa semiaberta `[)` por bloco de datas.
+- `importacoes`: nome, usuário, contagens e `desfazer_ate` com padrão de sete dias; a tabela registra a carga, mas a migration não implementa uma RPC de desfazer.
+- `historico_status`: transição, autor, data e observação.
+- `impedimentos`: endereço/chave, motivo, intervalo, ativo e autoria; exige `fim > inicio`.
+- `auditoria_acesso`: identidade sequencial, evento, usuário, ação e criação; registra detalhes e exportações gravados pelo cliente.
+
+## Índices e extensões
+
+`unaccent` e `pg_trgm` estão habilitadas. Há GIST para intervalos de ocorrências, ocupações e impedimentos; GIN trigram para `eventos.busca_texto` e `numero_processo`; e índices B-tree para status, natureza, bairro, primeira data, chave de local ativa, histórico e auditoria. A coluna `evento_ocorrencias.data` também é indexada.
+
+## Regras derivadas
+
+`normalizar_texto` usa caixa alta, trim e colapsa espaços; `chave_comparacao` remove acentos. `chave_local` normaliza logradouro, expande abreviações e aplica cadeias de `excecoes_local` até 20 saltos. `derivar_tipo_espaco` compara os primeiros termos com palavras-chave ordenadas; sem resultado, o tipo é nulo. Público igual ou superior a 500 define `grande_porte`.
+
+`expandir_datas` aceita datas únicas, listas e intervalos; recusa data inválida, intervalo invertido e intervalo acima de 366 dias. `ler_horarios` interpreta padrão e exceções por data, admite término no dia seguinte e recusa horários ausentes, inválidos, iguais ou padrão duplicado. Todos os instantes são construídos em `America/Maceio`.
+
+## Ciclo de triggers
+
+1. `sanitizar_evento_trigger` remove tags HTML e entidades dos campos textuais de evento.
+2. `recalcular_evento_trigger` normaliza entradas, associa bairro, recria ocorrências e ocupações, calcula montagem/desmontagem, local/tipo/busca/grande porte e autoria de atualização.
+3. `primeira_data_trigger` atualiza a primeira ocorrência quando datas mudam.
+4. `historico_status_trigger` grava mudança de status; a RPC de Kanban fornece observação por GUC.
+5. `bloqueio_autorizacao_trigger` recusa nova autorização sobreposta no mesmo local, salvo a GUC temporária da importação histórica.
+6. `impedimento_trigger` recusa evento que sobreponha impedimento ativo; a importação não contorna esse bloqueio na versão final.
+7. `impedimentos_recalcular_trigger` normaliza endereço/motivo, deriva chave e autoria; vazio gera `IMPEDIMENTO_ENDERECO`.
+8. `excecoes_local_recalcular_trigger` executa `recalcular_chaves_por_excecao` após alteração do catálogo e atualiza eventos e impedimentos existentes.
+
+## RLS efetiva
+
+Todas as tabelas públicas indicadas têm RLS ativada. `authenticated` lê eventos não excluídos e catálogos; pode inserir evento somente se, após triggers, `criado_por = auth.uid()` e atualizar eventos não excluídos. DELETE físico de eventos é de `ADMIN`; exclusão usual é lógica. Catálogos, impedimentos, importações e perfis têm administração `e_admin()`; perfil é lido pelo próprio titular ou ADMIN.
+
+Ocorrências e ocupações são somente leitura para autenticados (as policies de escrita foram removidas). `historico_status` é legível somente pelo autor da transição ou ADMIN; a RPC restringe ainda a observação. `auditoria_acesso` aceita INSERT apenas quando `usuario_id = auth.uid()` e SELECT somente ADMIN; não há policy de UPDATE/DELETE. Nenhuma policy concede acesso a `anon`.
+
+## Conflitos e impedimentos
+
+O bloqueio de autorização compara ocupações não excluídas de mesmo `local_chave`. O Kanban agrupa cadeias de sobreposição de eventos `PENDENTE` e `AUTORIZADO`: dois ou mais autorizados são `CRITICO`, um autorizado é `ATENCAO` e nenhum é `COTACAO_MULTIPLA`. A prévia de formulário `conflitos_previstos`, na definição final `0018`, compara bairro resolvido por catálogo/apelido, com fallback à chave do texto do bairro; locais parecidos continuam apenas aviso por endereço.

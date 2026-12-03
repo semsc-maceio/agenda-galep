@@ -12,6 +12,19 @@ conflitos e dashboard com mapa coroplético. Veja a especificação técnica em
 - **Mapa:** Leaflet + GeoJSON dos bairros (`src/assets/geo/bairros.json`).
 - **Hospedagem:** Vercel (front) + Supabase (dados).
 
+## Documentação
+
+Documentação vigente, baseada no código e nas migrations atuais:
+
+- [Arquitetura e padrões](docs/01-arquitetura-e-padroes.md)
+- [Banco de dados e regras de negócio](docs/02-banco-de-dados-e-regras-negocio.md)
+- [Especificação de API e RPC](docs/03-especificacao-api-rpc.md)
+- [Fluxos funcionais e operação](docs/04-fluxos-funcionais-e-operacao.md)
+- [Implantação e infraestrutura](docs/05-guia-implantacao-e-infraestrutura.md)
+- [Manual do usuário SEMSC](docs/06-manual-do-usuario-semsc.md)
+- [LGPD — cenário Cloud](docs/lgpd/01-cenario-cloud-vercel-supabase/)
+- [LGPD — cenário self-hosted](docs/lgpd/02-cenario-self-hosted-on-premise/)
+
 ## Convenção de ouro do front-end: arquivos .vue burros
 
 Todo `.vue` contém apenas template, props/emits tipados e a chamada ao
