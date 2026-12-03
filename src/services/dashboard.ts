@@ -180,11 +180,12 @@ export function converterDashboard(data: unknown): DashboardAgregados {
       status: filtroObj ? texto(filtroObj.status, undefined) : null,
       natureza: filtroObj ? texto(filtroObj.natureza, undefined) : null,
       apenasInterdicao: filtroObj ? (filtroObj.apenasInterdicao === true) : false,
+      apenasGrandePorte: filtroObj ? (filtroObj.apenasGrandePorte === true) : false,
     },
   }
 }
 
-/** Chama a RPC `dashboard_agregados` com os filtros (RF-3.4/RF-3.5). */
+/** Chama a RPC `dashboard_agregados` com os filtros (RF-3.4/RF-3.5 + Marco 23). */
 export async function carregarDashboard(filtros: FiltrosDashboard): Promise<DashboardAgregados> {
   const { data, error } = await supabase.rpc('dashboard_agregados', {
     p_ano: filtros.ano,
@@ -193,6 +194,7 @@ export async function carregarDashboard(filtros: FiltrosDashboard): Promise<Dash
     p_status: filtros.status === '' ? null : filtros.status,
     p_natureza: filtros.naturezaId === '' ? null : filtros.naturezaId,
     p_apenas_interdicao: filtros.apenasInterdicao === true,
+    p_apenas_grande_porte: filtros.apenasGrandePorte === true,
   })
   if (error !== null) throw new Error(`Falha ao carregar o dashboard: ${error.message}`)
   return converterDashboard(data)

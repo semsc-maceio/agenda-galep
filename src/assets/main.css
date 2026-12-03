@@ -562,20 +562,33 @@ button:focus-visible {
   padding: 22px 40px 8px;
 }
 
+/* Cabeçalho da página com padrão de cartão (igual às demais views e ao painel de filtros) */
+.pagina__cabecalho {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 14px 18px;
+  margin-bottom: 16px;
+  background: #fff;
+  border: 1px solid #e7eaee;
+  border-radius: 12px;
+  box-shadow: 0 1px 2px rgb(16 24 40 / 0.04);
+}
+
 .pagina__trilha {
   display: flex;
   gap: 8px;
-  margin: 0 0 6px;
+  margin: 0;
   font-size: 12.5px;
   color: #52606d;
 }
 
-.pagina__titulo-linha {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  margin-bottom: 18px;
+.pagina__titulo {
+  margin: 0;
+  font-size: 26px;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  color: #101828;
 }
 
 .pagina__acoes {
@@ -3357,11 +3370,21 @@ tbody tr.tabela__rascunho--ativa:hover .tabela__celula {
   gap: 12px;
 }
 
-/* Marco 19: linha do filtro de interdição, separada dos demais filtros */
-.filtros-dashboard__interdicao {
-  margin-top: 4px;
-  padding-top: 10px;
-  border-top: 1px dashed #e4e7ec;
+/* Marco 19 + 23: filtros booleanos (interdição + grande porte) alinhados à direita da linha de filtros */
+.filtros-dashboard__booleanos {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 16px;
+  margin-left: auto;
+}
+
+/* Responsivo: em telas pequenas, booleanos quebram de linha abaixo dos campos */
+@media (max-width: 640px) {
+  .filtros-dashboard__booleanos {
+    margin-left: 0;
+    justify-content: flex-start;
+  }
 }
 
 .filtros-dashboard__campo {

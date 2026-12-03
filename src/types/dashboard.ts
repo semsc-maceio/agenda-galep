@@ -93,6 +93,7 @@ export interface DashboardAgregados {
     readonly status: string | null
     readonly natureza: string | null
     readonly apenasInterdicao: boolean
+    readonly apenasGrandePorte: boolean
   }
 }
 
@@ -109,4 +110,6 @@ export interface FiltrosDashboard {
   readonly naturezaId: string
   /** Filtro "Apenas interdição de via" (Marco 19). */
   readonly apenasInterdicao: boolean
+  /** Filtro "Apenas grande porte" (Marco 23). */
+  readonly apenasGrandePorte: boolean
 }

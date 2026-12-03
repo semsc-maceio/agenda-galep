@@ -49,6 +49,8 @@ export interface DashboardApi {
   readonly buscaBairro: Ref<string>
   /** Filtro "Apenas interdição de via" (Marco 19). */
   readonly apenasInterdicao: Ref<boolean>
+  /** Filtro "Apenas grande porte" (Marco 23). */
+  readonly apenasGrandePorte: Ref<boolean>
   readonly anos: Ref<readonly number[]>
   readonly anosCarregando: Ref<boolean>
   readonly meses: typeof MESES_PT
@@ -85,6 +87,8 @@ export interface DashboardApi {
   irParaTabela(statusLinha: StatusEvento): void
   /** Novo — Marco 19: Interdição de Via */
   alternarInterdicao(): void
+  /** Novo — Marco 23: Apenas grande porte */
+  alternarGrandePorte(): void
   /** Novos — Marco 15: Inteligência Operacional */
   readonly kpis: ComputedRef<KpisExecutivos>
   readonly tiposEspaco: ComputedRef<readonly TipoEspacoAgregado[]>
@@ -136,6 +140,7 @@ export function useDashboard(): DashboardApi {
   const naturezaId = ref<string>('')
   const buscaBairro = ref<string>('')
   const apenasInterdicao = ref<boolean>(false)
+  const apenasGrandePorte = ref<boolean>(false)
 
   const anos = ref<readonly number[]>([anoCorrente])
   const anosCarregando = ref<boolean>(true)
@@ -175,6 +180,11 @@ export function useDashboard(): DashboardApi {
   if (queryInterdicao === '1' || queryInterdicao === 'true') {
     apenasInterdicao.value = true
   }
+  // Sincronizar apenasGrandePorte com ?grandePorte=1 na URL
+  const queryGrandePorte = route.query.grandePorte
+  if (queryGrandePorte === '1' || queryGrandePorte === 'true') {
+    apenasGrandePorte.value = true
+  }
 
   let token = 0
   let agendado: ReturnType<typeof setTimeout> | null = null
@@ -191,6 +201,7 @@ export function useDashboard(): DashboardApi {
         status: status.value,
         naturezaId: naturezaId.value,
         apenasInterdicao: apenasInterdicao.value,
+        apenasGrandePorte: apenasGrandePorte.value,
       }
       const resultado = await cacheDashboard.getOrFetch(filtros, () => carregarDashboard(filtros), TTL.DASHBOARD)
       if (meu !== token) return
@@ -208,7 +219,7 @@ export function useDashboard(): DashboardApi {
     agendado = setTimeout(() => { void carregar() }, 150)
   }
 
-  watch([ano, mes, bairrosSelecionados, status, naturezaId, apenasInterdicao], agendar)
+  watch([ano, mes, bairrosSelecionados, status, naturezaId, apenasInterdicao, apenasGrandePorte], agendar)
 
   const bairrosComSelecao = computed<readonly BairroFiltro[]>(() => {
     const busca = chaveComparacao(buscaBairro.value)
@@ -343,6 +354,19 @@ export function useDashboard(): DashboardApi {
     void router.replace({ query })
   }
 
+  function alternarGrandePorte(): void {
+    const novo = !apenasGrandePorte.value
+    apenasGrandePorte.value = novo
+    // Sincroniza com a URL
+    const query = { ...route.query }
+    if (novo) {
+      query.grandePorte = '1'
+    } else {
+      delete query.grandePorte
+    }
+    void router.replace({ query })
+  }
+
   function limparFiltros(): void {
     ano.value = new Date().getFullYear()
     mes.value = null
@@ -351,9 +375,11 @@ export function useDashboard(): DashboardApi {
     naturezaId.value = ''
     buscaBairro.value = ''
     apenasInterdicao.value = false
-    if (route.query.interdicao !== undefined) {
+    apenasGrandePorte.value = false
+    if (route.query.interdicao !== undefined || route.query.grandePorte !== undefined) {
       const query = { ...route.query }
       delete query.interdicao
+      delete query.grandePorte
       void router.replace({ query })
     }
   }
@@ -436,7 +462,7 @@ export function useDashboard(): DashboardApi {
 
   return {
     ano, mes, bairrosSelecionados, status, naturezaId, buscaBairro,
-    apenasInterdicao,
+    apenasInterdicao, apenasGrandePorte,
     anos, anosCarregando, meses: MESES_PT, naturezas, bairrosComSelecao,
     dados, estado, mensagemErro,
     cartao7Dias, cartaoNoMes, contagensMapa, nomesMapa, maximoMapa, faixasMapa,
@@ -446,7 +472,7 @@ export function useDashboard(): DashboardApi {
     maximizado, alternarMaximizar,
     selecionarAno, selecionarMes, alternarBairro, selecionarStatus, selecionarNatureza,
     buscarBairro, limparFiltros, recarregar, irParaTabela,
-    alternarInterdicao,
+    alternarInterdicao, alternarGrandePorte,
     // Marco 15
     kpis, tiposEspaco, topLocais,
     bairroSelecionado,

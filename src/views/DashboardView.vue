@@ -17,7 +17,7 @@ function formatarNumero(valor: number): string {
 
 const {
   ano, mes, status, naturezaId, buscaBairro, bairrosSelecionados,
-  apenasInterdicao,
+  apenasInterdicao, apenasGrandePorte,
   anos, meses, naturezas, bairrosComSelecao,
   estado, mensagemErro,
   cartao7Dias, cartaoNoMes,
@@ -26,7 +26,7 @@ const {
   maximizado, alternarMaximizar,
   selecionarAno, selecionarMes, selecionarStatus, selecionarNatureza,
   buscarBairro, alternarBairro, limparFiltros, recarregar, irParaTabela,
-  alternarInterdicao,
+  alternarInterdicao, alternarGrandePorte,
   // Marco 15
   kpis, tiposEspaco, topLocais,
   bairroSelecionado,
@@ -217,7 +217,7 @@ const iconeMapa = `
       <h1 class="pagina__titulo">Dashboard</h1>
     </header>
 
-    <!-- Filtros compactos (Marco 15 + 19) -->
+    <!-- Filtros compactos (Marco 15 + 19 + 23) -->
     <FiltrosDashboard
       :anos="anos"
       :ano="ano"
@@ -229,6 +229,7 @@ const iconeMapa = `
       :bairros="bairrosComSelecao"
       :busca-bairro="buscaBairro"
       :apenas-interdicao="apenasInterdicao"
+      :apenas-grande-porte="apenasGrandePorte"
       @selecionar-ano="selecionarAno"
       @selecionar-mes="selecionarMes"
       @selecionar-status="selecionarStatus"
@@ -237,6 +238,7 @@ const iconeMapa = `
       @alternar-bairro="alternarBairro"
       @limpar="limparFiltros"
       @alternar-interdicao="alternarInterdicao"
+      @alternar-grande-porte="alternarGrandePorte"
     />
 
     <div class="dashboard">

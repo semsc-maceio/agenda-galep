@@ -18,6 +18,8 @@ const props = defineProps<{
   buscaBairro: string
   /** Filtro "Apenas interdição de via" (Marco 19). */
   apenasInterdicao: boolean
+  /** Filtro "Apenas grande porte" (Marco 23). */
+  apenasGrandePorte: boolean
 }>()
 
 const emit = defineEmits<{
@@ -29,6 +31,7 @@ const emit = defineEmits<{
   (e: 'alternar-bairro', chave: string): void
   (e: 'limpar'): void
   (e: 'alternar-interdicao'): void
+  (e: 'alternar-grande-porte'): void
 }>()
 
 const popoverAberto = ref(false)
@@ -128,6 +131,30 @@ onBeforeUnmount(() => {
           <option value="">Todas as naturezas</option>
           <option v-for="n in naturezas" :key="n.id" :value="n.id">{{ n.nome }}</option>
         </select>
+      </div>
+
+      <!-- Filtros booleanos (Marco 19 + 23): Apenas interdição + Apenas grande porte -->
+      <div class="filtros-dashboard__booleanos">
+        <label class="filtros-dashboard__checkbox" for="filtro-interdicao">
+          <input
+            id="filtro-interdicao"
+            type="checkbox"
+            class="filtros-dashboard__checkbox-input"
+            :checked="apenasInterdicao"
+            @change="$emit('alternar-interdicao')"
+          />
+          <span class="filtros-dashboard__checkbox-texto">Apenas interdição de via</span>
+        </label>
+        <label class="filtros-dashboard__checkbox" for="filtro-grande-porte">
+          <input
+            id="filtro-grande-porte"
+            type="checkbox"
+            class="filtros-dashboard__checkbox-input"
+            :checked="apenasGrandePorte"
+            @change="$emit('alternar-grande-porte')"
+          />
+          <span class="filtros-dashboard__checkbox-texto">Apenas grande porte</span>
+        </label>
       </div>
     </div>
 
@@ -245,20 +272,6 @@ onBeforeUnmount(() => {
           </div>
         </div>
       </div>
-    </div>
-
-    <!-- Interdição de Via (Marco 19) -->
-    <div class="filtros-dashboard__linha filtros-dashboard__interdicao">
-      <label class="filtros-dashboard__checkbox" for="filtro-interdicao">
-        <input
-          id="filtro-interdicao"
-          type="checkbox"
-          class="filtros-dashboard__checkbox-input"
-          :checked="apenasInterdicao"
-          @change="$emit('alternar-interdicao')"
-        />
-        <span class="filtros-dashboard__checkbox-texto">Apenas interdição de via</span>
-      </label>
     </div>
 
     <!-- Botão limpar todos os filtros -->
