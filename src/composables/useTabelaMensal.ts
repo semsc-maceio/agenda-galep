@@ -65,7 +65,6 @@ import { indiceDeConflitos, ROTULOS_TIPO_CONFLITO } from '@/utils/kanban'
 export type EscopoBusca = 'MES' | 'TODOS'
 
 const ATRASO_BUSCA_MS = 150
-const MINIMO_TODOS = 2
 
 export interface TabelaMensalApi {
   // Estado exposto à visão
@@ -78,7 +77,6 @@ export interface TabelaMensalApi {
   readonly filtros: Ref<FiltrosEvento>
   readonly estado: ComputedRef<EstadoTabela>
   readonly mensagemErro: Ref<string>
-  readonly avisoTodos: ComputedRef<string>
   readonly temFiltro: ComputedRef<boolean>
   // Dados derivados
   readonly linhasPagina: ComputedRef<readonly LinhaTabela<Evento>[]>
@@ -283,15 +281,12 @@ export function useTabelaMensal(): TabelaMensalApi {
     }
   }
 
-  /** Busca no servidor com cancelamento por token: só a última resposta vale. */
+  /**
+   * Carrega os eventos de todos os períodos. Sem texto de busca, traz a lista
+   * completa; com texto, filtra no servidor. Só a última resposta vale.
+   */
   async function executarBuscaTodos(): Promise<void> {
     const termosAtuais = separarTermos(buscaAplicada.value)
-    if (buscaAplicada.value.trim().length < MINIMO_TODOS || termosAtuais.length === 0) {
-      tokenBusca += 1
-      resultadosTodos.value = []
-      carregandoTodos.value = false
-      return
-    }
     const meuToken = ++tokenBusca
     carregandoTodos.value = true
     mensagemErro.value = ''
@@ -301,7 +296,7 @@ export function useTabelaMensal(): TabelaMensalApi {
       resultadosTodos.value = eventos
     } catch (e) {
       if (meuToken !== tokenBusca) return
-      mensagemErro.value = e instanceof Error ? e.message : 'Falha na busca.'
+      mensagemErro.value = e instanceof Error ? e.message : 'Falha ao carregar os eventos.'
     } finally {
       if (meuToken === tokenBusca) carregandoTodos.value = false
     }
@@ -311,9 +306,15 @@ export function useTabelaMensal(): TabelaMensalApi {
     void carregarMes()
   }, { immediate: true })
 
-  watch(escopo, (novo) => {
-    if (novo === 'TODOS') void executarBuscaTodos()
-  })
+  // Escopo "Todos": carrega a lista completa (ou já filtrada pelo texto
+  // aplicado, inclusive o que vem da URL) assim que o escopo é selecionado.
+  watch(
+    [buscaAplicada, escopo],
+    () => {
+      if (escopo.value === 'TODOS') void executarBuscaTodos()
+    },
+    { immediate: true },
+  )
 
   // Debounce da busca (150 ms): o input atualiza `busca`; a aplicada segue atrás.
   let timerBusca: ReturnType<typeof setTimeout> | undefined
@@ -321,7 +322,6 @@ export function useTabelaMensal(): TabelaMensalApi {
     if (timerBusca !== undefined) clearTimeout(timerBusca)
     timerBusca = setTimeout(() => {
       buscaAplicada.value = valor
-      if (escopo.value === 'TODOS') void executarBuscaTodos()
     }, ATRASO_BUSCA_MS)
   })
   onScopeDispose(() => {
@@ -508,8 +508,16 @@ export function useTabelaMensal(): TabelaMensalApi {
     }))
   }
 
+  const termos = computed<readonly string[]>(() => separarTermos(buscaAplicada.value))
+
+  /**
+   * Escopo "Todos": a tabela usa a lista completa (eventos de todos os
+   * períodos), sem exigir texto de busca. O texto digitado apenas refina.
+   */
+  const buscaGlobalAtiva = computed<boolean>(() => escopo.value === 'TODOS')
+
   const linhasBase = computed<readonly LinhaTabela<Evento>[]>(() =>
-    escopo.value === 'TODOS' ? linhasDeTodos() : linhasDoMes(),
+    buscaGlobalAtiva.value ? linhasDeTodos() : linhasDoMes(),
   )
 
   // -------------------------------------------------------------------------
@@ -577,10 +585,8 @@ export function useTabelaMensal(): TabelaMensalApi {
     ),
   )
 
-  const termos = computed<readonly string[]>(() => separarTermos(buscaAplicada.value))
-
   const linhasBuscadas = computed<readonly LinhaTabela<Evento>[]>(() => {
-    if (escopo.value === 'TODOS') return linhasFiltradas.value // busca feita no servidor
+    if (buscaGlobalAtiva.value) return linhasFiltradas.value // busca feita no servidor
     const resultado = buscarLinhas(linhasFiltradas.value, termos.value, textosDaLinha, (l) => l.item.observacoes)
     if (resultado.nasObservacoes.size === 0) return resultado.linhas
     return resultado.linhas.map((linha) =>
@@ -624,33 +630,27 @@ export function useTabelaMensal(): TabelaMensalApi {
   const textoResultados = computed(() => textoMostrando(linhasOrdenadas.value.length, paginacao.value.pagina))
   const totalRegistros = computed<number>(() => linhasOrdenadas.value.length)
   const rotuloPeriodo = computed<string>(() =>
-    escopo.value === 'TODOS'
+    buscaGlobalAtiva.value
       ? 'em todos os períodos'
       : `em ${nomeMes(mes.value)} de ${ano.value}`,
   )
 
   const estado = computed<EstadoTabela>(() => {
     if (mensagemErro.value.length > 0) return 'ERRO'
-    const ocupado =
-      escopo.value === 'TODOS'
-        ? carregandoTodos.value
-        : carregandoMes.value || cacheEntrada.value?.estado === 'CARREGANDO'
+    const ocupado = buscaGlobalAtiva.value
+      ? carregandoTodos.value
+      : carregandoMes.value || cacheEntrada.value?.estado === 'CARREGANDO'
     if (ocupado) return 'CARREGANDO'
     if (linhasBase.value.length === 0) {
-      return escopo.value === 'TODOS' ? 'VAZIO_BUSCA' : 'VAZIO_PERIODO'
+      if (buscaGlobalAtiva.value) {
+        return termos.value.length > 0 ? 'VAZIO_BUSCA' : 'VAZIO_TODOS'
+      }
+      return 'VAZIO_PERIODO'
     }
     if (linhasOrdenadas.value.length === 0) {
       return filtroEfetivo.value.fase !== 'NENHUMA' ? 'VAZIO_RASCUNHO' : 'VAZIO_BUSCA'
     }
     return 'PRONTO'
-  })
-
-  const avisoTodos = computed<string>(() => {
-    if (escopo.value !== 'TODOS') return ''
-    if (buscaAplicada.value.trim().length < MINIMO_TODOS) {
-      return `Digite ao menos ${MINIMO_TODOS} caracteres para buscar em todos os períodos.`
-    }
-    return ''
   })
 
   // Paginação volta ao início quando o conjunto muda.
@@ -777,7 +777,7 @@ export function useTabelaMensal(): TabelaMensalApi {
 
   return {
     ano, mes, pagina, escopo, busca, ordem, filtros,
-    estado, mensagemErro, avisoTodos, temFiltro: computed(() => temFiltroAtivo(filtros.value)),
+    estado, mensagemErro, temFiltro: computed(() => temFiltroAtivo(filtros.value)),
     linhasPagina, termos, totalPaginas, textoResultados, totalRegistros, rotuloPeriodo,
     statuses: STATUSES_EVENTO, rotulosStatus: ROTULOS_STATUS,
     anos, naturezas, tiposEspaco,

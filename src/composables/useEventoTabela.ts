@@ -233,6 +233,7 @@ export function useEventoTabela(
   function mensagemVazia(estado: EstadoTabela): string {
     if (estado === 'CARREGANDO') return 'Carregando eventos…'
     if (estado === 'VAZIO_PERIODO') return 'Nenhum evento neste período.'
+    if (estado === 'VAZIO_TODOS') return 'Nenhum evento cadastrado.'
     if (estado === 'VAZIO_RASCUNHO') {
       return 'Nenhum evento corresponde às datas e ao Local do rascunho.'
     }

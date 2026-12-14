@@ -91,6 +91,7 @@ export type EstadoTabela =
   | 'CARREGANDO'
   | 'PRONTO'
   | 'VAZIO_PERIODO'
+  | 'VAZIO_TODOS'
   | 'VAZIO_BUSCA'
   | 'VAZIO_RASCUNHO'
   | 'ERRO'

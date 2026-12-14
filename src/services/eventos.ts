@@ -278,8 +278,9 @@ export async function carregarEvento(id: string): Promise<Evento> {
 }
 
 /**
- * Busca em todos os períodos (8.3): usa o texto de busca derivado com índice
- * trigram. Cada termo casa por trecho; os termos combinam por E lógico.
+ * Eventos de todos os períodos (escopo "Todos"): sem termos, devolve a lista
+ * completa; com termos, usa o texto de busca derivado com índice trigram.
+ * Cada termo casa por trecho; os termos combinam por E lógico.
  */
 export async function buscarEmTodos(termos: readonly string[]): Promise<readonly Evento[]> {
   let consulta = supabase

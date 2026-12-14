@@ -12,7 +12,7 @@ import { MESES_PT } from '@/utils/formatacao'
 
 const {
   ano, mes, pagina, escopo, busca, ordem, filtros,
-  estado, mensagemErro, avisoTodos, temFiltro,
+  estado, mensagemErro, temFiltro,
   linhasPagina, termos, totalPaginas, textoResultados, totalRegistros, rotuloPeriodo,
   statuses, rotulosStatus, anos, naturezas, tiposEspaco,
   maximizado, alternarMaximizar,
@@ -200,8 +200,6 @@ const {
           Limpar filtros
         </button>
       </div>
-
-      <p v-if="avisoTodos.length > 0" class="barra-filtros__aviso" role="status">{{ avisoTodos }}</p>
     </section>
 
     <section

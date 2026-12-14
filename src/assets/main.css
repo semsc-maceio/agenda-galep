@@ -854,12 +854,6 @@ button:focus-visible {
   text-underline-offset: 3px;
 }
 
-.barra-filtros__aviso {
-  margin: 10px 0 0;
-  font-size: 12.5px;
-  color: #52606d;
-}
-
 .tabela-card {
   overflow: hidden;
   width: 100%;
