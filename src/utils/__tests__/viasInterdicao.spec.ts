@@ -379,6 +379,12 @@ describe('viasInterdicao', () => {
       expect(variantesChaveVia('AVENIDA INDUSTRIAL CÍCERO TOLEDO')).toContain('CICERO TOLEDO')
     })
 
+    it('remove conectivos iniciais para casar com a base que os omite', () => {
+      expect(variantesChaveVia('RUA DO SOL')).toContain('SOL')
+      expect(variantesChaveVia('RUA DA PAZ')).toContain('PAZ')
+      expect(variantesChaveVia('AVENIDA DOS MARTINS')).toContain('MARTINS')
+    })
+
     it('normaliza pontuação antes de comparar', () => {
       expect(variantesChaveVia('RUA SÃO JOÃO, 100')).toContain('RUA SAO JOAO 100')
       expect(variantesChaveVia('RUA SÃO JOÃO, 100')).toContain('SAO JOAO')
@@ -485,6 +491,18 @@ describe('viasInterdicao', () => {
       const set = montarSetLocaisInterditados(['RUA FÉLIX BANDEIRA'])
 
       expect(filtrarViasInterditadas(ruas, set)).toHaveLength(1)
+    })
+
+    it('destaca via cujo nome na base omite o prefixo e o conectivo', () => {
+      // Evento cadastrado como "RUA DO SOL", mas o GeoJSON do Centro guarda
+      // apenas "SOL" (caso real da Rua do Sol).
+      const ruas = [via('SOL', 'SOL'), via('OUTRA RUA', 'OUTRA RUA')]
+      const set = montarSetLocaisInterditados(['RUA DO SOL'])
+
+      const resultado = filtrarViasInterditadas(ruas, set)
+
+      expect(resultado).toHaveLength(1)
+      expect(resultado[0]?.properties?.chave).toBe('SOL')
     })
 
     it('retorna vazio quando nenhuma via casa', () => {

@@ -276,6 +276,13 @@ const DESCRITORES = new Set([
 ])
 
 /**
+ * Conectivos que a base de vias às vezes omite no início do nome. O evento
+ * pode vir como "RUA DO SOL" enquanto o GeoJSON guarda apenas "SOL"; sem
+ * remover o conectivo a via nunca casa.
+ */
+const CONECTIVOS = new Set(['DE', 'DO', 'DA', 'DAS', 'DOS'])
+
+/**
  * Normaliza uma chave de via para comparação: caixa alta, sem acentos,
  * pontuação removida e espaços simples. É a mesma normalização usada para
  * gerar a propriedade `chave` dos GeoJSONs de vias.
@@ -297,6 +304,8 @@ export function normalizarChaveVia(chave: string): string {
  * - sem o prefixo de logradouro (ex.: "DUQUE DE CAXIAS")
  * - sem títulos/descritores iniciais (ex.: "DOUTOR ANTÔNIO GOUVEIA" →
  *   "ANTONIO GOUVEIA"; "INDUSTRIAL CÍCERO TOLEDO" → "CICERO TOLEDO").
+ * - sem conectivos iniciais (ex.: "RUA DO SOL" → "SOL"; "RUA DA PAZ" →
+ *   "PAZ"), pois a base de vias ora guarda o nome com conectivo, ora sem.
  */
 export function variantesChaveVia(chave: string): string[] {
   const normalizada = normalizarChaveVia(chave ?? '')
@@ -321,12 +330,16 @@ export function variantesChaveVia(chave: string): string[] {
   if (primeiroUtil >= 0) {
     adicionar(partes.slice(primeiroUtil))
 
-    // Remove títulos/descritores logo depois do prefixo, um a um, para casar
-    // tanto "DOUTOR ANTÔNIO GOUVEIA" quanto "ANTONIO GOUVEIA".
+    // Remove títulos/descritores/conectivos logo depois do prefixo, um a um,
+    // para casar tanto "DOUTOR ANTÔNIO GOUVEIA" quanto "ANTONIO GOUVEIA" e
+    // "RUA DO SOL" com o nome "SOL" usado pela base de vias.
     let i = primeiroUtil
     while (i < partes.length) {
       const parte = partes[i]
-      if (parte === undefined || (!TITULOS.has(parte) && !DESCRITORES.has(parte))) break
+      const removivel = parte !== undefined && (
+        TITULOS.has(parte) || DESCRITORES.has(parte) || CONECTIVOS.has(parte)
+      )
+      if (!removivel) break
       i += 1
       adicionar(partes.slice(i))
     }
