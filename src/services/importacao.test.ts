@@ -40,6 +40,36 @@ describe('mapearCabecalho', () => {
   it('marca coluna não reconhecida como null (para o mapeamento manual)', () => {
     expect(mapearCabecalho(['Nº PROCESSO', 'COLUNA ESTRANHA'])[1]).toBeNull()
   })
+
+  it('reconhece "N° PROCESSO" com grau (U+00B0) da planilha real', () => {
+    const m = mapearCabecalho([...CABECALHO, 'N° PROCESSO'])
+    expect(m[0]).toBe('NUMERO_PROCESSO')
+    expect(m[14]).toBe('NUMERO_PROCESSO')
+  })
+
+  it('reconhece os cabeçalhos com underscore do CSV exportado', () => {
+    const m = mapearCabecalho([
+      'NUMERO_PROCESSO',
+      'SOLICITACAO',
+      'NOME_EVENTO',
+      'RESPONSAVEL',
+      'ENDERECO',
+      'BAIRRO',
+      'MONTAGEM',
+      'DATA',
+      'HORARIO',
+      'DESMONTAGEM',
+      'NATUREZA',
+      'PUBLICO_ESTIMADO',
+      'STATUS',
+      'OBSERVACOES',
+    ])
+    expect(m).toEqual([
+      'NUMERO_PROCESSO', 'SOLICITACAO', 'NOME_EVENTO', 'RESPONSAVEL', 'ENDERECO',
+      'BAIRRO', 'MONTAGEM', 'DATA', 'HORARIO', 'DESMONTAGEM', 'NATUREZA',
+      'PUBLICO_ESTIMADO', 'STATUS', 'OBSERVACOES',
+    ])
+  })
 })
 
 describe('validarLinhas', () => {
