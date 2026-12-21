@@ -19,11 +19,20 @@ export function semAcentos(texto: string): string {
 }
 
 /**
+ * Texto de busca: minúsculo, sem acentos, sem espaços nas pontas e com
+ * espaços internos reduzidos a um. É a mesma forma gravada em `busca_texto`
+ * pelo banco, o que permite comparar o termo digitado com o índice trigram.
+ */
+export function normalizeText(texto: string): string {
+  return semAcentos(texto).toLowerCase().trim().replace(/\s{2,}/gu, ' ')
+}
+
+/**
  * Chave de comparação: caixa alta, sem acentos, espaços normalizados.
  * Usada para casar bairro com o catálogo e com o GeoJSON, natureza, status etc.
  */
 export function chaveComparacao(texto: string): string {
-  return semAcentos(paraCaixaAlta(texto))
+  return normalizeText(texto).toUpperCase()
 }
 
 /**

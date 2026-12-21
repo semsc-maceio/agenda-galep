@@ -11,7 +11,7 @@ import {
 import type { IntervaloAbsoluto, Instante } from '@/types/tempo'
 import { deInstante } from '@/utils/datas'
 import { formatarDataBR } from '@/utils/formatacao'
-import { bairrosDoTexto, chaveComparacao } from '@/utils/normalizacao'
+import { bairrosDoTexto, chaveComparacao, normalizeText } from '@/utils/normalizacao'
 import { separarTermos } from '@/utils/tabela'
 
 /**
@@ -211,9 +211,9 @@ export function buscarRaias(
   const termos = separarTermos(busca)
   if (termos.length === 0) return raias
   return raias.filter((raia) => {
-    const chaves = textosDoGrupo(raia.grupo).map(chaveComparacao)
+    const chaves = textosDoGrupo(raia.grupo).map(normalizeText)
     return termos.every((termo) => {
-      const chaveTermo = chaveComparacao(termo)
+      const chaveTermo = normalizeText(termo)
       return chaves.some((chave) => chave.includes(chaveTermo))
     })
   })

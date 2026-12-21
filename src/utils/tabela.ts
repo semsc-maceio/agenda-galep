@@ -7,7 +7,7 @@ import type {
 import { ORDEM_STATUS } from '@/types/evento'
 import type { StatusEvento } from '@/types/evento'
 import type { DataISO } from '@/types/tempo'
-import { bairrosDoTexto, chaveComparacao, semAcentos } from './normalizacao'
+import { bairrosDoTexto, chaveComparacao, normalizeText, semAcentos } from './normalizacao'
 
 /**
  * Módulo de dados do componente de tabela (seção 8): ordenação (RT-3),
@@ -176,12 +176,13 @@ export function buscarLinhas<T>(
   }
   const nasObservacoes = new Set<T>()
   const resultado = linhas.filter((linha) => {
-    const textos = textoDe(linha).map(chaveComparacao)
+    const textos = textoDe(linha).map(normalizeText)
     const casou = termos.every((termo) => {
-      const chave = chaveComparacao(termo)
+      const chave = normalizeText(termo)
+      if (chave.length === 0) return true
       if (textos.some((t) => t.includes(chave))) return true
       // Casou apenas nas observações: marca o indicador "nas observações".
-      if (chaveComparacao(observacoesDe(linha)).includes(chave)) {
+      if (normalizeText(observacoesDe(linha)).includes(chave)) {
         nasObservacoes.add(linha.item)
         return true
       }
@@ -192,9 +193,16 @@ export function buscarLinhas<T>(
   return { linhas: resultado, nasObservacoes }
 }
 
-/** Separa o texto digitado por espaços: cada termo deve casar (E lógico). */
+/**
+ * Separa o texto digitado por espaços e normaliza cada termo (minúsculo e sem
+ * acentos). Assim a busca client-side, a busca no servidor e o destaque usam
+ * exatamente a mesma forma de comparação.
+ */
 export function separarTermos(busca: string): readonly string[] {
-  return busca.split(/\s+/u).filter((t) => t.length > 0)
+  return busca
+    .split(/\s+/u)
+    .map(normalizeText)
+    .filter((t) => t.length > 0)
 }
 
 // ---------------------------------------------------------------------------

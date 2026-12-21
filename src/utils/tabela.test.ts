@@ -193,6 +193,10 @@ describe('separarTermos', () => {
     expect(separarTermos('  festa   junina  ')).toEqual(['festa', 'junina'])
     expect(separarTermos('')).toEqual([])
   })
+
+  it('normaliza cada termo (minúsculo e sem acentos)', () => {
+    expect(separarTermos('  Jaraguá   JATIÚCA ')).toEqual(['jaragua', 'jatiuca'])
+  })
 })
 
 describe('buscarLinhas', () => {
@@ -219,6 +223,18 @@ describe('buscarLinhas', () => {
     expect(r.linhas).toHaveLength(1)
   })
 
+  it('casa "jaragua" com "Jaraguá" e "jatiuca" com "JATIÚCA"', () => {
+    const bairros = [
+      linha('1', 'Jaraguá', null),
+      linha('2', 'JATIÚCA', null),
+    ]
+    const textoBairro = (l: LinhaTabela<ItemTeste>) => [l.item.nome]
+    expect(buscarLinhas(bairros, ['jaragua'], textoBairro, obsDe).linhas).toHaveLength(1)
+    expect(buscarLinhas(bairros, ['jatiuca'], textoBairro, obsDe).linhas).toHaveLength(1)
+    expect(buscarLinhas(bairros, ['jaraguá'], textoBairro, obsDe).linhas).toHaveLength(1)
+    expect(buscarLinhas(bairros, ['jatiúca'], textoBairro, obsDe).linhas).toHaveLength(1)
+  })
+
   it('sem termos devolve a entrada', () => {
     const r = buscarLinhas(linhas, [], textoDe, obsDe)
     expect(r.linhas).toBe(linhas)
@@ -236,6 +252,13 @@ describe('encontrarTrecho e destacar', () => {
     const r = destacar('Festival de inverno e festival de verão', ['festival'])
     expect(r.filter((s) => s.destacado)).toHaveLength(2)
     expect(r.map((s) => s.texto).join('')).toBe('Festival de inverno e festival de verão')
+  })
+
+  it('destaca JATIÚCA ao buscar com ou sem acento', () => {
+    for (const termo of ['jatiuca', 'jatiúca', 'JATIÚCA']) {
+      const r = destacar('JATIÚCA', [termo])
+      expect(r).toEqual([{ texto: 'JATIÚCA', destacado: true }])
+    }
   })
 
   it('sem termo devolve um único segmento', () => {
