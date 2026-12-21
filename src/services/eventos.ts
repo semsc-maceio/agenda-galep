@@ -9,7 +9,7 @@ import {
   instanteParaTimestamp,
   parseDatas,
 } from '@/utils/datas'
-import { chaveComparacao } from '@/utils/normalizacao'
+import { chaveComparacao, normalizeText } from '@/utils/normalizacao'
 
 /**
  * Consulta de eventos. O cache por ano/mês (stores/cacheEventos) compartilha
@@ -288,7 +288,10 @@ export async function buscarEmTodos(termos: readonly string[]): Promise<readonly
     .select(COLUNAS)
     .is('excluido_em', null)
   for (const termo of termos) {
-    const escapado = termo.replace(/[%_]/gu, ' ')
+    // `busca_texto` é gravado em minúsculo e sem acentos pelo banco; o termo
+    // precisa da mesma forma para casar "jaraguá" com "jaragua".
+    const escapado = normalizeText(termo).replace(/[%_\\]/gu, ' ')
+    if (escapado.length === 0) continue
     consulta = consulta.ilike('busca_texto', `%${escapado}%`)
   }
   const { data, error } = await consulta

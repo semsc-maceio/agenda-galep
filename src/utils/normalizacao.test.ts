@@ -6,6 +6,7 @@ import {
   chaveLocal,
   derivarTipoEspaco,
   eGrandePorte,
+  normalizeText,
   paraCaixaAlta,
   semAcentos,
 } from './normalizacao'
@@ -18,9 +19,15 @@ describe('paraCaixaAlta', () => {
   })
 })
 
-describe('semAcentos / chaveComparacao', () => {
+describe('semAcentos / normalizeText / chaveComparacao', () => {
   it('remove acentos mantendo a caixa', () => {
     expect(semAcentos('JATIÚCA')).toBe('JATIUCA')
+  })
+
+  it('normaliza para busca: minúsculo, sem acentos e sem espaços sobrando', () => {
+    expect(normalizeText('  JATIÚCA  ')).toBe('jatiuca')
+    expect(normalizeText('Jaraguá')).toBe('jaragua')
+    expect(normalizeText('  Ponta   Verde ')).toBe('ponta verde')
   })
 
   it('chave de comparação ignora caixa e acentos', () => {
