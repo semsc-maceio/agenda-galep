@@ -149,9 +149,11 @@ export function validarLinhas(
     }
   }
 
+  // PUBLICO_ESTIMADO é opcional (o banco aceita null e o formulário manual
+  // também); vazio vira null. Só texto não numérico é rejeitado abaixo.
   const obrigatorios: readonly CampoCsv[] = [
     'NUMERO_PROCESSO', 'SOLICITACAO', 'NOME_EVENTO', 'RESPONSAVEL', 'ENDERECO',
-    'BAIRRO', 'DATA', 'HORARIO', 'NATUREZA', 'PUBLICO_ESTIMADO', 'STATUS',
+    'BAIRRO', 'DATA', 'HORARIO', 'NATUREZA', 'STATUS',
   ]
 
   linhas.forEach((valores, indice) => {
