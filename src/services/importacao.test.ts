@@ -167,4 +167,15 @@ describe('validarLinhas', () => {
     expect(r.erros.some((e) => e.coluna === 'PUBLICO_ESTIMADO')).toBe(true)
     expect(r.validas.some((v) => v.registro.publico_estimado === 300)).toBe(true)
   })
+
+  it('público vazio é aceito como não informado (null)', () => {
+    const m = mapearCabecalho(CABECALHO)
+    const semPublico = [...linhasValidas]
+    semPublico[0] = [...(linhasValidas[0] ?? [])]
+    semPublico[0][11] = ''
+    const r = validarLinhas(semPublico, m, catalogos, new Set())
+    expect(r.erros).toHaveLength(0)
+    expect(r.validas).toHaveLength(2)
+    expect(r.validas[0]?.registro.publico_estimado).toBeNull()
+  })
 })
