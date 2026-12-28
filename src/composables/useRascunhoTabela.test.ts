@@ -143,3 +143,16 @@ describe('useRascunhoTabela — bloqueio por impedimento previsto', () => {
     expect(visao.salvando).toBe(false)
   })
 })
+
+describe('useRascunhoTabela — máscara da célula Horário', () => {
+  it('insere ÀS após a primeira hora e rejeita uma entrada com data', () => {
+    const rascunho = montarRascunho()
+    rascunho.abrir()
+
+    rascunho.aoEditarCelula('horarioTexto', eventoMock('horarioTexto', '1830'))
+    expect(rascunho.visao.value?.campos.horarioTexto).toBe('18:30 ÀS ')
+
+    rascunho.aoEditarCelula('horarioTexto', eventoMock('horarioTexto', '11/11/2026'))
+    expect(rascunho.visao.value?.campos.horarioTexto).toBe('18:30 ÀS ')
+  })
+})

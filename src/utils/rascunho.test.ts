@@ -6,6 +6,7 @@ import {
   emCaixaAlta,
   idDoCampo,
   mascararDataDigitada,
+  mascararHorarioColunaDigitado,
   mascararHorarioDigitado,
   mascararMomentoDigitado,
   proximoCampo,
@@ -209,6 +210,19 @@ describe('mascararHorarioDigitado', () => {
       '18:00 ÀS 22:00; 21/11/2026: 14:00 ÀS 20:00',
     )
     expect(mascararHorarioDigitado('')).toBe('')
+  })
+})
+
+describe('mascararHorarioColunaDigitado', () => {
+  it('insere os dois-pontos e completa ÀS ao terminar a primeira hora', () => {
+    expect(mascararHorarioColunaDigitado('183')).toBe('18:3')
+    expect(mascararHorarioColunaDigitado('1830')).toBe('18:30 ÀS ')
+    expect(mascararHorarioColunaDigitado('18:30 ÀS 2200')).toBe('18:30 ÀS 22:00')
+  })
+
+  it('não aceita datas nem exceções na célula de horário', () => {
+    expect(mascararHorarioColunaDigitado('11/11/2026')).toBeNull()
+    expect(mascararHorarioColunaDigitado('18:00 ÀS 22:00; 21/11/2026')).toBeNull()
   })
 })
 

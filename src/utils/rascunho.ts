@@ -249,6 +249,43 @@ export function mascararHorarioDigitado(texto: string): string {
   })
 }
 
+/** Máscara da célula Horário: aceita só horas e completa o separador "ÀS". */
+export function mascararHorarioColunaDigitado(texto: string): string | null {
+  const normalizado = texto.toLocaleUpperCase('pt-BR')
+  if (/[\/;]/u.test(normalizado) || /[^\d:\sÀAS]/u.test(normalizado)) return null
+
+  const partes = normalizado.split(/\s*(?:ÀS|AS)\s*/u)
+  if (partes.length > 2) return null
+  const temSeparador = partes.length === 2
+  let digitosInicio = (partes[0] ?? '').replace(/\D/gu, '')
+  let digitosFim = (partes[1] ?? '').replace(/\D/gu, '')
+
+  if (!temSeparador && digitosInicio.length > 4) {
+    digitosFim = digitosInicio.slice(4, 8)
+    digitosInicio = digitosInicio.slice(0, 4)
+  } else {
+    digitosInicio = digitosInicio.slice(0, 4)
+    digitosFim = digitosFim.slice(0, 4)
+  }
+
+  if (digitosInicio.length === 0) return digitosFim.length === 0 ? '' : null
+
+  const formatarParte = (digitos: string, original: string): string => {
+    if (digitos.length <= 2) {
+      return original.trimEnd().endsWith(':') ? `${digitos}:` : digitos
+    }
+    return formatarDigitosHora(digitos)
+  }
+  const horaInicio = formatarParte(digitosInicio, partes[0] ?? '')
+  const horaFim = formatarParte(digitosFim, partes[1] ?? '')
+  const horaInicioCompleta =
+    digitosInicio.length === 4
+    || (digitosInicio.length === 3 && Number(digitosInicio.slice(0, 2)) > 23)
+
+  if (temSeparador || horaInicioCompleta) return `${horaInicio} ÀS ${horaFim}`
+  return horaInicio
+}
+
 /** true quando o evento de input é uma remoção (Backspace/Delete). */
 export function eRemocao(evento: Event): boolean {
   if (typeof InputEvent === 'function' && evento instanceof InputEvent) {

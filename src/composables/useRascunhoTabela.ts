@@ -37,7 +37,7 @@ import {
   emCaixaAlta,
   idDoCampo,
   mascararDataDigitada,
-  mascararHorarioDigitado,
+  mascararHorarioColunaDigitado,
   mascararMomentoDigitado,
   proximoCampo,
   tipoEspacoPrevisto,
@@ -401,15 +401,40 @@ export function useRascunhoTabela(opcoes: RascunhoTabelaOpcoes): RascunhoTabelaA
   function aoEditarCelula(campo: CampoEvento, evento: Event): void {
     const alvo = evento.target as HTMLInputElement | HTMLSelectElement | null
     let valor = alvo?.value ?? ''
+    const textoOriginal = valor
+    const entradaTexto =
+      typeof HTMLInputElement !== 'undefined' && alvo instanceof HTMLInputElement
+        ? alvo
+        : null
+    const posicaoCursor = campo === 'horarioTexto' ? entradaTexto?.selectionStart ?? null : null
     if (!eRemocao(evento)) {
       if (campo === 'datasTexto') valor = mascararDataDigitada(valor)
-      else if (campo === 'horarioTexto') valor = mascararHorarioDigitado(valor)
+      else if (campo === 'horarioTexto') {
+        const formatado = mascararHorarioColunaDigitado(valor)
+        if (formatado === null) {
+          const anterior = campos.value.horarioTexto
+          if (alvo !== null) alvo.value = anterior
+          if (entradaTexto !== null && posicaoCursor !== null) {
+            const cursor = Math.min(posicaoCursor, anterior.length)
+            entradaTexto.setSelectionRange(cursor, cursor)
+          }
+          return
+        }
+        valor = formatado
+      }
       else if (campo === 'montagemTexto' || campo === 'desmontagemTexto') {
         valor = mascararMomentoDigitado(valor)
       }
     }
     valor = emCaixaAlta(campo, valor)
-    if (alvo !== null && alvo.value !== valor) alvo.value = valor
+    if (alvo !== null && alvo.value !== valor) {
+      alvo.value = valor
+      if (entradaTexto !== null && posicaoCursor !== null) {
+        const prefixo = mascararHorarioColunaDigitado(textoOriginal.slice(0, posicaoCursor))
+        const cursor = prefixo === null ? valor.length : Math.min(prefixo.length, valor.length)
+        entradaTexto.setSelectionRange(cursor, cursor)
+      }
+    }
     precisaConfirmar.value = false
     campos.value = { ...campos.value, [campo]: valor }
   }
