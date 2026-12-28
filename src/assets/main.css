@@ -825,14 +825,47 @@ button:focus-visible {
   font-size: 13px;
 }
 
+.barra-filtros__campos > .filtro {
+  flex: 1 1 145px;
+}
+
 .filtro:hover {
   border-color: #b8c1cc;
 }
 
+.filtro-data {
+  display: inline-flex;
+  flex: 1 1 210px;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  min-width: 195px;
+  color: #667085;
+  font-size: 10px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.filtro-data__campo {
+  width: auto;
+  flex: 1 1 145px;
+  min-width: 0;
+  padding: 0 8px;
+}
+
+.filtro-periodo__aviso {
+  flex: 1 1 100%;
+  margin: 0;
+  color: #b54708;
+  font-size: 11.5px;
+}
+
 .filtro-porte {
   display: inline-flex;
+  flex: 1 1 140px;
   align-items: center;
   gap: 8px;
+  min-width: max-content;
   font-size: 13px;
   color: #475467;
 }
@@ -841,6 +874,11 @@ button:focus-visible {
   width: 16px;
   height: 16px;
   accent-color: var(--cor-primaria);
+}
+
+.barra-filtros__campos > .limpar-filtros {
+  margin-left: auto;
+  white-space: nowrap;
 }
 
 .limpar-filtros {
@@ -852,6 +890,27 @@ button:focus-visible {
   font-weight: 600;
   text-decoration: underline;
   text-underline-offset: 3px;
+}
+
+.limpar-filtros--botao {
+  padding: 8px 12px;
+  border: 1px solid #d0d5dd;
+  border-radius: 8px;
+  background: #f9fafb;
+  color: #475467;
+  font-size: 12.5px;
+  text-decoration: none;
+}
+
+.limpar-filtros--botao:hover {
+  border-color: #b2c8e8;
+  background: #f5f9ff;
+  color: var(--cor-primaria);
+}
+
+.limpar-filtros--botao:focus-visible {
+  outline: 2px solid var(--cor-primaria);
+  outline-offset: 2px;
 }
 
 .tabela-card {
@@ -985,7 +1044,7 @@ button:focus-visible {
 
 /* Tabela */
 .tabela-evento__scroll {
-  max-height: calc(100vh - 330px);
+  max-height: calc(100vh - 250px);
   overflow: auto;
   /* Base de medida (100cqw) para a linha de rascunho ficar fixa na rolagem
      horizontal sem ultrapassar a largura visível da tabela. */
@@ -1017,8 +1076,12 @@ button:focus-visible {
   white-space: nowrap;
 }
 
+tbody tr:nth-child(even) .tabela__celula {
+  background: #f7f9fc;
+}
+
 tbody tr:hover .tabela__celula {
-  background: #fafbfc;
+  background: #eaf2fb;
 }
 
 thead .tabela__celula {
@@ -3364,20 +3427,79 @@ tbody tr.tabela__rascunho--ativa:hover .tabela__celula {
   gap: 12px;
 }
 
-/* Marco 19 + 23: filtros booleanos (interdição + grande porte) alinhados à direita da linha de filtros */
+.filtros-dashboard__linha--selecao {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  align-items: end;
+}
+
+.filtros-dashboard__linha--secundaria {
+  display: grid;
+  grid-template-columns: minmax(320px, 600px) minmax(0, 1fr) auto;
+  align-items: end;
+  gap: 12px;
+}
+
+.filtros-dashboard__erro-periodo {
+  margin: -6px 0 0;
+  color: #b42318;
+  font-size: 12px;
+}
+
 .filtros-dashboard__booleanos {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
+  justify-content: flex-end;
   gap: 16px;
-  margin-left: auto;
+  min-width: 0;
+  min-height: 38px;
 }
 
-/* Responsivo: em telas pequenas, booleanos quebram de linha abaixo dos campos */
+.filtros-dashboard__campo {
+  min-width: 0;
+}
+
+.filtros-dashboard__select {
+  width: 100%;
+  min-width: 0;
+  height: 38px;
+  padding: 0 12px;
+  border: 1px solid #dfe4ea;
+  border-radius: 8px;
+  background: #fff;
+  color: #475467;
+  font-size: 13px;
+}
+
+.filtros-dashboard__select:focus-visible {
+  outline: 2px solid var(--cor-primaria);
+  outline-offset: 1px;
+}
+
+@media (max-width: 960px) {
+  .filtros-dashboard__linha--selecao {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  .filtros-dashboard__linha--secundaria {
+    grid-template-columns: minmax(0, 1fr) minmax(260px, 1fr) auto;
+  }
+}
+
 @media (max-width: 640px) {
+  .filtros-dashboard__linha--selecao {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .filtros-dashboard__linha--secundaria {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
   .filtros-dashboard__booleanos {
-    margin-left: 0;
-    justify-content: flex-start;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 12px;
   }
 }
 
@@ -4741,9 +4863,7 @@ tbody tr.tabela__rascunho--ativa:hover .tabela__celula {
 
 /* --- Filtros Dashboard: Popover compacto (Marco 15) --- */
 .filtros-dashboard__bairros {
-  /* O pai é um flex column: `flex-basis` aqui vira ALTURA. Manter 0 evita
-     a faixa branca gigante que o valor 280px reservava. */
-  flex: 0 0 auto;
+  display: flex;
   flex-direction: column;
   align-items: stretch;
   gap: 4px;
@@ -4766,17 +4886,17 @@ tbody tr.tabela__rascunho--ativa:hover .tabela__celula {
   width: 100%;
 }
 
+.filtros-dashboard__bairros-row .limpar-filtros--botao {
+  flex: 0 0 auto;
+}
+
 .filtros-dashboard__bairros-row .filtros-dashboard__popover-trigger {
   flex: 1;
+  min-width: 0;
   width: auto;
 }
 
-/* Responsivo: em telas pequenas o botão "Limpar filtros" quebra abaixo */
 @media (max-width: 640px) {
-  .filtros-dashboard__bairros-row {
-    flex-direction: column;
-    align-items: stretch;
-  }
   .filtros-dashboard__bairros-row .filtros-dashboard__popover-trigger {
     width: 100%;
   }
@@ -5254,6 +5374,44 @@ tbody tr.tabela__rascunho--ativa:hover .tabela__celula {
   grid-template-columns: 1fr 1fr;
 }
 
+.exportacao__periodo {
+  display: grid;
+  gap: 10px;
+  grid-template-columns: 1fr 1fr;
+}
+
+.exportacao__periodo label {
+  display: grid;
+  gap: 5px;
+  color: #344054;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.exportacao__periodo input {
+  min-width: 0;
+  padding: 9px 10px;
+  border: 1px solid #d0d5dd;
+  border-radius: 8px;
+  color: #101828;
+  font: inherit;
+}
+
+.exportacao__periodo-ajuda,
+.exportacao__periodo p[role='alert'] {
+  grid-column: 1 / -1;
+  margin: 0;
+  font-size: 12px;
+}
+
+.exportacao__periodo-ajuda {
+  color: #667085;
+}
+
+.exportacao__periodo p[role='alert'] {
+  color: var(--cor-erro);
+}
+
 .exportacao__aviso {
   display: grid;
   gap: 10px;
@@ -5475,6 +5633,10 @@ tbody tr.tabela__rascunho--ativa:hover .tabela__celula {
 
 @media (max-width: 768px) {
   .exportacao__atalhos {
+    grid-template-columns: 1fr;
+  }
+
+  .exportacao__periodo {
     grid-template-columns: 1fr;
   }
 }
