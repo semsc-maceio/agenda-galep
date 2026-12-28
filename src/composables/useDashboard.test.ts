@@ -245,4 +245,37 @@ describe('useDashboard — filtros booleanos combinados', () => {
     expect(dashboard.apenasInterdicao.value).toBe(false)
     expect(dashboard.apenasGrandePorte.value).toBe(true)
   })
+
+  it('seleciona o contribuinte tributário e fecha a tabela ao clicar de novo ou fechar', () => {
+    mockRoute.query = {}
+    const dashboard = useDashboard()
+
+    expect(dashboard.tributarioContribuinteSelecionado.value).toBeNull()
+
+    dashboard.selecionarContribuinteTributario('FMX EVENTOS LTDA')
+    expect(dashboard.tributarioContribuinteSelecionado.value).toBe('FMX EVENTOS LTDA')
+
+    dashboard.selecionarContribuinteTributario('FMX EVENTOS LTDA')
+    expect(dashboard.tributarioContribuinteSelecionado.value).toBeNull()
+
+    dashboard.selecionarContribuinteTributario('OUTRO CONTRIBUINTE')
+    expect(dashboard.tributarioContribuinteSelecionado.value).toBe('OUTRO CONTRIBUINTE')
+    dashboard.fecharTabelaContribuinte()
+    expect(dashboard.tributarioContribuinteSelecionado.value).toBeNull()
+  })
+
+  it('expõe o recorte global para a tabela do contribuinte', () => {
+    mockRoute.query = { interdicao: '1', grandePorte: '1' }
+    const dashboard = useDashboard()
+
+    expect(dashboard.filtrosDashboard.value).toEqual({
+      ano: new Date().getFullYear(),
+      mes: null,
+      bairros: [],
+      status: '',
+      naturezaId: '',
+      apenasInterdicao: true,
+      apenasGrandePorte: true,
+    })
+  })
 })

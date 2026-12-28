@@ -1,12 +1,14 @@
 <script setup lang="ts">
 import {
   useTopContribuintesTributarios,
+  type TopContribuintesTributariosEmits,
   type TopContribuintesTributariosProps,
 } from '@/composables/useTopContribuintesTributarios'
 
 const props = defineProps<TopContribuintesTributariosProps>()
+const emit = defineEmits<TopContribuintesTributariosEmits>()
 
-const { linhas } = useTopContribuintesTributarios(props)
+const { linhas, selecionar } = useTopContribuintesTributarios(props, emit)
 </script>
 
 <template>
@@ -14,7 +16,9 @@ const { linhas } = useTopContribuintesTributarios(props)
     <header class="tributario-card__cabecalho">
       <div>
         <h3 id="contribuintes-titulo" class="tributario-card__titulo">{{ titulo }}</h3>
-        <p class="tributario-card__subtitulo">Requerentes com maior valor consolidado no filtro</p>
+        <p class="tributario-card__subtitulo">
+          Requerentes com maior valor consolidado no filtro · clique no nome para ver os eventos
+        </p>
       </div>
     </header>
 
@@ -29,13 +33,26 @@ const { linhas } = useTopContribuintesTributarios(props)
           </tr>
         </thead>
         <tbody>
-          <tr v-for="(linha, index) in linhas" :key="`${linha.responsavel}-${index}`">
+          <tr
+            v-for="(linha, index) in linhas"
+            :key="`${linha.responsavel}-${index}`"
+            :class="{ 'contribuintes__linha--selecionada': linha.selecionado }"
+          >
             <td class="contribuintes__coluna-posicao">{{ index + 1 }}</td>
             <td>
-              <span class="contribuintes__responsavel">{{ linha.responsavel }}</span>
-              <span class="contribuintes__eventos">
-                {{ linha.eventosFormatado }} evento{{ linha.eventos !== 1 ? 's' : '' }}
-              </span>
+              <button
+                type="button"
+                class="contribuintes__responsavel-botao"
+                :class="{ 'contribuintes__responsavel-botao--selecionado': linha.selecionado }"
+                :aria-pressed="linha.selecionado"
+                :title="`Ver os eventos de ${linha.responsavel}`"
+                @click="selecionar(linha.responsavel)"
+              >
+                <span class="contribuintes__responsavel">{{ linha.responsavel }}</span>
+                <span class="contribuintes__eventos">
+                  {{ linha.eventosFormatado }} evento{{ linha.eventos !== 1 ? 's' : '' }}
+                </span>
+              </button>
             </td>
             <td>
               <span class="contribuintes__chips">

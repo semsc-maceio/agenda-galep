@@ -9,6 +9,7 @@ import TopLocais from '@/components/dashboard/TopLocais.vue'
 import SeletorModoDashboard from '@/components/dashboard/SeletorModoDashboard.vue'
 import TaxasPorTipoBarras from '@/components/dashboard/TaxasPorTipoBarras.vue'
 import TopContribuintesTributarios from '@/components/dashboard/TopContribuintesTributarios.vue'
+import TabelaContribuinte from '@/components/dashboard/TabelaContribuinte.vue'
 import MapaTributario from '@/components/dashboard/MapaTributario.vue'
 import BotaoMaximizar from '@/components/ui/BotaoMaximizar.vue'
 import { computed, nextTick, ref, watch } from 'vue'
@@ -42,7 +43,10 @@ const {
   modo, selecionarModo,
   tributarioDados, tributarioEstado, tributarioMensagemErro, tributarioKpis,
   tributarioPorTipo, tributarioContribuintes, tributarioBairros, tributarioSemBairro,
+  tributarioContribuinteSelecionado, filtrosDashboard,
+  selecionarContribuinteTributario, fecharTabelaContribuinte,
   recarregarTributario,
+  eAdmin,
 } = useDashboard()
 
 // Computed para transformar bairrosDados em Record para o mapa
@@ -366,7 +370,10 @@ const iconeMapa = `
       </div>
 
       <template v-else-if="tributarioDados">
-        <div v-if="tributarioDados.totalEventos > 0" class="dashboard dashboard--tributario">
+        <div
+          v-if="tributarioDados.totalEventos > 0 && tributarioDados.eventosTributados > 0"
+          class="dashboard dashboard--tributario"
+        >
           <section class="dashboard__linha dashboard__linha--kpis" aria-label="Indicadores tributários">
             <CartaoKPI
               v-for="(card, index) in tributarioKpis"
@@ -391,8 +398,19 @@ const iconeMapa = `
             <TopContribuintesTributarios
               :itens="tributarioContribuintes"
               titulo="Maiores Contribuintes"
+              :responsavel-selecionado="tributarioContribuinteSelecionado"
+              @selecionar="selecionarContribuinteTributario"
             />
           </section>
+
+          <TabelaContribuinte
+            v-if="tributarioContribuinteSelecionado !== null"
+            :responsavel="tributarioContribuinteSelecionado"
+            :filtros="filtrosDashboard"
+            :e-admin="eAdmin"
+            @fechar="fecharTabelaContribuinte"
+            @atualizado="recarregarTributario"
+          />
 
           <MapaTributario
             :titulo-periodo="rotuloPeriodoMapa"
@@ -404,6 +422,37 @@ const iconeMapa = `
             :locais-interditados="locaisInterditados"
             @alternar-bairro="alternarBairro"
           />
+        </div>
+
+        <div v-else-if="tributarioDados.totalEventos > 0" class="dashboard__vazio">
+          <svg width="64" height="64" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true">
+            <rect x="3" y="4" width="18" height="18" rx="2" ry="2" />
+            <line x1="16" y1="2" x2="16" y2="6" />
+            <line x1="8" y1="2" x2="8" y2="6" />
+            <line x1="3" y1="10" x2="21" y2="10" />
+          </svg>
+          <h3>Nenhum evento tributado neste recorte</h3>
+          <p>
+            {{ formatarNumero(tributarioDados.totalEventos) }}
+            evento{{ tributarioDados.totalEventos !== 1 ? 's' : '' }}
+            atende{{ tributarioDados.totalEventos !== 1 ? 'm' : '' }} aos filtros, mas nenhum possui taxa
+            cadastrada no SIAT.
+            <template v-if="apenasInterdicao">
+              O filtro “Apenas interdição de via” seleciona eventos de interdição, que ainda não têm
+              taxas lançadas.
+            </template>
+          </p>
+          <div class="dashboard__vazio-acoes">
+            <button
+              v-if="apenasInterdicao"
+              type="button"
+              class="botao botao--primario"
+              @click="alternarInterdicao"
+            >
+              Remover filtro de interdição
+            </button>
+            <button type="button" class="link" @click="limparFiltros">Limpar filtros</button>
+          </div>
         </div>
 
         <div v-else class="dashboard__vazio">

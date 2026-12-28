@@ -6,6 +6,12 @@ import { rotuloTipoTaxaCurto } from '@/utils/tributario'
 export interface TopContribuintesTributariosProps {
   readonly itens: readonly ContribuinteTributario[]
   readonly titulo: string
+  /** Contribuinte cuja tabela de eventos está aberta no dashboard. */
+  readonly responsavelSelecionado?: string | null | undefined
+}
+
+export interface TopContribuintesTributariosEmits {
+  (e: 'selecionar', responsavel: string): void
 }
 
 export interface ChipTaxaContribuinte {
@@ -20,14 +26,17 @@ export interface LinhaContribuinte {
   readonly taxas: readonly ChipTaxaContribuinte[]
   readonly valor: number | null
   readonly valorFormatado: string | null
+  readonly selecionado: boolean
 }
 
 export interface TopContribuintesTributariosApi {
   readonly linhas: ComputedRef<readonly LinhaContribuinte[]>
+  selecionar(responsavel: string): void
 }
 
 export function useTopContribuintesTributarios(
   props: TopContribuintesTributariosProps,
+  emit: TopContribuintesTributariosEmits,
 ): TopContribuintesTributariosApi {
   const linhas = computed<readonly LinhaContribuinte[]>(() =>
     props.itens.map((item) => ({
@@ -40,8 +49,13 @@ export function useTopContribuintesTributarios(
       })),
       valor: item.valor,
       valorFormatado: item.valor === null ? null : formatarMoeda(item.valor),
+      selecionado: props.responsavelSelecionado === item.responsavel,
     })),
   )
 
-  return { linhas }
+  function selecionar(responsavel: string): void {
+    emit('selecionar', responsavel)
+  }
+
+  return { linhas, selecionar }
 }

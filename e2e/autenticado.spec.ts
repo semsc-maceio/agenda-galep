@@ -17,7 +17,7 @@ test.describe('Área autenticada', () => {
 
   test('dashboard carrega cartões de resumo e o mapa por bairro', async ({ page }) => {
     await page.goto('/dashboard')
-    await expect(page.getByRole('heading', { name: 'Visualização: Dashboard' })).toBeVisible()
+    await expect(page.getByRole('heading', { name: 'Dashboard', exact: true })).toBeVisible()
     await expect(page.getByRole('heading', { name: 'Próximos 7 dias' })).toBeVisible()
     await expect(page.getByRole('heading', { name: 'Eventos no mês' })).toBeVisible()
     await expect(page.getByRole('application', { name: /Mapa coroplético/ })).toBeVisible()
@@ -35,7 +35,7 @@ test.describe('Área autenticada', () => {
     await expect(page.getByRole('heading', { name: 'Kanban de conflitos' })).toBeVisible()
     await page.getByRole('button', { name: 'Dashboard' }).click()
     await expect(page).toHaveURL(/\/dashboard/)
-    await expect(page.getByRole('heading', { name: 'Visualização: Dashboard' })).toBeVisible()
+    await expect(page.getByRole('heading', { name: 'Dashboard', exact: true })).toBeVisible()
   })
 
   test('indicador de bairro não mapeado não aparece quando está zerado', async ({ page }) => {
@@ -89,5 +89,60 @@ test.describe('Área autenticada', () => {
     await expect(page.locator('.cartao--maximizado')).toHaveCount(0)
     const alturaRestaurada = (await canvas.boundingBox())?.height ?? 0
     expect(alturaRestaurada).toBe(alturaNormal)
+  })
+
+  test('inteligência tributária maximiza o mapa e usa legenda vertical', async ({ page }) => {
+    await page.goto('/dashboard')
+    await page.getByRole('tab', { name: 'Inteligência Tributária' }).click()
+    await expect(page.getByRole('heading', { name: /Mapa Tributário/ })).toBeVisible()
+    await expect(page.locator('.tributario-mapa .legenda-mapa--vertical')).toBeVisible()
+
+    const canvas = page.locator('.tributario-mapa .mapa-coropletico__canvas')
+    const alturaNormal = (await canvas.boundingBox())?.height ?? 0
+    await page
+      .locator('.tributario-mapa')
+      .getByRole('button', { name: 'Maximizar visualização' })
+      .click()
+    await expect(page.locator('.tributario-mapa.cartao--maximizado')).toBeVisible()
+
+    const alturaMaximizada = (await canvas.boundingBox())?.height ?? 0
+    const alturaViewport = page.viewportSize()?.height ?? 0
+    expect(alturaMaximizada).toBeGreaterThan(alturaNormal)
+    expect(alturaMaximizada).toBeGreaterThan(alturaViewport * 0.75)
+
+    await page.keyboard.press('Escape')
+    await expect(page.locator('.cartao--maximizado')).toHaveCount(0)
+  })
+
+  test('inteligência tributária abre tabela de eventos ao clicar no contribuinte', async ({ page }) => {
+    await page.goto('/dashboard')
+    await page.getByRole('tab', { name: 'Inteligência Tributária' }).click()
+
+    const botao = page.locator('.contribuintes__responsavel-botao').first()
+    await expect(botao).toBeVisible()
+    const responsavel = (await botao.locator('.contribuintes__responsavel').innerText()).trim()
+    await botao.click()
+
+    await expect(
+      page.getByRole('heading', { name: `Eventos de ${responsavel}` }),
+    ).toBeVisible()
+    await expect(page.locator('.contribuinte-tabela tbody tr').first()).toBeVisible()
+
+    await page.getByRole('button', { name: 'Fechar tabela' }).click()
+    await expect(page.getByRole('heading', { name: `Eventos de ${responsavel}` })).toHaveCount(0)
+  })
+
+  test('interdição sem taxas exibe estado vazio explicativo no tributário', async ({ page }) => {
+    await page.goto('/dashboard')
+    await page.getByRole('tab', { name: 'Inteligência Tributária' }).click()
+    await page.getByLabel('Ano', { exact: true }).selectOption('2026')
+    await page.getByRole('checkbox', { name: 'Apenas interdição de via' }).check()
+
+    await expect(
+      page.getByRole('heading', { name: 'Nenhum evento tributado neste recorte' }),
+    ).toBeVisible()
+    await expect(
+      page.getByText('O filtro “Apenas interdição de via” seleciona eventos de interdição'),
+    ).toBeVisible()
   })
 })

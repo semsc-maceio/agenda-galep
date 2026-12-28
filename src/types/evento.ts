@@ -119,6 +119,8 @@ export interface Evento {
   readonly auditoria: Auditoria
   /** Indica se o evento interdita a via pública (seção 6.1 / Marco 19). */
   readonly interdicaoVia: boolean
+  /** Chaves de bairro derivadas do texto no banco (inclui aliases do catálogo). */
+  readonly bairrosChave?: readonly string[]
 }
 
 /** Rascunho de evento em edição no formulário ou na linha nova da tabela. */

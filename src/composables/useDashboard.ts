@@ -128,6 +128,11 @@ export interface DashboardApi {
   readonly tributarioContribuintes: ComputedRef<readonly ContribuinteTributario[]>
   readonly tributarioBairros: ComputedRef<readonly BairroTributarioMapa[]>
   readonly tributarioSemBairro: ComputedRef<number>
+  readonly tributarioContribuinteSelecionado: Ref<string | null>
+  /** Recorte global reutilizado pela tabela de contribuinte. */
+  readonly filtrosDashboard: ComputedRef<FiltrosDashboard>
+  selecionarContribuinteTributario(responsavel: string): void
+  fecharTabelaContribuinte(): void
   recarregarTributario(): Promise<void>
 }
 
@@ -175,6 +180,16 @@ export function useDashboard(): DashboardApi {
   const estado = ref<EstadoDashboard>('CARREGANDO')
   const mensagemErro = ref<string>('')
 
+  const filtrosDashboard = computed<FiltrosDashboard>(() => ({
+    ano: ano.value,
+    mes: mes.value,
+    bairros: bairrosSelecionados.value,
+    status: status.value,
+    naturezaId: naturezaId.value,
+    apenasInterdicao: apenasInterdicao.value,
+    apenasGrandePorte: apenasGrandePorte.value,
+  }))
+
   // Marco 15: Bairro selecionado no mapa para painel de detalhe
   const bairroSelecionado = ref<BairroMapa | null>(null)
 
@@ -219,15 +234,7 @@ export function useDashboard(): DashboardApi {
     estado.value = dados.value === null ? 'CARREGANDO' : estado.value
     mensagemErro.value = ''
     try {
-      const filtros: FiltrosDashboard = {
-        ano: ano.value,
-        mes: mes.value,
-        bairros: bairrosSelecionados.value,
-        status: status.value,
-        naturezaId: naturezaId.value,
-        apenasInterdicao: apenasInterdicao.value,
-        apenasGrandePorte: apenasGrandePorte.value,
-      }
+      const filtros = filtrosDashboard.value
       const resultado = await cacheDashboard.getOrFetch(filtros, () => carregarDashboard(filtros), TTL.DASHBOARD)
       if (meu !== token) return
       dados.value = resultado
@@ -285,15 +292,7 @@ export function useDashboard(): DashboardApi {
   }
   const tributario = useDashboardTributario({
     ativo: () => modo.value === 'tributario',
-    filtros: () => ({
-      ano: ano.value,
-      mes: mes.value,
-      bairros: bairrosSelecionados.value,
-      status: status.value,
-      naturezaId: naturezaId.value,
-      apenasInterdicao: apenasInterdicao.value,
-      apenasGrandePorte: apenasGrandePorte.value,
-    }),
+    filtros: () => filtrosDashboard.value,
     nomesBase: () => nomesMapa.value,
   })
 
@@ -534,6 +533,10 @@ export function useDashboard(): DashboardApi {
     tributarioContribuintes: tributario.topContribuintes,
     tributarioBairros: tributario.bairros,
     tributarioSemBairro: tributario.semBairro,
+    tributarioContribuinteSelecionado: tributario.contribuinteSelecionado,
+    filtrosDashboard,
+    selecionarContribuinteTributario: tributario.selecionarContribuinte,
+    fecharTabelaContribuinte: tributario.fecharContribuinte,
     recarregarTributario: tributario.recarregar,
   }
 }

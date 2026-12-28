@@ -4447,6 +4447,15 @@ tbody tr.tabela__rascunho--ativa:hover .tabela__celula {
   color: #084a8d;
 }
 
+.dashboard__vazio-acoes {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-top: 16px;
+}
+
 /* --- Cartão KPI Executivo --- */
 .cartao-kpi {
   display: flex;
@@ -5759,6 +5768,46 @@ tbody tr.tabela__rascunho--ativa:hover .tabela__celula {
   font-variant-numeric: tabular-nums;
 }
 
+.contribuintes__responsavel-botao {
+  display: block;
+  max-width: 100%;
+  margin: -3px -5px;
+  padding: 3px 5px;
+  border: 1px solid transparent;
+  border-radius: 6px;
+  background: transparent;
+  text-align: left;
+  cursor: pointer;
+}
+
+.contribuintes__responsavel-botao:hover {
+  border-color: #d7e6f5;
+  background: #f4f8fd;
+}
+
+.contribuintes__responsavel-botao:hover .contribuintes__responsavel {
+  color: var(--cor-primaria);
+  text-decoration: underline;
+}
+
+.contribuintes__responsavel-botao:focus-visible {
+  outline: 2px solid var(--cor-primaria);
+  outline-offset: 1px;
+}
+
+.contribuintes__responsavel-botao--selecionado {
+  border-color: var(--cor-primaria);
+  background: #eff8ff;
+}
+
+.contribuintes__responsavel-botao--selecionado .contribuintes__responsavel {
+  color: var(--cor-primaria);
+}
+
+.contribuintes__linha--selecionada td {
+  background: #f8fbff;
+}
+
 .contribuintes__responsavel {
   display: block;
   max-width: 260px;
@@ -5835,6 +5884,10 @@ tbody tr.tabela__rascunho--ativa:hover .tabela__celula {
   padding: 18px 8px;
   color: #667085;
   text-align: center;
+}
+
+.contribuinte-tabela .tabela-evento__scroll {
+  max-height: 420px;
 }
 
 /* --- Mapa tributário + ranking --- */

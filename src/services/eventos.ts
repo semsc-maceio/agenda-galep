@@ -24,7 +24,7 @@ const COLUNAS = `
   horario_padrao_fim_min, excecoes_horario, natureza_id, naturezas(nome),
   tipo_espaco_id, tipos_espaco(nome), local_chave, grande_porte,
   publico_estimado, status, observacoes, primeira_data, criado_em, atualizado_em,
-  interdicao_via
+  interdicao_via, bairros_chave
 `
 
 interface LinhaEventoDb {
@@ -62,6 +62,7 @@ interface LinhaEventoDb {
   criado_em: string
   atualizado_em: string
   interdicao_via: boolean
+  bairros_chave: string[] | null
 }
 
 export interface EventosDoMes {
@@ -128,6 +129,7 @@ function converterEvento(linha: LinhaEventoDb): Evento {
       atualizadoEm: linha.atualizado_em,
     },
     interdicaoVia: linha.interdicao_via,
+    bairrosChave: linha.bairros_chave ?? [],
   }
 }
 
@@ -263,6 +265,27 @@ export async function carregarEventosDoMes(ano: number, mes: number): Promise<Ev
     eventosPorIds(ids),
     ocorrenciasPorIds(ids),
   ])
+  return { eventos, ocorrencias }
+}
+
+/**
+ * Eventos de um responsável/contribuinte (todas as ocorrências), para a
+ * tabela aberta ao clicar em um contribuinte no dashboard tributário. A
+ * filtragem pelo recorte global do dashboard é feita no composable; aqui a
+ * consulta já restringe ao responsável exato e ignora excluídos logicamente.
+ */
+export async function carregarEventosDoResponsavel(responsavel: string): Promise<EventosDoMes> {
+  const { data, error } = await supabase
+    .from('eventos')
+    .select(COLUNAS)
+    .eq('responsavel', responsavel)
+    .is('excluido_em', null)
+    .order('primeira_data', { ascending: true, nullsFirst: false })
+    .order('horario_padrao_inicio_min', { ascending: true, nullsFirst: false })
+    .limit(1000)
+  if (error !== null) throw new Error(`Falha ao carregar eventos do contribuinte: ${error.message}`)
+  const eventos = ((data ?? []) as unknown as LinhaEventoDb[]).map(converterEvento)
+  const ocorrencias = await ocorrenciasPorIds(eventos.map((evento) => evento.id))
   return { eventos, ocorrencias }
 }
 

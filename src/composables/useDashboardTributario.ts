@@ -43,6 +43,10 @@ export interface DashboardTributarioApi {
   readonly bairros: ComputedRef<DashboardTributario['bairros']>
   readonly nomesMapa: ComputedRef<Readonly<Record<string, string>>>
   readonly semBairro: ComputedRef<number>
+  /** Contribuinte selecionado na lista; null = tabela fechada. */
+  readonly contribuinteSelecionado: Ref<string | null>
+  selecionarContribuinte(responsavel: string): void
+  fecharContribuinte(): void
   carregar(): Promise<void>
   recarregar(): Promise<void>
 }
@@ -87,6 +91,7 @@ export function useDashboardTributario(opcoes: UseDashboardTributarioOpcoes): Da
   const dados = ref<DashboardTributario | null>(null)
   const estado = ref<EstadoDashboard>('CARREGANDO')
   const mensagemErro = ref<string>('')
+  const contribuinteSelecionado = ref<string | null>(null)
   const cache = createRpcCache<DashboardTributario>()
 
   let token = 0
@@ -202,6 +207,16 @@ export function useDashboardTributario(opcoes: UseDashboardTributarioOpcoes): Da
     return carregar()
   }
 
+  function selecionarContribuinte(responsavel: string): void {
+    // Clicar no contribuinte já selecionado fecha a tabela (mesmo gesto).
+    contribuinteSelecionado.value =
+      contribuinteSelecionado.value === responsavel ? null : responsavel
+  }
+
+  function fecharContribuinte(): void {
+    contribuinteSelecionado.value = null
+  }
+
   return {
     dados,
     estado,
@@ -212,6 +227,9 @@ export function useDashboardTributario(opcoes: UseDashboardTributarioOpcoes): Da
     bairros,
     nomesMapa,
     semBairro,
+    contribuinteSelecionado,
+    selecionarContribuinte,
+    fecharContribuinte,
     carregar,
     recarregar,
   }
