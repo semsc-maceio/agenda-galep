@@ -17,5 +17,15 @@ revoke execute on function public.importar_lote_eventos(jsonb) from anon, public
 revoke execute on function public.mudar_status_evento(uuid, public.status_evento, text) from anon, public;
 revoke execute on function public.recalcular_evento() from anon, public;
 revoke execute on function public.registrar_historico_status() from anon, public;
-revoke execute on function public.rls_auto_enable() from anon, public;
+do $$
+begin
+  if exists (
+    select 1 from pg_proc pr
+    join pg_namespace n on n.oid = pr.pronamespace
+    where n.nspname = 'public' and pr.proname = 'rls_auto_enable'
+      and pg_get_function_identity_arguments(pr.oid) = ''
+  ) then
+    revoke execute on function public.rls_auto_enable() from anon, public;
+  end if;
+end $$;
 revoke execute on function public.verificar_autorizacao_conflitante() from anon, public;
