@@ -3,6 +3,7 @@ import { markRaw } from 'vue'
 import L from 'leaflet'
 import type { Feature, FeatureCollection, Polygon, LineString, MultiLineString } from 'geojson'
 import { corDaContagem, type FaixaEscala } from '@/utils/escalaMapa'
+import { formatarMoeda } from '@/utils/formatacao'
 import { COR_VIA_INTERDITADA, COR_VIA_INTERDITADA_ATIVA } from '@/utils/coresMapa'
 import {
   CAMADA_BASE_FALLBACK,
@@ -86,6 +87,11 @@ export interface MapaCoropleticoProps {
   readonly interdicoesPorBairro: Readonly<Record<string, number>>
   /** Marco 19: Lista de chaves de local (local_chave) com interdição ativa */
   readonly locaisInterditados: readonly string[]
+  /** Inteligência Tributária: tooltip com quantidade e arrecadação por bairro. */
+  readonly tooltipMetrica?: Readonly<Record<string, { readonly quantidade: number; readonly valor: number }>> | undefined
+  /** Inteligência Tributária: título/nota opcionais da legenda. */
+  readonly legendaTitulo?: string | undefined
+  readonly legendaNota?: string | undefined
 }
 
 /** Callbacks disparados pela interação com os polígonos. */
@@ -135,6 +141,29 @@ function criarConteudoTooltipBairro(
   adicionarLinha('Eventos', String(total))
   adicionarLinha('Público estimado', publico.toLocaleString('pt-BR'))
   adicionarLinha('Pendentes', String(pendentes))
+  return container
+}
+
+/** Tooltip do mapa tributário: quantidade de eventos e arrecadação do bairro. */
+function criarConteudoTooltipMetrica(
+  nome: string,
+  quantidade: number,
+  valor: number,
+): HTMLElement {
+  const container = document.createElement('div')
+  const titulo = document.createElement('strong')
+  titulo.textContent = nome
+  container.append(titulo, document.createElement('br'))
+
+  const adicionarLinha = (rotulo: string, textoValor: string): void => {
+    container.append(document.createTextNode(`${rotulo}: `))
+    const forte = document.createElement('strong')
+    forte.textContent = textoValor
+    container.append(forte, document.createElement('br'))
+  }
+
+  adicionarLinha('Eventos tributados', quantidade.toLocaleString('pt-BR'))
+  adicionarLinha('Arrecadação', formatarMoeda(valor))
   return container
 }
 
@@ -295,9 +324,13 @@ export function useMapaCoropletico(
     }
     const publico = dados?.publicoTotal ?? 0
     const pendentes = dados?.pendentes ?? 0
+    const metrica = props.tooltipMetrica?.[chave]
+    const conteudo = metrica
+      ? criarConteudoTooltipMetrica(nome, metrica.quantidade, metrica.valor)
+      : criarConteudoTooltipBairro(nome, total, publico, pendentes)
     tooltipAtual
       .setLatLng(e.latlng)
-      .setContent(criarConteudoTooltipBairro(nome, total, publico, pendentes))
+      .setContent(conteudo)
       .addTo(mapa!)
 
     // Callback para painel externo (hover)

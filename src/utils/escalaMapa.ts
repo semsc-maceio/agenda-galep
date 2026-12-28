@@ -89,6 +89,45 @@ export function faixasRelativas(maximo: number): FaixaEscala[] {
   })
 }
 
+/**
+ * Faixas para o mapa tributário (arrecadação em R$), com passos "redondos" e
+ * rótulos monetários compactos. Mesma rampa de cores do mapa operacional.
+ */
+export function faixasRelativasMoeda(maximo: number): FaixaEscala[] {
+  const max = Number.isFinite(maximo) && maximo > 0 ? maximo : 0
+  if (max === 0) {
+    return [{ rotulo: 'R$ 0', min: 0, max: Number.POSITIVE_INFINITY, cor: RAMPA_CORES[0] ?? '#addd8e' }]
+  }
+  const passo = passoBonito(max / RAMPA_CORES.length)
+  const quantidade = Math.max(1, Math.ceil(max / passo))
+  return Array.from({ length: quantidade }, (_, i) => {
+    const min = i * passo
+    const ultima = i === quantidade - 1
+    const superior = (i + 1) * passo
+    const rotulo = ultima
+      ? `${rotuloMoedaCompacta(min)}+`
+      : superior - min === 1
+        ? rotuloMoedaCompacta(min)
+        : `${rotuloMoedaCompacta(min)}–${rotuloMoedaCompacta(superior)}`
+    return {
+      rotulo,
+      min,
+      max: ultima ? Number.POSITIVE_INFINITY : superior,
+      cor: corNaRampa(quantidade === 1 ? 0 : i / (quantidade - 1)),
+    }
+  })
+}
+
+function rotuloMoedaCompacta(valor: number): string {
+  if (valor >= 1_000_000) {
+    return `R$ ${(valor / 1_000_000).toLocaleString('pt-BR', { maximumFractionDigits: 1 })} mi`
+  }
+  if (valor >= 1000) {
+    return `R$ ${(valor / 1000).toLocaleString('pt-BR', { maximumFractionDigits: 1 })} mil`
+  }
+  return `R$ ${valor.toLocaleString('pt-BR', { maximumFractionDigits: 2 })}`
+}
+
 /** Índice da faixa (0 … faixas.length - 1) para a contagem; NaN e negativos caem na faixa 0. */
 export function indiceFaixa(total: number, faixas: readonly FaixaEscala[]): number {
   const ultima = faixas.length - 1

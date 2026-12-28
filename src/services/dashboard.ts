@@ -2,17 +2,23 @@ import { supabase } from './supabase'
 import { STATUSES_EVENTO } from '@/types/evento'
 import type { StatusEvento } from '@/types/evento'
 import type {
+  BairroMapa,
+  BairroTributarioMapa,
   CartaoMes,
   CartaoSemana,
+  ComposicaoTaxa,
   ContagemStatus,
+  ContribuinteTributario,
   DashboardAgregados,
+  DashboardTributario,
   FiltrosDashboard,
-  ResumoMapa,
-  BairroMapa,
   KpisExecutivos,
+  ResumoMapa,
   TipoEspacoAgregado,
+  TipoTaxa,
   TopLocal,
 } from '@/types/dashboard'
+import { TIPOS_TAXA } from '@/utils/tributario'
 
 /**
  * Dashboard (Feature 3+): tudo vem contado do servidor via RPC
@@ -185,9 +191,8 @@ export function converterDashboard(data: unknown): DashboardAgregados {
   }
 }
 
-/** Chama a RPC `dashboard_agregados` com os filtros (RF-3.4/RF-3.5 + Marco 23). */
-export async function carregarDashboard(filtros: FiltrosDashboard): Promise<DashboardAgregados> {
-  const { data, error } = await supabase.rpc('dashboard_agregados', {
+function parametrosRpcDashboard(filtros: FiltrosDashboard): Record<string, unknown> {
+  return {
     p_ano: filtros.ano,
     p_mes: filtros.mes,
     p_bairros: filtros.bairros.length > 0 ? [...filtros.bairros] : null,
@@ -195,7 +200,114 @@ export async function carregarDashboard(filtros: FiltrosDashboard): Promise<Dash
     p_natureza: filtros.naturezaId === '' ? null : filtros.naturezaId,
     p_apenas_interdicao: filtros.apenasInterdicao === true,
     p_apenas_grande_porte: filtros.apenasGrandePorte === true,
-  })
+  }
+}
+
+function tipoTaxaValido(valor: unknown): valor is TipoTaxa {
+  return typeof valor === 'string' && (TIPOS_TAXA as readonly string[]).includes(valor)
+}
+
+function converterFiltroDashboard(valor: unknown): DashboardAgregados['filtro'] {
+  const filtroObj = valor && typeof valor === 'object' ? (valor as Record<string, unknown>) : null
+  return {
+    ano: (filtroObj?.ano as number | null | undefined) ?? null,
+    mes: (filtroObj?.mes as number | null | undefined) ?? null,
+    bairros: Array.isArray(filtroObj?.bairros)
+      ? (filtroObj.bairros as readonly unknown[]).filter((n): n is string => typeof n === 'string')
+      : [],
+    status: filtroObj ? texto(filtroObj.status, undefined) : null,
+    natureza: filtroObj ? texto(filtroObj.natureza, undefined) : null,
+    apenasInterdicao: filtroObj ? (filtroObj.apenasInterdicao === true) : false,
+    apenasGrandePorte: filtroObj ? (filtroObj.apenasGrandePorte === true) : false,
+  }
+}
+
+function converterPorTipoTributario(valor: unknown): ComposicaoTaxa[] {
+  const lista = Array.isArray(valor) ? (valor as readonly unknown[]) : []
+  const mapa = new Map<TipoTaxa, ComposicaoTaxa>()
+  for (const item of lista) {
+    const linha = item as Record<string, unknown> | null
+    const tipo = linha?.tipo
+    if (!tipoTaxaValido(tipo)) continue
+    mapa.set(tipo, {
+      tipo,
+      quantidade: inteiro(linha?.quantidade),
+      valor: numero(linha?.valor),
+    })
+  }
+  // Garante as três chaves (inclusive zero) na ordem canônica.
+  return TIPOS_TAXA.map((tipo) => mapa.get(tipo) ?? { tipo, quantidade: 0, valor: 0 })
+}
+
+function converterContribuintes(valor: unknown): ContribuinteTributario[] {
+  const lista = Array.isArray(valor) ? (valor as readonly unknown[]) : []
+  const contribuintes: ContribuinteTributario[] = []
+  for (const item of lista) {
+    const linha = item as Record<string, unknown> | null
+    const responsavel = texto(linha?.responsavel)
+    if (responsavel.length === 0) continue
+    const taxasBrutas = Array.isArray(linha?.taxas) ? (linha.taxas as readonly unknown[]) : []
+    const taxas = taxasBrutas.filter(tipoTaxaValido)
+    const valorBruto = linha?.valor
+    contribuintes.push({
+      responsavel,
+      eventos: inteiro(linha?.eventos),
+      taxas,
+      valor: valorBruto === null || valorBruto === undefined ? null : numero(valorBruto),
+    })
+  }
+  return contribuintes
+}
+
+function converterBairrosTributarios(valor: unknown): BairroTributarioMapa[] {
+  const lista = Array.isArray(valor) ? (valor as readonly unknown[]) : []
+  const bairros: BairroTributarioMapa[] = []
+  for (const item of lista) {
+    const linha = item as Record<string, unknown> | null
+    const chave = texto(linha?.chave)
+    if (chave.length === 0) continue
+    bairros.push({
+      chave,
+      nome: texto(linha?.nome, chave),
+      eventosTributados: inteiro(linha?.eventosTributados),
+      valor: numero(linha?.valor),
+    })
+  }
+  return bairros
+}
+
+/** Converte o JSON da RPC tributária para o shape tipado. */
+export function converterDashboardTributario(data: unknown): DashboardTributario {
+  const linha = (data ?? {}) as Record<string, unknown>
+  return {
+    geradoEm: texto(linha.geradoEm),
+    totalEventos: inteiro(linha.totalEventos),
+    eventosTributados: inteiro(linha.eventosTributados),
+    arrecadacaoTotal: numero(linha.arrecadacaoTotal),
+    eventosComValor: inteiro(linha.eventosComValor),
+    eventosPendentes: inteiro(linha.eventosPendentes),
+    taxasLancadas: inteiro(linha.taxasLancadas),
+    taxasPendentes: inteiro(linha.taxasPendentes),
+    eventosComMultiplasTaxas: inteiro(linha.eventosComMultiplasTaxas),
+    arrecadacaoMedia: numero(linha.arrecadacaoMedia),
+    porTipo: converterPorTipoTributario(linha.porTipo),
+    topContribuintes: converterContribuintes(linha.topContribuintes),
+    bairros: converterBairrosTributarios(linha.bairros),
+    semBairro: inteiro(linha.semBairro),
+    filtro: converterFiltroDashboard(linha.filtro),
+  }
+}
+
+/** Chama a RPC `dashboard_agregados` com os filtros (RF-3.4/RF-3.5 + Marco 23). */
+export async function carregarDashboard(filtros: FiltrosDashboard): Promise<DashboardAgregados> {
+  const { data, error } = await supabase.rpc('dashboard_agregados', parametrosRpcDashboard(filtros))
   if (error !== null) throw new Error(`Falha ao carregar o dashboard: ${error.message}`)
   return converterDashboard(data)
+}
+
+/** Chama a RPC agregada do modo Inteligência Tributária com os mesmos filtros globais. */
+export async function carregarDashboardTributario(filtros: FiltrosDashboard): Promise<DashboardTributario> {
+  const { data, error } = await supabase.rpc('dashboard_tributario', parametrosRpcDashboard(filtros))
+  if (error !== null) throw new Error(`Falha ao carregar o dashboard tributário: ${error.message}`)
+  return converterDashboardTributario(data)
 }

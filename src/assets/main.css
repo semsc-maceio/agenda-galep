@@ -5503,3 +5503,497 @@ tbody tr.tabela__rascunho--ativa:hover .tabela__celula {
   outline: none;
   box-shadow: 0 0 0 3px rgb(11 92 173 / 0.22);
 }
+
+/* -------------------------------------------------------------------------
+   Inteligência Tributária — seletor de modo, KPIs, barras, contribuintes e mapa
+   ------------------------------------------------------------------------- */
+
+.dashboard-modo {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px;
+  margin-bottom: 16px;
+  border: 1px solid #dbe3ec;
+  border-radius: 10px;
+  background: #f3f5f9;
+}
+
+.dashboard-modo__botao {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 8px 14px;
+  border: 1px solid transparent;
+  border-radius: 8px;
+  background: transparent;
+  color: #5b6776;
+  font-size: 13px;
+  font-weight: 500;
+  white-space: nowrap;
+}
+
+.dashboard-modo__botao:hover {
+  color: var(--cor-primaria);
+}
+
+.dashboard-modo__botao--ativo {
+  border-color: #dbe3ec;
+  background: #fff;
+  color: var(--cor-primaria);
+  font-weight: 600;
+  box-shadow: 0 1px 2px rgb(16 24 40 / 0.06);
+}
+
+.dashboard-modo__icone {
+  display: inline-flex;
+  align-items: center;
+}
+
+.cartao-kpi--compacto .cartao-kpi__valor {
+  font-size: 17px;
+  line-height: 1.35;
+}
+
+.dashboard--tributario {
+  margin-bottom: 16px;
+}
+
+.dashboard__linha--tributario {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.tributario-card {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 16px 18px;
+  background: #fff;
+  border: 1px solid #e7eaee;
+  border-radius: 12px;
+  box-shadow: 0 1px 2px rgb(16 24 40 / 0.04);
+  min-width: 0;
+}
+
+.tributario-card__cabecalho {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.tributario-card__titulo {
+  margin: 0;
+  font-size: 15px;
+  font-weight: 700;
+  color: #101828;
+}
+
+.tributario-card__subtitulo {
+  margin: 2px 0 0;
+  font-size: 12px;
+  color: #52606d;
+}
+
+.tributario-toggle {
+  display: inline-flex;
+  gap: 2px;
+  padding: 3px;
+  border-radius: 8px;
+  background: #f3f5f9;
+  flex-shrink: 0;
+}
+
+.tributario-toggle__botao {
+  padding: 5px 10px;
+  border: 1px solid transparent;
+  border-radius: 6px;
+  background: transparent;
+  color: #5b6776;
+  font-size: 12px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.tributario-toggle__botao:hover {
+  color: var(--cor-primaria);
+}
+
+.tributario-toggle__botao--ativo {
+  border-color: #dbe3ec;
+  background: #fff;
+  color: var(--cor-primaria);
+  box-shadow: 0 1px 2px rgb(16 24 40 / 0.06);
+}
+
+/* --- Barras por tipo de taxa --- */
+.taxas-barras__lista {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.taxas-barras__item {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.taxas-barras__info {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.taxas-barras__nome {
+  font-size: 13px;
+  font-weight: 600;
+  color: #344054;
+}
+
+.taxas-barras__valores {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 8px;
+  font-size: 12.5px;
+  color: #101828;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+.taxas-barras__percentual {
+  min-width: 46px;
+  text-align: right;
+  color: #52606d;
+  font-weight: 600;
+}
+
+.taxas-barras__barra {
+  height: 8px;
+  border-radius: 999px;
+  background: #eef0f3;
+  overflow: hidden;
+}
+
+.taxas-barras__preenchimento {
+  display: block;
+  height: 100%;
+  border-radius: 999px;
+  transition: width 0.2s ease;
+}
+
+.taxas-barras__detalhe {
+  margin: 0;
+  font-size: 11.5px;
+  color: #667085;
+}
+
+/* --- Maiores contribuintes --- */
+.contribuintes__tabela-wrap {
+  overflow-x: auto;
+}
+
+.contribuintes__tabela {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 12.5px;
+}
+
+.contribuintes__tabela th {
+  padding: 7px 8px;
+  border-bottom: 1px solid #e7eaee;
+  color: #52606d;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-align: left;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+.contribuintes__tabela td {
+  padding: 8px;
+  border-bottom: 1px solid #f0f2f5;
+  vertical-align: middle;
+  color: #344054;
+}
+
+.contribuintes__tabela tbody tr:last-child td {
+  border-bottom: none;
+}
+
+.contribuintes__coluna-posicao {
+  width: 28px;
+  color: #98a2b3;
+  font-variant-numeric: tabular-nums;
+}
+
+.contribuintes__coluna-valor {
+  text-align: right;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+.contribuintes__responsavel {
+  display: block;
+  max-width: 260px;
+  overflow: hidden;
+  color: #101828;
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.contribuintes__eventos {
+  display: block;
+  margin-top: 1px;
+  color: #667085;
+  font-size: 11px;
+}
+
+.contribuintes__chips {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+
+.contribuintes__chip {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 7px;
+  border-radius: 999px;
+  font-size: 10.5px;
+  font-weight: 700;
+  line-height: 1.4;
+  white-space: nowrap;
+}
+
+.contribuintes__chip--solo {
+  background: #e8f1fb;
+  color: #0b5cad;
+}
+
+.contribuintes__chip--iss {
+  background: #f1ecfc;
+  color: #5b3bb8;
+}
+
+.contribuintes__chip--publicidade {
+  background: #fdf3df;
+  color: #8a5a00;
+}
+
+.contribuintes__sem-taxa {
+  color: #98a2b3;
+}
+
+.contribuintes__valor {
+  display: inline-block;
+  color: #101828;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.contribuintes__processando {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: #fffaeb;
+  color: #b54708;
+  font-size: 11px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.contribuintes__vazio {
+  padding: 18px 8px;
+  color: #667085;
+  text-align: center;
+}
+
+/* --- Mapa tributário + ranking --- */
+.tributario-mapa__cabecalho {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin-bottom: 0;
+}
+
+.ranking-tributario {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 14px;
+  border: 1px solid #e7eaee;
+  border-radius: 12px;
+  background: #fff;
+  box-shadow: 0 1px 2px rgb(16 24 40 / 0.04);
+  max-height: calc(100vh - 220px);
+  overflow-y: auto;
+}
+
+.ranking-tributario__cabecalho {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.ranking-tributario__titulo {
+  margin: 0;
+  font-size: 14px;
+  font-weight: 700;
+  color: #101828;
+}
+
+.ranking-tributario__dica {
+  margin: 0;
+  font-size: 11.5px;
+  color: #667085;
+}
+
+.ranking-tributario__lista {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.ranking-tributario__item {
+  display: grid;
+  grid-template-columns: 22px minmax(0, 1fr) auto;
+  grid-template-rows: auto auto;
+  align-items: center;
+  gap: 4px 8px;
+  width: 100%;
+  padding: 7px 8px;
+  border: 1px solid transparent;
+  border-radius: 8px;
+  background: transparent;
+  text-align: left;
+}
+
+.ranking-tributario__item:hover {
+  border-color: #d7e6f5;
+  background: #f4f8fd;
+}
+
+.ranking-tributario__item--selecionado {
+  border-color: var(--cor-primaria);
+  background: #eff8ff;
+}
+
+.ranking-tributario__posicao {
+  grid-column: 1;
+  grid-row: 1 / span 2;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 20px;
+  height: 20px;
+  border-radius: 999px;
+  background: #eef2f6;
+  color: #52606d;
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.ranking-tributario__item--selecionado .ranking-tributario__posicao {
+  background: var(--cor-primaria);
+  color: #fff;
+}
+
+.ranking-tributario__info {
+  grid-column: 2;
+  grid-row: 1;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.ranking-tributario__nome {
+  overflow: hidden;
+  color: #101828;
+  font-size: 12.5px;
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.ranking-tributario__detalhe {
+  color: #667085;
+  font-size: 10.5px;
+}
+
+.ranking-tributario__valor {
+  grid-column: 3;
+  grid-row: 1;
+  color: #101828;
+  font-size: 12px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.ranking-tributario__barra {
+  grid-column: 2 / -1;
+  grid-row: 2;
+  height: 4px;
+  border-radius: 999px;
+  background: #eef0f3;
+  overflow: hidden;
+}
+
+.ranking-tributario__preenchimento {
+  display: block;
+  height: 100%;
+  border-radius: 999px;
+  background: var(--cor-primaria);
+}
+
+.ranking-tributario__vazio {
+  margin: 0;
+  padding: 16px 4px;
+  color: #667085;
+  font-size: 12.5px;
+  text-align: center;
+}
+
+@media (max-width: 1200px) {
+  .dashboard__linha--tributario {
+    grid-template-columns: 1fr;
+  }
+
+  .ranking-tributario {
+    position: static;
+    max-height: none;
+  }
+}
+
+@media (max-width: 768px) {
+  .dashboard-modo {
+    display: flex;
+    width: 100%;
+  }
+
+  .dashboard-modo__botao {
+    flex: 1;
+    justify-content: center;
+    padding: 8px 10px;
+    font-size: 12.5px;
+  }
+
+  .tributario-mapa__cabecalho {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+}

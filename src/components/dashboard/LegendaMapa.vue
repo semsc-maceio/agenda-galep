@@ -11,6 +11,9 @@ defineProps<{
   maximo: number
   /** No modo interdição a legenda explica a via, não a escala de bairros. */
   apenasInterdicao?: boolean
+  /** Título/nota opcionais (mapa tributário). */
+  titulo?: string | undefined
+  nota?: string | undefined
 }>()
 </script>
 
@@ -31,14 +34,15 @@ defineProps<{
       </p>
     </template>
     <template v-else>
-      <p class="legenda-mapa__titulo">Eventos por bairro</p>
+      <p class="legenda-mapa__titulo">{{ titulo ?? 'Eventos por bairro' }}</p>
       <ul class="legenda-mapa__faixas">
         <li v-for="faixa in faixas" :key="faixa.rotulo" class="legenda-mapa__faixa">
           <span class="legenda-mapa__cor" :style="{ backgroundColor: faixa.cor }" aria-hidden="true" />
           <span class="legenda-mapa__rotulo">{{ faixa.rotulo }}</span>
         </li>
       </ul>
-      <p class="legenda-mapa__nota">
+      <p v-if="nota" class="legenda-mapa__nota">{{ nota }}</p>
+      <p v-else class="legenda-mapa__nota">
         Escala relativa ao bairro com mais eventos no filtro (máx. {{ maximo }}
         {{ maximo === 1 ? 'evento' : 'eventos' }}).
       </p>

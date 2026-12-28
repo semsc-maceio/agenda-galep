@@ -39,6 +39,11 @@ const props = defineProps<{
   interdicoesPorBairro: Readonly<Record<string, number>>
   /** Marco 19: Lista de chaves de local (local_chave) com interdição ativa */
   locaisInterditados: readonly string[]
+  /** Inteligência Tributária: tooltip com quantidade e arrecadação por bairro. */
+  tooltipMetrica?: Readonly<Record<string, { readonly quantidade: number; readonly valor: number }>> | undefined
+  /** Inteligência Tributária: título/nota opcionais da legenda. */
+  legendaTitulo?: string | undefined
+  legendaNota?: string | undefined
 }>()
 
 const emit = defineEmits<{
@@ -121,6 +126,8 @@ watch(
       :sem-bairro="semBairro"
       :maximo="maximo"
       :apenas-interdicao="apenasInterdicao"
+      :titulo="legendaTitulo"
+      :nota="legendaNota"
     />
   </div>
 </template>

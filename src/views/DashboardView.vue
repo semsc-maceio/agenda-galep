@@ -6,6 +6,10 @@ import MapaCoropletico, { type MapaCoropleticoInstance } from '@/components/dash
 import BairroDetalhePanel from '@/components/dashboard/BairroDetalhePanel.vue'
 import TipoEspacoBarras from '@/components/dashboard/TipoEspacoBarras.vue'
 import TopLocais from '@/components/dashboard/TopLocais.vue'
+import SeletorModoDashboard from '@/components/dashboard/SeletorModoDashboard.vue'
+import TaxasPorTipoBarras from '@/components/dashboard/TaxasPorTipoBarras.vue'
+import TopContribuintesTributarios from '@/components/dashboard/TopContribuintesTributarios.vue'
+import MapaTributario from '@/components/dashboard/MapaTributario.vue'
 import BotaoMaximizar from '@/components/ui/BotaoMaximizar.vue'
 import { computed, nextTick, ref, watch } from 'vue'
 import { useDashboard } from '@/composables/useDashboard'
@@ -34,6 +38,11 @@ const {
   dados,
   // Marco 19
   interdicoesPorBairro, locaisInterditados,
+  // Inteligência Tributária
+  modo, selecionarModo,
+  tributarioDados, tributarioEstado, tributarioMensagemErro, tributarioKpis,
+  tributarioPorTipo, tributarioContribuintes, tributarioBairros, tributarioSemBairro,
+  recarregarTributario,
 } = useDashboard()
 
 // Computed para transformar bairrosDados em Record para o mapa
@@ -241,7 +250,12 @@ const iconeMapa = `
       @alternar-grande-porte="alternarGrandePorte"
     />
 
-    <div class="dashboard">
+    <SeletorModoDashboard
+      :modo="modo"
+      @selecionar-modo="selecionarModo"
+    />
+
+    <div v-if="modo === 'eventos'" class="dashboard">
       <!-- Linha 1: KPIs Executivos -->
       <section class="dashboard__linha dashboard__linha--kpis" aria-label="Indicadores executivos">
         <CartaoKPI
@@ -335,18 +349,98 @@ const iconeMapa = `
         />
       </section>
     </div>
+    <template v-else-if="modo === 'tributario'">
+      <div
+        v-if="tributarioEstado === 'CARREGANDO' && !tributarioDados"
+        class="dashboard__carregando"
+        aria-live="polite"
+      >
+        Carregando dashboard tributário…
+      </div>
+
+      <div v-else-if="tributarioEstado === 'ERRO'" class="dashboard__erro" role="alert">
+        <p>{{ tributarioMensagemErro }}</p>
+        <button type="button" class="botao botao--primario" @click="recarregarTributario">
+          Tentar novamente
+        </button>
+      </div>
+
+      <template v-else-if="tributarioDados">
+        <div v-if="tributarioDados.totalEventos > 0" class="dashboard dashboard--tributario">
+          <section class="dashboard__linha dashboard__linha--kpis" aria-label="Indicadores tributários">
+            <CartaoKPI
+              v-for="(card, index) in tributarioKpis"
+              :key="index"
+              :titulo="card.titulo"
+              :valor="card.valor"
+              :subtitulo="card.subtitulo"
+              :destaque="card.destaque"
+              :cor-destaque="card.corDestaque"
+              :icone="card.icone"
+              :clicavel="false"
+              :aria-label="card.subtitulo"
+              :class="{ 'cartao-kpi--compacto': card.compacto }"
+            />
+          </section>
+
+          <section class="dashboard__linha dashboard__linha--tributario" aria-label="Composição tributária">
+            <TaxasPorTipoBarras
+              :itens="tributarioPorTipo"
+              titulo="Composição por Tipo de Taxa"
+            />
+            <TopContribuintesTributarios
+              :itens="tributarioContribuintes"
+              titulo="Maiores Contribuintes"
+            />
+          </section>
+
+          <MapaTributario
+            :titulo-periodo="rotuloPeriodoMapa"
+            :bairros="tributarioBairros"
+            :selecionados="bairrosSelecionados"
+            :sem-bairro="tributarioSemBairro"
+            :apenas-interdicao="apenasInterdicao"
+            :interdicoes-por-bairro="interdicoesPorBairro"
+            :locais-interditados="locaisInterditados"
+            @alternar-bairro="alternarBairro"
+          />
+        </div>
+
+        <div v-else class="dashboard__vazio">
+          <svg width="64" height="64" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true">
+            <rect x="3" y="4" width="18" height="18" rx="2" ry="2" />
+            <line x1="16" y1="2" x2="16" y2="6" />
+            <line x1="8" y1="2" x2="8" y2="6" />
+            <line x1="3" y1="10" x2="21" y2="10" />
+          </svg>
+          <h3>Nenhum evento no filtro atual</h3>
+          <p>
+            Ajuste os filtros acima ou
+            <button type="button" class="link" @click="limparFiltros">limpe todos</button>
+            para ver o panorama tributário.
+          </p>
+        </div>
+      </template>
+    </template>
 
     <!-- Estado vazio / erro -->
-    <div v-if="estado === 'CARREGANDO' && !dados" class="dashboard__carregando" aria-live="polite">
+    <div
+      v-if="modo === 'eventos' && estado === 'CARREGANDO' && !dados"
+      class="dashboard__carregando"
+      aria-live="polite"
+    >
       Carregando dashboard…
     </div>
 
-    <div v-else-if="estado === 'ERRO'" class="dashboard__erro" role="alert">
+    <div v-else-if="modo === 'eventos' && estado === 'ERRO'" class="dashboard__erro" role="alert">
       <p>{{ mensagemErro }}</p>
       <button type="button" class="botao botao--primario" @click="recarregar">Tentar novamente</button>
     </div>
 
-    <div v-else-if="estado === 'PRONTO' && dados && (!kpis || kpis.totalEventos === 0)" class="dashboard__vazio">
+    <div
+      v-else-if="modo === 'eventos' && estado === 'PRONTO' && dados && (!kpis || kpis.totalEventos === 0)"
+      class="dashboard__vazio"
+    >
       <svg width="64" height="64" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true">
         <rect x="3" y="4" width="18" height="18" rx="2" ry="2" />
         <line x1="16" y1="2" x2="16" y2="6" />

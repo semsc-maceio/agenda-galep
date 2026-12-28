@@ -97,6 +97,67 @@ export interface DashboardAgregados {
   }
 }
 
+/* ---------------------------------------------------------------------------
+ * Inteligência Tributária
+ * ------------------------------------------------------------------------- */
+
+/** Modos de visualização do Dashboard. */
+export type ModoDashboard = 'eventos' | 'tributario'
+
+export type TipoTaxa = 'SOLO' | 'ISS' | 'PUBLICIDADE'
+
+/** Agregação por tipo de taxa (quantidade de eventos distintos e valor somado). */
+export interface ComposicaoTaxa {
+  readonly tipo: TipoTaxa
+  readonly quantidade: number
+  readonly valor: number
+}
+
+/** Requerente/responsável com o total consolidado das taxas (null = em processamento). */
+export interface ContribuinteTributario {
+  readonly responsavel: string
+  readonly eventos: number
+  readonly taxas: readonly TipoTaxa[]
+  readonly valor: number | null
+}
+
+/** Bairro do mapa tributário (município inteiro, sem recorte fixo). */
+export interface BairroTributarioMapa {
+  readonly chave: string
+  readonly nome: string
+  readonly eventosTributados: number
+  readonly valor: number
+}
+
+export interface FiltroDashboardAplicado {
+  readonly ano: number | null
+  readonly mes: number | null
+  readonly bairros: readonly string[]
+  readonly status: string | null
+  readonly natureza: string | null
+  readonly apenasInterdicao: boolean
+  readonly apenasGrandePorte: boolean
+}
+
+/** Agregados da RPC `dashboard_tributario` — somente números, nunca linhas de eventos. */
+export interface DashboardTributario {
+  readonly geradoEm: string
+  readonly totalEventos: number
+  readonly eventosTributados: number
+  readonly arrecadacaoTotal: number
+  readonly eventosComValor: number
+  readonly eventosPendentes: number
+  readonly taxasLancadas: number
+  readonly taxasPendentes: number
+  readonly eventosComMultiplasTaxas: number
+  readonly arrecadacaoMedia: number
+  readonly porTipo: readonly ComposicaoTaxa[]
+  readonly topContribuintes: readonly ContribuinteTributario[]
+  readonly bairros: readonly BairroTributarioMapa[]
+  readonly semBairro: number
+  readonly filtro: FiltroDashboardAplicado
+}
+
 export interface FiltrosDashboard {
   /** Ano do seletor; null = todos os anos. */
   readonly ano: number | null

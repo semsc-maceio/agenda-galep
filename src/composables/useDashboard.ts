@@ -8,12 +8,25 @@ import { carregarBairros, carregarNaturezas } from '@/services/importacao-db'
 import { STATUSES_EVENTO, ORDEM_STATUS } from '@/types/evento'
 import { ROTULOS_STATUS } from '@/components/tabela/colunasEvento'
 import type { StatusEvento } from '@/types/evento'
-import type { DashboardAgregados, KpisExecutivos, TipoEspacoAgregado, TopLocal, BairroMapa, FiltrosDashboard } from '@/types/dashboard'
+import type {
+  BairroMapa,
+  BairroTributarioMapa,
+  ComposicaoTaxa,
+  ContribuinteTributario,
+  DashboardAgregados,
+  DashboardTributario,
+  FiltrosDashboard,
+  KpisExecutivos,
+  ModoDashboard,
+  TipoEspacoAgregado,
+  TopLocal,
+} from '@/types/dashboard'
 import type { Natureza, Bairro } from '@/types/catalogo'
 import { chaveComparacao } from '@/utils/normalizacao'
 import { faixasRelativas, type FaixaEscala } from '@/utils/escalaMapa'
 import { MESES_PT } from '@/utils/formatacao'
 import { createRpcCache, TTL } from './useRpcCache'
+import { useDashboardTributario, type KpiTributarioCard } from './useDashboardTributario'
 
 /**
  * Dashboard (Feature 3+, seção 7.5): cartões de resumo, mapa coroplético e
@@ -104,6 +117,18 @@ export interface DashboardApi {
   /** Marco 19: interdições por bairro e lista de locais interditados para o mapa */
   readonly interdicoesPorBairro: ComputedRef<Record<string, number>>
   readonly locaisInterditados: ComputedRef<readonly string[]>
+  /** Inteligência Tributária: modo ativo e dados agregados da RPC dedicada. */
+  readonly modo: Ref<ModoDashboard>
+  selecionarModo(modo: ModoDashboard): void
+  readonly tributarioDados: Ref<DashboardTributario | null>
+  readonly tributarioEstado: Ref<EstadoDashboard>
+  readonly tributarioMensagemErro: Ref<string>
+  readonly tributarioKpis: ComputedRef<readonly KpiTributarioCard[]>
+  readonly tributarioPorTipo: ComputedRef<readonly ComposicaoTaxa[]>
+  readonly tributarioContribuintes: ComputedRef<readonly ContribuinteTributario[]>
+  readonly tributarioBairros: ComputedRef<readonly BairroTributarioMapa[]>
+  readonly tributarioSemBairro: ComputedRef<number>
+  recarregarTributario(): Promise<void>
 }
 
 /** Bairro do catálogo com a flag de seleção para o filtro (RF-3.4). */
@@ -250,6 +275,26 @@ export function useDashboard(): DashboardApi {
       for (const b of dados.value.mapa.porBairro) mapa[b.chave] = b.nome
     }
     return mapa
+  })
+
+  // Inteligência Tributária: alterna o bloco exibido e carrega os agregados
+  // com os mesmos filtros globais, sob demanda (só quando o modo está ativo).
+  const modo = ref<ModoDashboard>('eventos')
+  function selecionarModo(novo: ModoDashboard): void {
+    modo.value = novo
+  }
+  const tributario = useDashboardTributario({
+    ativo: () => modo.value === 'tributario',
+    filtros: () => ({
+      ano: ano.value,
+      mes: mes.value,
+      bairros: bairrosSelecionados.value,
+      status: status.value,
+      naturezaId: naturezaId.value,
+      apenasInterdicao: apenasInterdicao.value,
+      apenasGrandePorte: apenasGrandePorte.value,
+    }),
+    nomesBase: () => nomesMapa.value,
   })
 
   const maximoMapa = computed<number>(() => {
@@ -479,5 +524,16 @@ export function useDashboard(): DashboardApi {
     selecionarBairroMapa, filtrarPorBairro, irParaTabelaComBairro, irParaCalendarioComBairro,
     // Marco 19
     interdicoesPorBairro, locaisInterditados,
+    // Inteligência Tributária
+    modo, selecionarModo,
+    tributarioDados: tributario.dados,
+    tributarioEstado: tributario.estado,
+    tributarioMensagemErro: tributario.mensagemErro,
+    tributarioKpis: tributario.kpis,
+    tributarioPorTipo: tributario.porTipo,
+    tributarioContribuintes: tributario.topContribuintes,
+    tributarioBairros: tributario.bairros,
+    tributarioSemBairro: tributario.semBairro,
+    recarregarTributario: tributario.recarregar,
   }
 }

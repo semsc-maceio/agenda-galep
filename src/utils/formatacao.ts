@@ -80,3 +80,34 @@ export function nomeMes(mes: number): string {
 export function formatarMesAno(mes: number, ano: number): string {
   return `${nomeMes(mes)} de ${ano}`
 }
+
+/** Valor monetário em reais: 1234.5 → 'R$ 1.234,50'. */
+export function formatarMoeda(valor: number): string {
+  return new Intl.NumberFormat('pt-BR', {
+    style: 'currency',
+    currency: 'BRL',
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 2,
+  }).format(valor)
+}
+
+/** Valor monetário compacto para legendas de faixas: 12500 → 'R$ 12,5 mil'. */
+export function formatarMoedaCompacta(valor: number): string {
+  const absoluto = Math.abs(valor)
+  if (absoluto >= 1_000_000) {
+    return `R$ ${(valor / 1_000_000).toLocaleString('pt-BR', { maximumFractionDigits: 1 })} mi`
+  }
+  if (absoluto >= 1000) {
+    return `R$ ${(valor / 1000).toLocaleString('pt-BR', { maximumFractionDigits: 1 })} mil`
+  }
+  return new Intl.NumberFormat('pt-BR', {
+    style: 'currency',
+    currency: 'BRL',
+    maximumFractionDigits: 2,
+  }).format(valor)
+}
+
+/** Inteiro/número em pt-BR: 1234 → '1.234'. */
+export function formatarNumero(valor: number): string {
+  return valor.toLocaleString('pt-BR')
+}
