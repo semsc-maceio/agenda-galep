@@ -1,7 +1,9 @@
 import { nextTick, ref, shallowRef, type Ref } from 'vue'
 import { registrarExportacaoAgenda, type FormatoExportacao } from '@/services/auditoria'
+import { carregarEventosDoPeriodo, type PeriodoEventos } from '@/services/eventos'
 import { useAuthStore } from '@/stores/auth'
 import type { Evento } from '@/types/evento'
+import type { IntervaloDatas } from '@/types/tempo'
 import { resumoTextoAgenda } from '@/utils/agenda-exportacao'
 import type { SelecaoEventosApi } from './useSelecaoEventos'
 
@@ -22,9 +24,10 @@ export interface ExportacaoEventosApi {
   readonly mensagemErro: Ref<boolean>
   readonly imprimindo: Ref<boolean>
   readonly eventosImpressao: Readonly<Ref<readonly Evento[]>>
+  readonly periodoImpressao: Readonly<Ref<IntervaloDatas | null>>
   abrirPainel(): void
   fecharPainel(): void
-  exportar(formato: FormatoExportacao): Promise<void>
+  exportar(formato: FormatoExportacao, periodo?: PeriodoEventos): Promise<void>
 }
 
 const MIME_XLSX = 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
@@ -92,6 +95,7 @@ export function useExportacaoEventos(
   const mensagemErro = ref<boolean>(false)
   const imprimindo = ref<boolean>(false)
   const eventosImpressao = shallowRef<readonly Evento[]>([])
+  const periodoImpressao = shallowRef<IntervaloDatas | null>(null)
 
   function abrirPainel(): void {
     mensagem.value = ''
@@ -102,11 +106,16 @@ export function useExportacaoEventos(
   function fecharPainel(): void {
     painelAberto.value = false
     eventosImpressao.value = []
+    periodoImpressao.value = null
     imprimindo.value = false
   }
 
-  async function imprimir(eventos: readonly Evento[]): Promise<void> {
+  async function imprimir(
+    eventos: readonly Evento[],
+    periodo?: IntervaloDatas,
+  ): Promise<void> {
     eventosImpressao.value = eventos
+    periodoImpressao.value = periodo ?? null
     imprimindo.value = true
     await nextTick()
     await aguardarImagensDaImpressao()
@@ -117,18 +126,31 @@ export function useExportacaoEventos(
       document.body.classList.remove('imprimindo')
       imprimindo.value = false
       eventosImpressao.value = []
+      periodoImpressao.value = null
     }
   }
 
-  async function exportar(formato: FormatoExportacao): Promise<void> {
+  async function exportar(formato: FormatoExportacao, periodo?: PeriodoEventos): Promise<void> {
     if (gerando.value) return
     mensagem.value = ''
     mensagemErro.value = false
     gerando.value = true
     try {
-      const eventos = await opcoes.selecao.obterSelecionados()
+      if (periodo !== undefined && periodo.inicio > periodo.fim) {
+        mensagem.value = 'A data inicial deve ser anterior ou igual à data final.'
+        mensagemErro.value = true
+        return
+      }
+
+      const eventos =
+        periodo === undefined
+          ? await opcoes.selecao.obterSelecionados()
+          : await carregarEventosDoPeriodo(periodo.inicio, periodo.fim)
       if (eventos.length === 0) {
-        mensagem.value = 'Selecione ao menos um evento para exportar.'
+        mensagem.value =
+          periodo === undefined
+            ? 'Selecione ao menos um evento para exportar.'
+            : 'Nenhum evento encontrado no período informado.'
         mensagemErro.value = true
         return
       }
@@ -142,14 +164,14 @@ export function useExportacaoEventos(
       if (formato === 'XLSX') {
         // O módulo (e o exceljs dentro dele) só entra no bundle neste clique.
         const { gerarPlanilhaAgenda } = await import('@/utils/exportarAgendaExcel')
-        const planilha = await gerarPlanilhaAgenda(eventos)
+        const planilha = await gerarPlanilhaAgenda(eventos, periodo)
         baixarArquivo(planilha.conteudo, planilha.nomeArquivo)
         mensagem.value = `Planilha gerada com ${eventos.length} ${eventos.length === 1 ? 'evento' : 'eventos'}.`
       } else if (formato === 'PDF') {
-        await imprimir(eventos)
+        await imprimir(eventos, periodo)
         mensagem.value = `Visualização em A4 paisagem pronta para ${eventos.length} ${eventos.length === 1 ? 'evento' : 'eventos'}.`
       } else {
-        await copiarTexto(resumoTextoAgenda(eventos))
+        await copiarTexto(resumoTextoAgenda(eventos, periodo))
         mensagem.value = `Resumo copiado com ${eventos.length} ${eventos.length === 1 ? 'evento' : 'eventos'}.`
       }
     } catch (e) {
@@ -170,6 +192,7 @@ export function useExportacaoEventos(
     mensagemErro,
     imprimindo,
     eventosImpressao,
+    periodoImpressao,
     abrirPainel,
     fecharPainel,
     exportar,

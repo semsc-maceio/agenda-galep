@@ -125,17 +125,69 @@ describe('período e nome do arquivo', () => {
     expect(nomeArquivoPlanilha([evento()])).toBe('AGENDAMENTO_EVENTOS_NOVEMBRO_2026.xlsx')
   })
 
-  it('junta meses do mesmo ano e separa anos diferentes', () => {
+  it('mostra somente os meses extremos mesmo com intermediários e virada de ano', () => {
     expect(
       periodoDosEventos([
-        evento({ id: 'a', primeiraData: '2026-11-05' }),
+        evento({
+          id: 'a',
+          primeiraData: '2026-11-05',
+          blocosDatas: [{ tipo: 'UNICA', inicio: '2026-11-05', fim: '2026-11-05' }],
+        }),
         evento({
           id: 'b',
           primeiraData: '2026-12-10',
           blocosDatas: [{ tipo: 'UNICA', inicio: '2026-12-10', fim: '2026-12-10' }],
         }),
+        evento({
+          id: 'c',
+          primeiraData: '2027-02-10',
+          blocosDatas: [{ tipo: 'UNICA', inicio: '2027-02-10', fim: '2027-02-10' }],
+        }),
       ]),
-    ).toBe('NOVEMBRO / DEZEMBRO 2026')
+    ).toBe('NOVEMBRO 2026 - FEVEREIRO 2027')
+  })
+
+  it('mostra a virada de ano e meses extremos sem listar os intermediários', () => {
+    expect(
+      periodoDosEventos([
+        evento({
+          id: 'a',
+          primeiraData: '2026-12-05',
+          blocosDatas: [{ tipo: 'UNICA', inicio: '2026-12-05', fim: '2026-12-05' }],
+        }),
+        evento({
+          id: 'b',
+          primeiraData: '2027-01-10',
+          blocosDatas: [{ tipo: 'UNICA', inicio: '2027-01-10', fim: '2027-01-10' }],
+        }),
+      ]),
+    ).toBe('DEZEMBRO 2026 - JANEIRO 2027')
+  })
+
+  it('mostra apenas os extremos quando há meses intermediários', () => {
+    expect(
+      periodoDosEventos([
+        evento({
+          id: 'a',
+          primeiraData: '2026-02-05',
+          blocosDatas: [{ tipo: 'UNICA', inicio: '2026-02-05', fim: '2026-02-05' }],
+        }),
+        evento({
+          id: 'b',
+          primeiraData: '2026-04-10',
+          blocosDatas: [{ tipo: 'UNICA', inicio: '2026-04-10', fim: '2026-04-10' }],
+        }),
+      ]),
+    ).toBe('FEVEREIRO - ABRIL 2026')
+  })
+
+  it('prioriza o intervalo informado no modal sobre as datas dos eventos', () => {
+    expect(
+      periodoDosEventos([evento()], {
+        inicio: '2026-12-28',
+        fim: '2027-01-04',
+      }),
+    ).toBe('DEZEMBRO 2026 - JANEIRO 2027')
   })
 })
 
@@ -180,6 +232,25 @@ describe('gerarPlanilhaAgenda', () => {
     expect(celulaData.font?.bold).toBe(true)
 
     expect(planilha.nomeArquivo).toBe('AGENDAMENTO_EVENTOS_NOVEMBRO_2026.xlsx')
+  })
+
+  it('usa o intervalo escolhido no modal para o título e o nome do arquivo', async () => {
+    const planilha = await gerarPlanilhaAgenda([evento()], {
+      inicio: '2026-12-28',
+      fim: '2027-01-04',
+    })
+    const ExcelJSModulo = await import('exceljs')
+    const biblioteca =
+      (ExcelJSModulo as unknown as { default?: typeof ExcelJSModulo }).default ?? ExcelJSModulo
+    const workbook = new biblioteca.Workbook()
+    await workbook.xlsx.load(planilha.conteudo as unknown as ExcelJS.Buffer)
+
+    expect(workbook.getWorksheet('Agenda')?.getCell('A6').value).toBe(
+      'DEZEMBRO 2026 - JANEIRO 2027',
+    )
+    expect(planilha.nomeArquivo).toBe(
+      'AGENDAMENTO_EVENTOS_DEZEMBRO_2026_JANEIRO_2027.xlsx',
+    )
   })
 
   it('configura a impressão em A4 paisagem repetindo as linhas 1–7', async () => {

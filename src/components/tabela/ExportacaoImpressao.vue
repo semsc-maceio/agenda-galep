@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import type { Evento } from '@/types/evento'
+import type { IntervaloDatas } from '@/types/tempo'
 import {
   COLUNAS_EXPORTACAO,
   HIERARQUIA_SEMSC,
@@ -14,12 +15,17 @@ import {
  * navegador gera o PDF sem menus, filtros ou a paginação da tela.
  */
 
-const props = defineProps<{ readonly eventos: readonly Evento[] }>()
+const props = defineProps<{
+  readonly eventos: readonly Evento[]
+  readonly periodo: IntervaloDatas | null
+}>()
 
 /** Brasão local em `public/`, sem requisição externa. */
 const brasaoUrl = `${import.meta.env.BASE_URL}brasao-maceio.svg`
 
-const periodo = computed<string>(() => periodoDosEventos(props.eventos))
+const periodoTitulo = computed<string>(() =>
+  periodoDosEventos(props.eventos, props.periodo ?? undefined),
+)
 const linhas = computed(() => montarLinhasExportacao(props.eventos))
 </script>
 
@@ -53,9 +59,9 @@ const linhas = computed(() => montarLinhasExportacao(props.eventos))
               AGENDAMENTO DE EVENTOS
             </th>
           </tr>
-          <tr v-if="periodo.length > 0">
+          <tr v-if="periodoTitulo.length > 0">
             <th :colspan="COLUNAS_EXPORTACAO.length" class="impressao-oficial__periodo">
-              {{ periodo }}
+              {{ periodoTitulo }}
             </th>
           </tr>
           <tr>

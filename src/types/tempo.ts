@@ -20,6 +20,12 @@ export type MinutosEstendidos = number
 /** Data no formato 'AAAA-MM-DD'. Só é construída pelas funções de `utils/datas`. */
 export type DataISO = string
 
+/** Intervalo inclusivo de datas ISO. */
+export interface IntervaloDatas {
+  readonly inicio: DataISO
+  readonly fim: DataISO
+}
+
 /** Horário do dia no formato 'HH:MM'. */
 export type HoraTexto = string
 

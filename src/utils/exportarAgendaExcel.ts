@@ -1,5 +1,6 @@
 import type * as ExcelJS from 'exceljs'
 import type { Evento } from '@/types/evento'
+import type { IntervaloDatas } from '@/types/tempo'
 import {
   COLUNAS_EXPORTACAO,
   CORES_EXPORTACAO,
@@ -159,7 +160,10 @@ function estilizarLinhaInstitucional(
   celula.border = borda
 }
 
-export async function gerarPlanilhaAgenda(eventos: readonly Evento[]): Promise<PlanilhaGerada> {
+export async function gerarPlanilhaAgenda(
+  eventos: readonly Evento[],
+  periodoSelecionado?: IntervaloDatas,
+): Promise<PlanilhaGerada> {
   const ExcelJS = await carregarExcelJs()
   const linhas = montarLinhasExportacao(eventos)
   const brasao = await carregarBrasaoBase64()
@@ -227,7 +231,7 @@ export async function gerarPlanilhaAgenda(eventos: readonly Evento[]): Promise<P
   titulo.alignment = { horizontal: 'center', vertical: 'middle' }
 
   const subtitulo = planilha.getCell(LINHA_PERIODO, 1)
-  subtitulo.value = periodoDosEventos(eventos)
+  subtitulo.value = periodoDosEventos(eventos, periodoSelecionado)
   subtitulo.fill = {
     type: 'pattern',
     pattern: 'solid',
@@ -327,7 +331,7 @@ export async function gerarPlanilhaAgenda(eventos: readonly Evento[]): Promise<P
 
   const buffer = await workbook.xlsx.writeBuffer()
   return {
-    nomeArquivo: nomeArquivoPlanilha(eventos),
+    nomeArquivo: nomeArquivoPlanilha(eventos, periodoSelecionado),
     conteudo: new Uint8Array(buffer as ArrayBuffer),
   }
 }

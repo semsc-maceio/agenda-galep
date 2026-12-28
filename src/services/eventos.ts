@@ -1,7 +1,7 @@
 import { supabase } from './supabase'
 import type { Evento, ExcecaoHorario, Ocorrencia } from '@/types/evento'
 import type { StatusEvento } from '@/types/evento'
-import type { IntervaloHorario, DataISO, Instante } from '@/types/tempo'
+import type { IntervaloDatas, IntervaloHorario, DataISO, Instante } from '@/types/tempo'
 import {
   adicionarDias,
   diasDesdeEpoca,
@@ -70,6 +70,8 @@ export interface EventosDoMes {
   /** Ocorrências por evento, incluindo as que cruzam para dentro do mês. */
   readonly ocorrencias: ReadonlyMap<string, readonly Ocorrencia[]>
 }
+
+export type PeriodoEventos = IntervaloDatas
 
 function converterEvento(linha: LinhaEventoDb): Evento {
   const horarioPadrao: IntervaloHorario | null =
@@ -261,6 +263,47 @@ export async function carregarEventosDoMes(ano: number, mes: number): Promise<Ev
   const ids = [...new Set([...idsNoMes, ...idsContinuam])]
   if (ids.length === 0) return { eventos: [], ocorrencias: new Map() }
 
+  const [eventos, ocorrencias] = await Promise.all([
+    eventosPorIds(ids),
+    ocorrenciasPorIds(ids),
+  ])
+  return { eventos, ocorrencias }
+}
+
+/**
+ * Eventos que têm ocorrência em qualquer dia do período, sem filtrar status.
+ * Considera também ocorrências iniciadas no dia anterior e que avançam até
+ * o primeiro dia do intervalo.
+ */
+async function idsDoPeriodo(
+  inicio: DataISO,
+  fim: DataISO,
+): Promise<string[]> {
+  if (inicio > fim) throw new Error('A data inicial deve ser anterior ou igual à data final.')
+
+  const [idsNoPeriodo, idsContinuam] = await Promise.all([
+    idsComOcorrencia(inicio, fim),
+    idsQueContinuamPara(inicio),
+  ])
+  return [...new Set([...idsNoPeriodo, ...idsContinuam])]
+}
+
+export async function carregarEventosDoPeriodo(
+  inicio: DataISO,
+  fim: DataISO,
+): Promise<readonly Evento[]> {
+  const ids = await idsDoPeriodo(inicio, fim)
+  if (ids.length === 0) return []
+  return eventosPorIds(ids)
+}
+
+/** Eventos e ocorrências do período, preservando o detalhe das datas tocadas. */
+export async function carregarDadosDoPeriodo(
+  inicio: DataISO,
+  fim: DataISO,
+): Promise<EventosDoMes> {
+  const ids = await idsDoPeriodo(inicio, fim)
+  if (ids.length === 0) return { eventos: [], ocorrencias: new Map() }
   const [eventos, ocorrencias] = await Promise.all([
     eventosPorIds(ids),
     ocorrenciasPorIds(ids),

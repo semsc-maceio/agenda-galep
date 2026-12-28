@@ -1,5 +1,5 @@
 import type { Evento, StatusEvento } from '@/types/evento'
-import type { DataISO } from '@/types/tempo'
+import type { DataISO, IntervaloDatas } from '@/types/tempo'
 import { ROTULOS_STATUS } from '@/components/tabela/colunasEvento'
 import { adicionarDias } from './datas'
 import { formatarDataBR, nomeMes } from './formatacao'
@@ -175,27 +175,48 @@ function mesesDosEventos(eventos: readonly Evento[]): readonly MesAno[] {
 }
 
 /**
- * Rótulo do período do sub-banner: `NOVEMBRO 2026`, `NOVEMBRO / DEZEMBRO 2026`
- * ou, quando cruza o ano, `DEZEMBRO 2026 / JANEIRO 2027`.
+ * Rótulo do período do sub-banner com somente os meses extremos:
+ * `NOVEMBRO 2026`, `FEVEREIRO - ABRIL 2026` ou
+ * `DEZEMBRO 2026 - JANEIRO 2027`.
  */
-export function periodoDosEventos(eventos: readonly Evento[]): string {
-  const meses = mesesDosEventos(eventos)
+export function periodoDosEventos(
+  eventos: readonly Evento[],
+  periodo?: IntervaloDatas,
+): string {
+  const meses =
+    periodo === undefined
+      ? mesesDosEventos(eventos)
+      : [
+          {
+            ano: Number(periodo.inicio.slice(0, 4)),
+            mes: Number(periodo.inicio.slice(5, 7)),
+          },
+          {
+            ano: Number(periodo.fim.slice(0, 4)),
+            mes: Number(periodo.fim.slice(5, 7)),
+          },
+        ]
   if (meses.length === 0) return ''
-  const porAno = new Map<number, number[]>()
-  for (const { ano, mes } of meses) {
-    const lista = porAno.get(ano) ?? []
-    if (!lista.includes(mes)) lista.push(mes)
-    porAno.set(ano, lista)
+  const primeiro = meses[0]
+  const ultimo = meses[meses.length - 1]
+  if (primeiro === undefined || ultimo === undefined) return ''
+
+  const nomePrimeiro = nomeMes(primeiro.mes).toLocaleUpperCase('pt-BR')
+  const nomeUltimo = nomeMes(ultimo.mes).toLocaleUpperCase('pt-BR')
+  if (primeiro.ano === ultimo.ano) {
+    return primeiro.mes === ultimo.mes
+      ? `${nomePrimeiro} ${primeiro.ano}`
+      : `${nomePrimeiro} - ${nomeUltimo} ${primeiro.ano}`
   }
-  return [...porAno.entries()]
-    .sort(([a], [b]) => a - b)
-    .map(([ano, lista]) => `${lista.sort((a, b) => a - b).map(nomeMes).join(' / ').toLocaleUpperCase('pt-BR')} ${ano}`)
-    .join(' / ')
+  return `${nomePrimeiro} ${primeiro.ano} - ${nomeUltimo} ${ultimo.ano}`
 }
 
 /** Nome do arquivo: `AGENDAMENTO_EVENTOS_<MES>_<ANO>.xlsx`. */
-export function nomeArquivoPlanilha(eventos: readonly Evento[]): string {
-  const periodo = semAcentos(periodoDosEventos(eventos))
+export function nomeArquivoPlanilha(
+  eventos: readonly Evento[],
+  intervalo?: IntervaloDatas,
+): string {
+  const periodo = semAcentos(periodoDosEventos(eventos, intervalo))
     .replace(/[^A-Za-z0-9]+/gu, '_')
     .replace(/^_+|_+$/gu, '')
     .toUpperCase()
@@ -216,9 +237,12 @@ export function datasFimDeSemana(hoje: DataISO): readonly DataISO[] {
 }
 
 /** Resumo em texto para colar em despacho/e-mail institucional. */
-export function resumoTextoAgenda(eventos: readonly Evento[]): string {
+export function resumoTextoAgenda(
+  eventos: readonly Evento[],
+  periodoSelecionado?: IntervaloDatas,
+): string {
   const linhas = montarLinhasExportacao(eventos)
-  const periodo = periodoDosEventos(eventos)
+  const periodo = periodoDosEventos(eventos, periodoSelecionado)
   const titulo = ['AGENDAMENTO DE EVENTOS', periodo].filter((p) => p.length > 0).join(' — ')
   const corpo = linhas.map((linha) => {
     const data = [linha.data, linha.horario].filter((p) => p.length > 0).join(' · ')
