@@ -92,6 +92,8 @@ export interface MapaCoropleticoProps {
   /** Inteligência Tributária: título/nota opcionais da legenda. */
   readonly legendaTitulo?: string | undefined
   readonly legendaNota?: string | undefined
+  /** Inteligência Tributária: organiza as faixas em coluna única. */
+  readonly legendaVertical?: boolean | undefined
 }
 
 /** Callbacks disparados pela interação com os polígonos. */

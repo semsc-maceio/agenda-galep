@@ -44,6 +44,8 @@ const props = defineProps<{
   /** Inteligência Tributária: título/nota opcionais da legenda. */
   legendaTitulo?: string | undefined
   legendaNota?: string | undefined
+  /** Inteligência Tributária: organiza as faixas em coluna única. */
+  legendaVertical?: boolean | undefined
 }>()
 
 const emit = defineEmits<{
@@ -128,6 +130,7 @@ watch(
       :apenas-interdicao="apenasInterdicao"
       :titulo="legendaTitulo"
       :nota="legendaNota"
+      :legenda-vertical="legendaVertical"
     />
   </div>
 </template>

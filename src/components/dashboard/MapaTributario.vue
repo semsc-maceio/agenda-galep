@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import MapaCoropletico from '@/components/dashboard/MapaCoropletico.vue'
+import BotaoMaximizar from '@/components/ui/BotaoMaximizar.vue'
 import {
   useMapaTributario,
   type MapaTributarioEmits,
@@ -20,6 +21,9 @@ const {
   legendaNota,
   ranking,
   bairrosDadosVazio,
+  maximizado,
+  definirMapa,
+  alternarMaximizar,
   definirMetrica,
   alternarBairro,
   aoSelecionarBairroMapa,
@@ -27,36 +31,44 @@ const {
 </script>
 
 <template>
-  <section class="dashboard__mapa-card cartao tributario-mapa" aria-labelledby="mapa-tributario-titulo">
+  <section
+    class="dashboard__mapa-card cartao tributario-mapa"
+    :class="{ 'cartao--maximizado': maximizado }"
+    aria-labelledby="mapa-tributario-titulo"
+  >
     <header class="dashboard__secao-cabecalho tributario-mapa__cabecalho">
       <h2 id="mapa-tributario-titulo" class="dashboard__secao-titulo">
         Mapa Tributário — {{ tituloPeriodo }}
       </h2>
-      <div class="tributario-toggle" role="group" aria-label="Métrica do mapa tributário">
-        <button
-          type="button"
-          class="tributario-toggle__botao"
-          :class="{ 'tributario-toggle__botao--ativo': metrica === 'valor' }"
-          :aria-pressed="metrica === 'valor'"
-          @click="definirMetrica('valor')"
-        >
-          Arrecadação (R$)
-        </button>
-        <button
-          type="button"
-          class="tributario-toggle__botao"
-          :class="{ 'tributario-toggle__botao--ativo': metrica === 'quantidade' }"
-          :aria-pressed="metrica === 'quantidade'"
-          @click="definirMetrica('quantidade')"
-        >
-          Quantidade
-        </button>
+      <div class="tributario-mapa__acoes">
+        <div class="tributario-toggle" role="group" aria-label="Métrica do mapa tributário">
+          <button
+            type="button"
+            class="tributario-toggle__botao"
+            :class="{ 'tributario-toggle__botao--ativo': metrica === 'valor' }"
+            :aria-pressed="metrica === 'valor'"
+            @click="definirMetrica('valor')"
+          >
+            Arrecadação (R$)
+          </button>
+          <button
+            type="button"
+            class="tributario-toggle__botao"
+            :class="{ 'tributario-toggle__botao--ativo': metrica === 'quantidade' }"
+            :aria-pressed="metrica === 'quantidade'"
+            @click="definirMetrica('quantidade')"
+          >
+            Quantidade
+          </button>
+        </div>
+        <BotaoMaximizar :maximizado="maximizado" @alternar="alternarMaximizar" />
       </div>
     </header>
 
     <div class="dashboard__mapa-container">
       <div class="dashboard__mapa-wrapper">
         <MapaCoropletico
+          :ref="definirMapa"
           :contagens="contagens"
           :nomes="nomes"
           :selecionados="selecionados"
@@ -71,6 +83,7 @@ const {
           :tooltip-metrica="tooltipMetrica"
           :legenda-titulo="legendaTitulo"
           :legenda-nota="legendaNota"
+          :legenda-vertical="true"
           @selecionar-bairro="aoSelecionarBairroMapa"
         />
       </div>

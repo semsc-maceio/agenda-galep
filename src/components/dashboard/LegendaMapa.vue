@@ -14,11 +14,17 @@ defineProps<{
   /** Título/nota opcionais (mapa tributário). */
   titulo?: string | undefined
   nota?: string | undefined
+  /** Faixas em coluna única para rótulos monetários longos. */
+  legendaVertical?: boolean | undefined
 }>()
 </script>
 
 <template>
-  <div class="legenda-mapa" aria-label="Legenda do mapa">
+  <div
+    class="legenda-mapa"
+    :class="{ 'legenda-mapa--vertical': legendaVertical }"
+    aria-label="Legenda do mapa"
+  >
     <template v-if="apenasInterdicao">
       <p class="legenda-mapa__titulo">Interdição de via</p>
       <p class="legenda-mapa__via">

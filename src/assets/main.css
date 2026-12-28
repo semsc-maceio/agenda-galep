@@ -3719,6 +3719,21 @@ tbody tr.tabela__rascunho--ativa:hover .tabela__celula {
   list-style: none;
 }
 
+/* Rótulos monetários longos (mapa tributário): uma faixa por linha para
+   manter cor e texto alinhados sem quebrar em duas colunas. */
+.legenda-mapa--vertical {
+  max-width: 230px;
+}
+
+.legenda-mapa--vertical .legenda-mapa__faixas {
+  grid-template-columns: 1fr;
+  gap: 3px;
+}
+
+.legenda-mapa--vertical .legenda-mapa__faixa {
+  white-space: nowrap;
+}
+
 .legenda-mapa__faixa {
   display: flex;
   align-items: center;
@@ -3927,10 +3942,15 @@ tbody tr.tabela__rascunho--ativa:hover .tabela__celula {
   min-width: 0;
 }
 
-/* Painel lateral do bairro oculto no modo maximizado: não ocupa espaço. */
+/* Painel lateral do bairro/ranking oculto no modo maximizado: não ocupa espaço. */
 .cartao--maximizado .bairro-detalhe,
-.cartao--maximizado .bairro-detalhe--ranking {
+.cartao--maximizado .bairro-detalhe--ranking,
+.cartao--maximizado .ranking-tributario {
   display: none;
+}
+
+.cartao--maximizado .tributario-mapa__cabecalho {
+  flex: 0 0 auto;
 }
 
 /* --- Calendário com altura fixa (base: novembro/2026, 5 linhas) --- */
@@ -5825,6 +5845,13 @@ tbody tr.tabela__rascunho--ativa:hover .tabela__celula {
   gap: 12px;
   flex-wrap: wrap;
   margin-bottom: 0;
+}
+
+.tributario-mapa__acoes {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-shrink: 0;
 }
 
 .ranking-tributario {

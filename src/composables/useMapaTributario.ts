@@ -1,7 +1,9 @@
-import { computed, ref, type ComputedRef, type Ref } from 'vue'
+import { computed, nextTick, ref, watch, type ComputedRef, type Ref } from 'vue'
+import type { MapaCoropleticoInstance } from '@/components/dashboard/MapaCoropletico.vue'
 import type { BairroMapa, BairroTributarioMapa } from '@/types/dashboard'
 import { faixasRelativas, faixasRelativasMoeda, type FaixaEscala } from '@/utils/escalaMapa'
 import { formatarMoeda, formatarNumero } from '@/utils/formatacao'
+import { useMaximizado } from './useMaximizado'
 
 export type MetricaMapaTributario = 'valor' | 'quantidade'
 
@@ -52,6 +54,11 @@ export interface MapaTributarioApi {
     autorizados: number
     topLocal: string | null
   }>>
+  /** true quando o cartão do mapa ocupa a viewport inteira. */
+  readonly maximizado: Readonly<Ref<boolean>>
+  /** Conecta a instância exposta pelo MapaCoropletico (template ref). */
+  definirMapa(instancia: unknown): void
+  alternarMaximizar(): void
   definirMetrica(metrica: MetricaMapaTributario): void
   alternarBairro(chave: string): void
   aoSelecionarBairroMapa(bairro: Pick<BairroMapa, 'chave'>): void
@@ -66,6 +73,15 @@ export function useMapaTributario(
   emit: MapaTributarioEmits,
 ): MapaTributarioApi {
   const metrica = ref<MetricaMapaTributario>('valor')
+  const { maximizado, alternarMaximizar } = useMaximizado()
+  const mapaRef = ref<MapaCoropleticoInstance | null>(null)
+
+  // Ao maximizar/restaurar o cartão, o Leaflet precisa recalcular o tamanho.
+  watch(maximizado, async () => {
+    await nextTick()
+    mapaRef.value?.garantirMapa()
+    mapaRef.value?.redimensionar()
+  })
 
   const contagens = computed<Readonly<Record<string, number>>>(() => {
     const mapa: Record<string, number> = {}
@@ -147,6 +163,10 @@ export function useMapaTributario(
     }))
   })
 
+  function definirMapa(instancia: unknown): void {
+    mapaRef.value = (instancia as MapaCoropleticoInstance | null) ?? null
+  }
+
   function definirMetrica(nova: MetricaMapaTributario): void {
     metrica.value = nova
   }
@@ -170,6 +190,9 @@ export function useMapaTributario(
     legendaNota,
     ranking,
     bairrosDadosVazio: BAIRROS_DADOS_VAZIO,
+    maximizado,
+    definirMapa,
+    alternarMaximizar,
     definirMetrica,
     alternarBairro,
     aoSelecionarBairroMapa,
