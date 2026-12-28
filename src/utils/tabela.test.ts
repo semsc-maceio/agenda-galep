@@ -269,28 +269,28 @@ describe('encontrarTrecho e destacar', () => {
 describe('paginar', () => {
   const linhas = Array.from({ length: 25 }, (_, i) => linha(String(i), `N${i}`, null))
 
-  it('10 por página (RT-2)', () => {
+  it('15 por página (RT-2)', () => {
     const r = paginar(linhas, 1)
     expect(r.linhas).toHaveLength(POR_PAGINA)
-    expect(r.totalPaginas).toBe(3)
+    expect(r.totalPaginas).toBe(2)
   })
 
   it('página fora do intervalo é aterrissada', () => {
-    expect(paginar(linhas, 99).pagina).toBe(3)
+    expect(paginar(linhas, 99).pagina).toBe(2)
     expect(paginar(linhas, 0).pagina).toBe(1)
     expect(paginar([], 5).pagina).toBe(1)
     expect(paginar([], 5).totalPaginas).toBe(1)
   })
 
   it('última página com sobras', () => {
-    expect(paginar(linhas, 3).linhas).toHaveLength(5)
+    expect(paginar(linhas, 2).linhas).toHaveLength(10)
   })
 })
 
 describe('textoMostrando', () => {
   it('formata "Mostrando X–Y de N"', () => {
-    expect(textoMostrando(25, 1)).toBe('Mostrando 1–10 de 25')
-    expect(textoMostrando(25, 3)).toBe('Mostrando 21–25 de 25')
+    expect(textoMostrando(25, 1)).toBe('Mostrando 1–15 de 25')
+    expect(textoMostrando(25, 2)).toBe('Mostrando 16–25 de 25')
   })
 
   it('vazio', () => {

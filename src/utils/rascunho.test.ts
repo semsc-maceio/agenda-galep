@@ -140,6 +140,18 @@ describe('mascararMomentoDigitado', () => {
     expect(mascararMomentoDigitado('12122026')).toBe('12/12/2026')
   })
 
+  it('mantém o modo de data quando a pessoa digita as barras', () => {
+    expect(mascararMomentoDigitado('31/')).toBe('31/')
+    expect(mascararMomentoDigitado('31/1')).toBe('31/1')
+    expect(mascararMomentoDigitado('31/12/2026')).toBe('31/12/2026')
+
+    let valor = ''
+    for (const caractere of '31/12/2026') {
+      valor = mascararMomentoDigitado(valor + caractere)
+    }
+    expect(valor).toBe('31/12/2026')
+  })
+
   it('formata data e hora (9–12 dígitos)', () => {
     expect(mascararMomentoDigitado('121220261')).toBe('12/12/2026 1')
     expect(mascararMomentoDigitado('1212202618')).toBe('12/12/2026 18')

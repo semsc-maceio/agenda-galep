@@ -268,7 +268,7 @@ export function destacar(texto: string, termos: readonly string[]): readonly Seg
 }
 
 // ---------------------------------------------------------------------------
-// Paginação (RT-2): exatamente 10 por página
+// Paginação (RT-2): exatamente 15 por página
 // ---------------------------------------------------------------------------
 
 export const POR_PAGINA = 15

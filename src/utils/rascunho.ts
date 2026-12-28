@@ -215,6 +215,10 @@ export function mascararDataDigitada(texto: string): string {
  */
 export function mascararMomentoDigitado(texto: string): string {
   const digitos = texto.replace(/\D/gu, '').slice(0, 12)
+  if (texto.includes('/') && digitos.length <= 8) {
+    const data = formatarDigitosData(digitos)
+    return texto.endsWith('/') && !data.endsWith('/') ? `${data}/` : data
+  }
   if (digitos.length <= 2) return digitos.length === texto.length ? texto : digitos
   if (digitos.length <= 4) return formatarDigitosHora(digitos)
   if (digitos.length <= 8) return formatarDigitosData(digitos)
