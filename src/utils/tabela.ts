@@ -76,6 +76,7 @@ export function filtrarEventos<Item extends {
   readonly naturezaId: string
   readonly tipoEspacoId: string | null
   readonly grandePorte: boolean
+  readonly interdicaoVia?: boolean
   readonly bairroId?: string | null
   readonly bairroTexto?: string
 }>(
@@ -86,6 +87,7 @@ export function filtrarEventos<Item extends {
   const naturezaAtiva = filtros.naturezaIds.length > 0
   const tipoAtivo = filtros.tipoEspacoIds.length > 0
   const porteAtivo = filtros.grandePorte !== null
+  const interdicaoAtiva = filtros.interdicaoVia === true
   const bairroAtivo = filtros.bairroIds.length > 0
 
   return linhas.filter((linha) => {
@@ -94,6 +96,7 @@ export function filtrarEventos<Item extends {
     if (naturezaAtiva && !filtros.naturezaIds.includes(evento.naturezaId)) return false
     if (tipoAtivo && !filtros.tipoEspacoIds.includes(evento.tipoEspacoId ?? '')) return false
     if (porteAtivo && evento.grandePorte !== filtros.grandePorte) return false
+    if (interdicaoAtiva && evento.interdicaoVia !== true) return false
     if (bairroAtivo) {
       const bairroIdIgual =
         evento.bairroId !== null && filtros.bairroIds.includes(evento.bairroId as string)
@@ -117,6 +120,7 @@ export function temFiltroAtivo(filtros: FiltrosEvento): boolean {
     filtros.naturezaIds.length > 0 ||
     filtros.tipoEspacoIds.length > 0 ||
     filtros.grandePorte !== null ||
+    filtros.interdicaoVia === true ||
     filtros.bairroIds.length > 0
   )
 }

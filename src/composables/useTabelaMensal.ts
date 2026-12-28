@@ -4,8 +4,11 @@ import { COLUNA_POR_CHAVE, ROTULOS_STATUS, textosDaLinha } from '@/components/ta
 import {
   anosDisponiveis,
   buscarEmTodos,
+  carregarDadosDoPeriodo,
   carregarTiposEspaco,
+  type EventosDoMes,
   primeiraDataNoMes,
+  type PeriodoEventos,
   type TipoEspaco,
 } from '@/services/eventos'
 import { carregarBairros, carregarNaturezas } from '@/services/importacao-db'
@@ -41,7 +44,7 @@ import {
 } from '@/utils/tabela'
 import { STATUSES_EVENTO } from '@/types/evento'
 import type { Evento, StatusEvento } from '@/types/evento'
-import type { DataISO } from '@/types/tempo'
+import type { DataISO, IntervaloDatas } from '@/types/tempo'
 import type { Bairro, Natureza } from '@/types/catalogo'
 import type { CampoEvento } from '@/types/formulario'
 import type { RascunhoTabelaVisao } from '@/types/rascunho'
@@ -75,6 +78,12 @@ export interface TabelaMensalApi {
   readonly busca: Ref<string>
   readonly ordem: Ref<OrdenacaoTabela>
   readonly filtros: Ref<FiltrosEvento>
+  readonly inicioPeriodoFiltro: Ref<string>
+  readonly fimPeriodoFiltro: Ref<string>
+  readonly periodoFiltroAtivo: ComputedRef<boolean>
+  readonly periodoFiltroIncompleto: ComputedRef<boolean>
+  readonly periodoFiltroInvalido: ComputedRef<boolean>
+  readonly erroPeriodoFiltro: Ref<string>
   readonly estado: ComputedRef<EstadoTabela>
   readonly mensagemErro: Ref<string>
   readonly temFiltro: ComputedRef<boolean>
@@ -99,6 +108,7 @@ export interface TabelaMensalApi {
   aoMudarNatureza(evento: Event): void
   aoMudarTipoEspaco(evento: Event): void
   aoAlternarPorte(evento: Event): void
+  aoAlternarInterdicao(evento: Event): void
   limparFiltros(): void
   definirEscopo(novo: EscopoBusca): void
   cicloOrdenacao(chave: string): void
@@ -159,9 +169,10 @@ export interface TabelaMensalApi {
   readonly mensagemExportacaoErro: Ref<boolean>
   readonly imprimindo: Ref<boolean>
   readonly eventosImpressao: Readonly<Ref<readonly Evento[]>>
+  readonly periodoImpressao: Readonly<Ref<IntervaloDatas | null>>
   abrirPainelExportacao(): void
   fecharPainelExportacao(): void
-  exportarAgenda(formato: FormatoExportacao): Promise<void>
+  exportarAgenda(formato: FormatoExportacao, periodo?: PeriodoEventos): Promise<void>
 }
 
 export function useTabelaMensal(): TabelaMensalApi {
@@ -181,12 +192,37 @@ export function useTabelaMensal(): TabelaMensalApi {
   const buscaAplicada = ref<string>('')
   const ordem = ref<OrdenacaoTabela>({ chave: 'data', direcao: 'CRESCENTE' })
   const filtros = ref<FiltrosEvento>({ ...FILTROS_VAZIOS })
+  const inicioPeriodoFiltro = ref<string>('')
+  const fimPeriodoFiltro = ref<string>('')
+  const periodoFiltroInformado = computed<boolean>(
+    () => inicioPeriodoFiltro.value.length > 0 || fimPeriodoFiltro.value.length > 0,
+  )
+  const periodoFiltroInvalido = computed<boolean>(
+    () =>
+      inicioPeriodoFiltro.value.length > 0 &&
+      fimPeriodoFiltro.value.length > 0 &&
+      inicioPeriodoFiltro.value > fimPeriodoFiltro.value,
+  )
+  const periodoFiltroAtivo = computed<boolean>(
+    () =>
+      inicioPeriodoFiltro.value.length > 0 &&
+      fimPeriodoFiltro.value.length > 0 &&
+      !periodoFiltroInvalido.value,
+  )
+  const periodoFiltroIncompleto = computed<boolean>(
+    () =>
+      periodoFiltroInformado.value &&
+      (inicioPeriodoFiltro.value.length === 0 || fimPeriodoFiltro.value.length === 0),
+  )
 
   const pagina = ref<number>(1)
   const mensagemErro = ref<string>('')
+  const erroPeriodoFiltro = ref<string>('')
   const carregandoMes = ref<boolean>(false)
   const carregandoTodos = ref<boolean>(false)
+  const carregandoPeriodoFiltro = ref<boolean>(false)
   const resultadosTodos = shallowRef<readonly Evento[]>([])
+  const dadosPeriodoFiltro = shallowRef<EventosDoMes | null>(null)
 
   const anos = ref<readonly number[]>([ano.value])
   const naturezas = ref<readonly Natureza[]>([])
@@ -223,6 +259,9 @@ export function useTabelaMensal(): TabelaMensalApi {
     if (typeof bairroQuery === 'string' && bairroQuery.length > 0) {
       filtros.value = { ...filtros.value, bairroIds: [bairroQuery] }
     }
+    if (query.interdicao === '1') {
+      filtros.value = { ...filtros.value, interdicaoVia: true }
+    }
     const ordQuery = query.ord
     const dirQuery = query.dir
     if (typeof ordQuery === 'string' && COLUNA_POR_CHAVE.has(ordQuery)) {
@@ -258,6 +297,7 @@ export function useTabelaMensal(): TabelaMensalApi {
       if (buscaAplicada.value.length > 0) query.q = buscaAplicada.value
       if (filtros.value.status.length > 0) query.status = filtros.value.status.join(',')
       if (filtros.value.bairroIds.length > 0) query.bairro = filtros.value.bairroIds.join(',')
+      if (filtros.value.interdicaoVia === true) query.interdicao = '1'
       void router.replace({ query })
     },
   )
@@ -306,12 +346,46 @@ export function useTabelaMensal(): TabelaMensalApi {
     void carregarMes()
   }, { immediate: true })
 
+  let tokenPeriodoFiltro = 0
+  watch(
+    [inicioPeriodoFiltro, fimPeriodoFiltro],
+    ([inicio, fim]) => {
+      const meuToken = ++tokenPeriodoFiltro
+      erroPeriodoFiltro.value = ''
+      dadosPeriodoFiltro.value = null
+      if (!periodoFiltroAtivo.value) {
+        carregandoPeriodoFiltro.value = false
+        return
+      }
+
+      carregandoPeriodoFiltro.value = true
+      void carregarDadosDoPeriodo(inicio, fim)
+        .then((dados) => {
+          if (meuToken === tokenPeriodoFiltro) dadosPeriodoFiltro.value = dados
+        })
+        .catch((erro: unknown) => {
+          if (meuToken !== tokenPeriodoFiltro) return
+          erroPeriodoFiltro.value =
+            erro instanceof Error ? erro.message : 'Falha ao carregar o período informado.'
+        })
+        .finally(() => {
+          if (meuToken === tokenPeriodoFiltro) carregandoPeriodoFiltro.value = false
+        })
+    },
+    { immediate: true },
+  )
+
   // Escopo "Todos": carrega a lista completa (ou já filtrada pelo texto
   // aplicado, inclusive o que vem da URL) assim que o escopo é selecionado.
   watch(
-    [buscaAplicada, escopo],
+    [buscaAplicada, escopo, periodoFiltroAtivo],
     () => {
-      if (escopo.value === 'TODOS') void executarBuscaTodos()
+      if (escopo.value === 'TODOS' && !periodoFiltroAtivo.value) {
+        void executarBuscaTodos()
+      } else {
+        tokenBusca += 1
+        carregandoTodos.value = false
+      }
     },
     { immediate: true },
   )
@@ -326,6 +400,7 @@ export function useTabelaMensal(): TabelaMensalApi {
   })
   onScopeDispose(() => {
     if (timerBusca !== undefined) clearTimeout(timerBusca)
+    tokenPeriodoFiltro += 1
   })
 
   // Catálogos dos filtros e do formulário: cada consulta é independente para
@@ -520,17 +595,48 @@ export function useTabelaMensal(): TabelaMensalApi {
     }))
   }
 
+  function datasNoPeriodo(evento: Evento): readonly DataISO[] {
+    const inicio = inicioPeriodoFiltro.value
+    const fim = fimPeriodoFiltro.value
+    const ocorrencias = dadosPeriodoFiltro.value?.ocorrencias.get(evento.id) ?? []
+    const datas = new Set<DataISO>()
+    for (const ocorrencia of ocorrencias) {
+      for (const data of diasDaOcorrencia(ocorrencia)) {
+        if (data >= inicio && data <= fim) datas.add(data)
+      }
+    }
+    return [...datas].sort()
+  }
+
+  function linhasDoPeriodo(): readonly LinhaTabela<Evento>[] {
+    const eventos = dadosPeriodoFiltro.value?.eventos ?? []
+    return eventos.map((evento) => {
+      const datas = datasNoPeriodo(evento)
+      return {
+        item: evento,
+        indicadores:
+          datas.length > 1
+            ? [{ tipo: 'N_DATAS' as const, texto: `${datas.length} datas` }]
+            : [],
+        valorData: datas[0] === undefined ? null : diasDesdeEpoca(datas[0]),
+      }
+    })
+  }
+
   const termos = computed<readonly string[]>(() => separarTermos(buscaAplicada.value))
 
   /**
    * Escopo "Todos": a tabela usa a lista completa (eventos de todos os
    * períodos), sem exigir texto de busca. O texto digitado apenas refina.
    */
-  const buscaGlobalAtiva = computed<boolean>(() => escopo.value === 'TODOS')
-
-  const linhasBase = computed<readonly LinhaTabela<Evento>[]>(() =>
-    buscaGlobalAtiva.value ? linhasDeTodos() : linhasDoMes(),
+  const buscaGlobalAtiva = computed<boolean>(
+    () => escopo.value === 'TODOS' && !periodoFiltroAtivo.value,
   )
+
+  const linhasBase = computed<readonly LinhaTabela<Evento>[]>(() => {
+    if (periodoFiltroAtivo.value) return linhasDoPeriodo()
+    return buscaGlobalAtiva.value ? linhasDeTodos() : linhasDoMes()
+  })
 
   // -------------------------------------------------------------------------
   // Filtro progressivo do rascunho (RF-2.3): enquanto a linha é preenchida a
@@ -578,6 +684,7 @@ export function useTabelaMensal(): TabelaMensalApi {
 
   /** Datas cobertas pelo evento: cache do mês; fora dele, a primeira data. */
   function datasDoEvento(evento: Evento): readonly DataISO[] {
+    if (periodoFiltroAtivo.value) return datasNoPeriodo(evento)
     const noMes = cacheEntrada.value?.dados?.ocorrencias.get(evento.id)
     if (noMes !== undefined) {
       const datas: DataISO[] = []
@@ -641,19 +748,28 @@ export function useTabelaMensal(): TabelaMensalApi {
   const totalPaginas = computed(() => paginacao.value.totalPaginas)
   const textoResultados = computed(() => textoMostrando(linhasOrdenadas.value.length, paginacao.value.pagina))
   const totalRegistros = computed<number>(() => linhasOrdenadas.value.length)
-  const rotuloPeriodo = computed<string>(() =>
-    buscaGlobalAtiva.value
+  const rotuloPeriodo = computed<string>(() => {
+    if (periodoFiltroAtivo.value) {
+      return `entre ${formatarDataBR(inicioPeriodoFiltro.value)} e ${formatarDataBR(fimPeriodoFiltro.value)}`
+    }
+    return buscaGlobalAtiva.value
       ? 'em todos os períodos'
-      : `em ${nomeMes(mes.value)} de ${ano.value}`,
-  )
+      : `em ${nomeMes(mes.value)} de ${ano.value}`
+  })
 
   const estado = computed<EstadoTabela>(() => {
-    if (mensagemErro.value.length > 0) return 'ERRO'
-    const ocupado = buscaGlobalAtiva.value
-      ? carregandoTodos.value
-      : carregandoMes.value || cacheEntrada.value?.estado === 'CARREGANDO'
+    if (periodoFiltroAtivo.value && erroPeriodoFiltro.value.length > 0) return 'ERRO'
+    if (!periodoFiltroAtivo.value && mensagemErro.value.length > 0) return 'ERRO'
+    const ocupado = periodoFiltroAtivo.value
+      ? carregandoPeriodoFiltro.value
+      : buscaGlobalAtiva.value
+        ? carregandoTodos.value
+        : carregandoMes.value || cacheEntrada.value?.estado === 'CARREGANDO'
     if (ocupado) return 'CARREGANDO'
     if (linhasBase.value.length === 0) {
+      if (periodoFiltroAtivo.value) {
+        return termos.value.length > 0 ? 'VAZIO_BUSCA' : 'VAZIO_PERIODO'
+      }
       if (buscaGlobalAtiva.value) {
         return termos.value.length > 0 ? 'VAZIO_BUSCA' : 'VAZIO_TODOS'
       }
@@ -667,7 +783,17 @@ export function useTabelaMensal(): TabelaMensalApi {
 
   // Paginação volta ao início quando o conjunto muda.
   watch(
-    [ordem, filtros, buscaAplicada, escopo, ano, mes, () => assinaturaFiltroRascunho(filtroEfetivo.value)],
+    [
+      ordem,
+      filtros,
+      buscaAplicada,
+      escopo,
+      ano,
+      mes,
+      inicioPeriodoFiltro,
+      fimPeriodoFiltro,
+      () => assinaturaFiltroRascunho(filtroEfetivo.value),
+    ],
     () => {
       pagina.value = 1
     },
@@ -718,8 +844,19 @@ export function useTabelaMensal(): TabelaMensalApi {
     }
   }
 
+  function aoAlternarInterdicao(evento: Event): void {
+    const alvo = evento.target as HTMLInputElement | null
+    filtros.value = {
+      ...filtros.value,
+      interdicaoVia: alvo?.checked === true ? true : null,
+    }
+  }
+
   function limparFiltros(): void {
     filtros.value = { ...FILTROS_VAZIOS }
+    inicioPeriodoFiltro.value = ''
+    fimPeriodoFiltro.value = ''
+    erroPeriodoFiltro.value = ''
   }
 
   function definirEscopo(novo: EscopoBusca): void {
@@ -789,12 +926,22 @@ export function useTabelaMensal(): TabelaMensalApi {
 
   return {
     ano, mes, pagina, escopo, busca, ordem, filtros,
-    estado, mensagemErro, temFiltro: computed(() => temFiltroAtivo(filtros.value)),
+    estado,
+    mensagemErro,
+    temFiltro: computed(
+      () => temFiltroAtivo(filtros.value) || periodoFiltroInformado.value,
+    ),
+    inicioPeriodoFiltro,
+    fimPeriodoFiltro,
+    periodoFiltroAtivo,
+    periodoFiltroIncompleto,
+    periodoFiltroInvalido,
+    erroPeriodoFiltro,
     linhasPagina, termos, totalPaginas, textoResultados, totalRegistros, rotuloPeriodo,
     statuses: STATUSES_EVENTO, rotulosStatus: ROTULOS_STATUS,
     anos, naturezas, tiposEspaco,
     aoDigitarBusca, aoSelecionarMes, aoSelecionarAno, aoMudarStatus,
-    aoMudarNatureza, aoMudarTipoEspaco, aoAlternarPorte,
+    aoMudarNatureza, aoMudarTipoEspaco, aoAlternarPorte, aoAlternarInterdicao,
     limparFiltros, definirEscopo, cicloOrdenacao, mudarPagina,
     mesAnterior, proximoMes, irParaMes,
     eAdmin, bairros,
@@ -849,6 +996,7 @@ export function useTabelaMensal(): TabelaMensalApi {
     mensagemExportacaoErro: exportacao.mensagemErro,
     imprimindo: exportacao.imprimindo,
     eventosImpressao: exportacao.eventosImpressao,
+    periodoImpressao: exportacao.periodoImpressao,
     abrirPainelExportacao: exportacao.abrirPainel,
     fecharPainelExportacao: exportacao.fecharPainel,
     exportarAgenda: exportacao.exportar,

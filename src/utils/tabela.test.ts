@@ -22,6 +22,7 @@ interface ItemTeste {
   readonly nome: string
   readonly numero: number | null
   readonly status: StatusEvento
+  readonly interdicaoVia?: boolean
 }
 
 function linha(
@@ -120,7 +121,13 @@ describe('filtrarEventos', () => {
   ]
   const itens = linhas.map((l) => ({
     ...l,
-    item: { ...l.item, naturezaId: 'n1', tipoEspacoId: 't1', grandePorte: true },
+    item: {
+      ...l.item,
+      naturezaId: 'n1',
+      tipoEspacoId: 't1',
+      grandePorte: true,
+      interdicaoVia: l.item.id === '1',
+    },
   })) as readonly LinhaTabela<ItemTeste & { naturezaId: string; tipoEspacoId: string; grandePorte: boolean }>[]
 
   it('sem filtros devolve tudo', () => {
@@ -179,6 +186,12 @@ describe('filtrarEventos', () => {
     expect(filtrarEventos(itens, { ...FILTROS_VAZIOS, grandePorte: true })).toHaveLength(2)
     expect(filtrarEventos(itens, { ...FILTROS_VAZIOS, grandePorte: false })).toHaveLength(0)
     expect(filtrarEventos(itens, { ...FILTROS_VAZIOS, grandePorte: null })).toHaveLength(2)
+  })
+
+  it('filtra somente eventos com interdição de via', () => {
+    const r = filtrarEventos(itens, { ...FILTROS_VAZIOS, interdicaoVia: true })
+    expect(r.map((linha) => linha.item.id)).toEqual(['1'])
+    expect(temFiltroAtivo({ ...FILTROS_VAZIOS, interdicaoVia: true })).toBe(true)
   })
 
   it('temFiltroAtivo detecta qualquer grupo ativo', () => {

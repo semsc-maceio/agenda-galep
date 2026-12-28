@@ -13,11 +13,13 @@ import { MESES_PT } from '@/utils/formatacao'
 const {
   ano, mes, pagina, escopo, busca, ordem, filtros,
   estado, mensagemErro, temFiltro,
+  inicioPeriodoFiltro, fimPeriodoFiltro,
+  periodoFiltroAtivo, periodoFiltroIncompleto, periodoFiltroInvalido, erroPeriodoFiltro,
   linhasPagina, termos, totalPaginas, textoResultados, totalRegistros, rotuloPeriodo,
   statuses, rotulosStatus, anos, naturezas, tiposEspaco,
   maximizado, alternarMaximizar,
   aoDigitarBusca, aoSelecionarMes, aoSelecionarAno, aoMudarStatus,
-  aoMudarNatureza, aoMudarTipoEspaco, aoAlternarPorte,
+  aoMudarNatureza, aoMudarTipoEspaco, aoAlternarPorte, aoAlternarInterdicao,
   limparFiltros, definirEscopo, cicloOrdenacao, mudarPagina,
   mesAnterior, proximoMes,
   eAdmin, bairros, eventoAtivo, formularioAberto, detalheAberto, mensagemAcao, tituloModal,
@@ -32,7 +34,7 @@ const {
   alternarSelecao, alternarSelecaoPagina, limparSelecao,
   selecionarAutorizadosDoFiltro, selecionarAutorizadosFimDeSemana, manterApenasAutorizados,
   painelExportacaoAberto, exportando, mensagemExportacao, mensagemExportacaoErro,
-  imprimindo, eventosImpressao,
+  imprimindo, eventosImpressao, periodoImpressao,
   abrirPainelExportacao, fecharPainelExportacao, exportarAgenda,
 } = useTabelaMensal()
 </script>
@@ -182,6 +184,35 @@ const {
           <option v-for="s in statuses" :key="s" :value="s">{{ rotulosStatus[s] }}</option>
         </select>
 
+        <label class="filtro-data">
+          <span>Início</span>
+          <input
+            v-model="inicioPeriodoFiltro"
+            class="filtro filtro-data__campo"
+            type="date"
+            :max="fimPeriodoFiltro || undefined"
+            aria-label="Início do período"
+          />
+        </label>
+
+        <label class="filtro-data">
+          <span>Fim</span>
+          <input
+            v-model="fimPeriodoFiltro"
+            class="filtro filtro-data__campo"
+            type="date"
+            :min="inicioPeriodoFiltro || undefined"
+            aria-label="Fim do período"
+          />
+        </label>
+
+        <p v-if="periodoFiltroIncompleto" class="filtro-periodo__aviso" role="status">
+          Informe as duas datas para filtrar o período.
+        </p>
+        <p v-else-if="periodoFiltroInvalido" class="filtro-periodo__aviso" role="alert">
+          A data inicial deve ser anterior ou igual à data final.
+        </p>
+
         <label class="filtro-porte">
           <input
             type="checkbox"
@@ -191,10 +222,19 @@ const {
           Grande porte
         </label>
 
+        <label class="filtro-porte">
+          <input
+            type="checkbox"
+            :checked="filtros.interdicaoVia === true"
+            @change="aoAlternarInterdicao($event)"
+          />
+          Interdição de via
+        </label>
+
         <button
           v-if="temFiltro"
           type="button"
-          class="limpar-filtros"
+          class="limpar-filtros limpar-filtros--botao"
           @click="limparFiltros"
         >
           Limpar filtros
@@ -261,7 +301,7 @@ const {
         :texto-mostrando="textoResultados"
         :pagina="pagina"
         :total-paginas="totalPaginas"
-        :mensagem-erro="mensagemErro"
+        :mensagem-erro="periodoFiltroAtivo ? erroPeriodoFiltro : mensagemErro"
         :permite-novo="true"
         :rascunho="rascunhoVisao"
         :selecionavel="true"
@@ -306,6 +346,7 @@ const {
     <ExportacaoImpressao
       v-if="imprimindo"
       :eventos="eventosImpressao"
+      :periodo="periodoImpressao"
     />
 
     <Modal
