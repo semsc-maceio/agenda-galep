@@ -359,8 +359,9 @@ const DATA_COM_HORA = /^(\S+)\s+(\d{1,2}:\d{2})$/u
 /**
  * Resolve a montagem: vazio assume o início da primeira ocorrência; HH:MM vale
  * a última ocorrência desse horário até o início da primeira ocorrência;
- * 'dd/mm/aaaa HH:MM' informa outro dia. Montagem posterior ao início da
- * primeira ocorrência é erro.
+ * DD/MM/AAAA usa o horário de início da primeira ocorrência; data e hora
+ * informam um instante exato. Montagem posterior ao início da primeira
+ * ocorrência é erro.
  */
 export function resolverMontagem(texto: string, ctx: ContextoResolucao): MomentoParseado {
   const { ocorrencias, erros } = calcularOcorrencias(ctx.blocos, ctx.padrao, ctx.excecoes)
@@ -385,6 +386,15 @@ export function resolverMontagem(texto: string, ctx: ContextoResolucao): Momento
     return { momento: { texto: t, informado: true, data, minutos: soHora }, erro: null }
   }
 
+  const soData = parseDataBR(t)
+  if (soData !== null) {
+    const minutos = primeira.horario.inicio
+    if (instante(soData, minutos) > inicioPrimeira) {
+      return { momento: null, erro: 'Montagem posterior ao início da primeira ocorrência.' }
+    }
+    return { momento: { texto: t, informado: true, data: soData, minutos }, erro: null }
+  }
+
   const m = DATA_COM_HORA.exec(chaveComparacao(t))
   if (m !== null) {
     const dataISO = parseDataBR(m[1] ?? '')
@@ -400,7 +410,7 @@ export function resolverMontagem(texto: string, ctx: ContextoResolucao): Momento
 
   return {
     momento: null,
-    erro: 'Montagem inválida: informe HH:MM ou DD/MM/AAAA HH:MM.',
+    erro: 'Montagem inválida: informe HH:MM, DD/MM/AAAA ou DD/MM/AAAA HH:MM.',
   }
 }
 
@@ -408,8 +418,9 @@ export function resolverMontagem(texto: string, ctx: ContextoResolucao): Momento
  * Resolve a desmontagem: vazio assume o término da última ocorrência; HH:MM
  * vale a primeira ocorrência desse horário a partir do término da última
  * (ex.: 22:00 ÀS 02:00 com desmontagem 04:00 termina às 04:00 do dia
- * seguinte); 'dd/mm/aaaa HH:MM' informa outro dia. Desmontagem anterior ao
- * término da última ocorrência é erro.
+ * seguinte); DD/MM/AAAA usa o horário de término da última ocorrência; data e
+ * hora informam um instante exato. Desmontagem anterior ao término da última
+ * ocorrência é erro.
  */
 export function resolverDesmontagem(texto: string, ctx: ContextoResolucao): MomentoParseado {
   const { ocorrencias, erros } = calcularOcorrencias(ctx.blocos, ctx.padrao, ctx.excecoes)
@@ -435,6 +446,14 @@ export function resolverDesmontagem(texto: string, ctx: ContextoResolucao): Mome
     return { momento: { texto: t, informado: true, data, minutos: soHora }, erro: null }
   }
 
+  const soData = parseDataBR(t)
+  if (soData !== null) {
+    if (instante(soData, fimResto) < fimUltima) {
+      return { momento: null, erro: 'Desmontagem anterior ao término da última ocorrência.' }
+    }
+    return { momento: { texto: t, informado: true, data: soData, minutos: fimResto }, erro: null }
+  }
+
   const m = DATA_COM_HORA.exec(chaveComparacao(t))
   if (m !== null) {
     const dataISO = parseDataBR(m[1] ?? '')
@@ -450,7 +469,7 @@ export function resolverDesmontagem(texto: string, ctx: ContextoResolucao): Mome
 
   return {
     momento: null,
-    erro: 'Desmontagem inválida: informe HH:MM ou DD/MM/AAAA HH:MM.',
+    erro: 'Desmontagem inválida: informe HH:MM, DD/MM/AAAA ou DD/MM/AAAA HH:MM.',
   }
 }
 

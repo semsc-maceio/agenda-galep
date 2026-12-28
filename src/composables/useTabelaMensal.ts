@@ -12,7 +12,7 @@ import { carregarBairros, carregarNaturezas } from '@/services/importacao-db'
 import { useAuthStore } from '@/stores/auth'
 import { useCacheConflitosStore } from '@/stores/cacheConflitos'
 import { useCacheEventosStore } from '@/stores/cacheEventos'
-import { useEdicaoEventos } from './useEdicaoEventos'
+import { destinoDaDataEvento, useEdicaoEventos } from './useEdicaoEventos'
 import type { DestinoMensagem, ModoEdicao } from './useEdicaoEventos'
 import { useRascunhoTabela } from './useRascunhoTabela'
 import { useMaximizado } from './useMaximizado'
@@ -41,6 +41,7 @@ import {
 } from '@/utils/tabela'
 import { STATUSES_EVENTO } from '@/types/evento'
 import type { Evento, StatusEvento } from '@/types/evento'
+import type { DataISO } from '@/types/tempo'
 import type { Bairro, Natureza } from '@/types/catalogo'
 import type { CampoEvento } from '@/types/formulario'
 import type { RascunhoTabelaVisao } from '@/types/rascunho'
@@ -52,7 +53,6 @@ import type {
   LinhaTabela,
 } from '@/types/tabela'
 import { FILTROS_VAZIOS, FILTRO_RASCUNHO_VAZIO } from '@/types/tabela'
-import type { DataISO } from '@/types/tempo'
 import { indiceDeConflitos, ROTULOS_TIPO_CONFLITO } from '@/utils/kanban'
 
 /**
@@ -119,7 +119,7 @@ export interface TabelaMensalApi {
   abrirDetalheEvento(evento: Evento): void
   editarEventoAtivo(): void
   fecharEdicao(): void
-  aoSalvarEvento(mensagem: string): void
+  aoSalvarEvento(mensagem: string, primeiraData?: DataISO): void
   aoExcluirEvento(mensagem: string): void
   limparMensagem(): void
   // Linha de rascunho na tabela (RF-2.3)
@@ -366,6 +366,18 @@ export function useTabelaMensal(): TabelaMensalApi {
       void cacheConflitos.carregar(ano.value, mes.value).catch(() => undefined)
     },
   })
+
+  function aoSalvarEvento(mensagem: string, primeiraData?: DataISO): void {
+    const destino = destinoDaDataEvento(primeiraData, ano.value, mes.value)
+    if (destino === null) {
+      edicao.aoSalvo(mensagem)
+      return
+    }
+    edicao.aoSalvo(
+      `Evento salvo em ${formatarMesAno(destino.mes, destino.ano)}.`,
+      destino,
+    )
+  }
 
   // -------------------------------------------------------------------------
   // Linha de rascunho da tabela (RF-2.3): vive fora do pipeline de dados
@@ -796,7 +808,7 @@ export function useTabelaMensal(): TabelaMensalApi {
     abrirDetalheEvento: edicao.abrirDetalhe,
     editarEventoAtivo: edicao.editar,
     fecharEdicao: edicao.fechar,
-    aoSalvarEvento: edicao.aoSalvo,
+    aoSalvarEvento,
     aoExcluirEvento: edicao.aoExcluido,
     limparMensagem: edicao.limparMensagem,
     rascunhoAtivo: rascunho.ativo,

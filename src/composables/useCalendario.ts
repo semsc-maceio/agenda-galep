@@ -6,7 +6,7 @@ import { carregarBairros, carregarNaturezas } from '@/services/importacao-db'
 import { useAuthStore } from '@/stores/auth'
 import { useCacheConflitosStore } from '@/stores/cacheConflitos'
 import { useCacheEventosStore, type EntradaCache } from '@/stores/cacheEventos'
-import { useEdicaoEventos } from './useEdicaoEventos'
+import { destinoDaDataEvento, useEdicaoEventos } from './useEdicaoEventos'
 import type { DestinoMensagem, ModoEdicao } from './useEdicaoEventos'
 import { useMaximizado } from './useMaximizado'
 import type { DiaCalendario, MarcadorStatus, ResumoDia } from '@/types/calendario'
@@ -98,7 +98,7 @@ export interface CalendarioApi {
   abrirDetalheEvento(evento: Evento): void
   editarEventoAtivo(): void
   fecharEdicao(): void
-  aoSalvarEvento(mensagem: string): void
+  aoSalvarEvento(mensagem: string, primeiraData?: DataISO): void
   aoExcluirEvento(mensagem: string): void
   limparMensagem(): void
   /** Chamado quando a linha de rascunho do dia grava um evento (RF-2.3). */
@@ -548,6 +548,18 @@ export function useCalendario(): CalendarioApi {
     },
   })
 
+  function aoSalvarEvento(mensagem: string, primeiraData?: DataISO): void {
+    const destino = destinoDaDataEvento(primeiraData, ano.value, mes.value)
+    if (destino === null) {
+      edicao.aoSalvo(mensagem)
+      return
+    }
+    edicao.aoSalvo(
+      `Evento salvo em ${formatarMesAno(destino.mes, destino.ano)}.`,
+      destino,
+    )
+  }
+
   const eAdmin = computed<boolean>(() => auth.eAdmin)
 
   const tituloModal = computed<string>(() => {
@@ -653,7 +665,7 @@ export function useCalendario(): CalendarioApi {
     abrirDetalheEvento,
     editarEventoAtivo: edicao.editar,
     fecharEdicao: edicao.fechar,
-    aoSalvarEvento: edicao.aoSalvo,
+    aoSalvarEvento,
     aoExcluirEvento: edicao.aoExcluido,
     limparMensagem: edicao.limparMensagem,
     aoCriadoNoDia,

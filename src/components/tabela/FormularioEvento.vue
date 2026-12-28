@@ -237,14 +237,16 @@ const temImpedimentoOuPrevisto = computed(
             id="campo-montagemTexto"
             :value="campos.montagemTexto"
             type="text"
-            placeholder="HH:MM ou DD/MM/AAAA HH:MM"
+            placeholder="HH:MM ou DD/MM/AAAA"
             autocomplete="off"
             :aria-invalid="erroDe('montagemTexto') !== ''"
             :aria-describedby="erroDe('montagemTexto') !== '' ? 'erro-montagemTexto' : undefined"
             @input="aoEditarCampo('montagemTexto', $event)"
             @blur="aoSairCampo('montagemTexto')"
           />
-          <small class="campo__dica">Vazio: assume o início da primeira ocorrência.</small>
+          <small class="campo__dica">
+            Aceita HH:MM, DD/MM/AAAA ou DD/MM/AAAA HH:MM. Sem hora, usa o início da primeira ocorrência.
+          </small>
           <small v-if="erroDe('montagemTexto')" id="erro-montagemTexto" class="campo__erro">
             {{ erroDe('montagemTexto') }}
           </small>
@@ -256,14 +258,16 @@ const temImpedimentoOuPrevisto = computed(
             id="campo-desmontagemTexto"
             :value="campos.desmontagemTexto"
             type="text"
-            placeholder="HH:MM ou DD/MM/AAAA HH:MM"
+            placeholder="HH:MM ou DD/MM/AAAA"
             autocomplete="off"
             :aria-invalid="erroDe('desmontagemTexto') !== ''"
             :aria-describedby="erroDe('desmontagemTexto') !== '' ? 'erro-desmontagemTexto' : undefined"
             @input="aoEditarCampo('desmontagemTexto', $event)"
             @blur="aoSairCampo('desmontagemTexto')"
           />
-          <small class="campo__dica">Vazio: assume o término da última ocorrência.</small>
+          <small class="campo__dica">
+            Aceita HH:MM, DD/MM/AAAA ou DD/MM/AAAA HH:MM. Sem hora, usa o término da última ocorrência.
+          </small>
           <small v-if="erroDe('desmontagemTexto')" id="erro-desmontagemTexto" class="campo__erro">
             {{ erroDe('desmontagemTexto') }}
           </small>

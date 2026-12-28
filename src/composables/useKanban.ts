@@ -12,6 +12,7 @@ import { useAuthStore } from '@/stores/auth'
 import { useCacheConflitosStore } from '@/stores/cacheConflitos'
 import { useCacheEventosStore } from '@/stores/cacheEventos'
 import { useEdicaoEventos } from './useEdicaoEventos'
+import type { DataISO } from '@/types/tempo'
 import type { Evento } from '@/types/evento'
 import type { EventoConflitanteResumo, GrupoConflito } from '@/types/conflito'
 import type { Bairro, Natureza } from '@/types/catalogo'
@@ -130,7 +131,7 @@ export interface KanbanApi {
   abrirDetalhe(evento: EventoConflitanteResumo): void
   editarEventoAtivo(): void
   fecharEdicao(): void
-  aoSalvarEvento(mensagem: string): void
+  aoSalvarEvento(mensagem: string, primeiraData?: DataISO): void
   aoExcluirEvento(mensagem: string): void
   limparMensagem(): void
 }
@@ -670,6 +671,10 @@ export function useKanban(): KanbanApi {
     },
   })
 
+  function aoSalvarEvento(mensagem: string): void {
+    edicao.aoSalvo(mensagem)
+  }
+
   async function abrirDetalhe(evento: EventoConflitanteResumo): Promise<void> {
     const entrada = cacheEventos.entradaDe(ano.value, mes.value)
     const noCache = entrada?.dados?.eventos.find((e) => e.id === evento.id)
@@ -719,7 +724,7 @@ export function useKanban(): KanbanApi {
     abrirDetalhe,
     editarEventoAtivo: edicao.editar,
     fecharEdicao: edicao.fechar,
-    aoSalvarEvento: edicao.aoSalvo,
+    aoSalvarEvento,
     aoExcluirEvento: edicao.aoExcluido,
     limparMensagem: edicao.limparMensagem,
   }

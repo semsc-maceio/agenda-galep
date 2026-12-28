@@ -1,5 +1,6 @@
 import { computed, onScopeDispose, ref, type ComputedRef, type Ref } from 'vue'
 import type { Evento } from '@/types/evento'
+import type { DataISO } from '@/types/tempo'
 
 /**
  * Orquestração dos modais de evento na TabelaView: novo evento, detalhe e
@@ -13,6 +14,20 @@ export type ModoEdicao = 'FECHADO' | 'FORMULARIO' | 'DETALHE'
 export interface DestinoMensagem {
   readonly ano: number
   readonly mes: number
+}
+
+export function destinoDaDataEvento(
+  data: DataISO | undefined,
+  anoAtual: number,
+  mesAtual: number,
+): DestinoMensagem | null {
+  if (data === undefined) return null
+  const [anoTexto, mesTexto] = data.split('-')
+  const ano = Number(anoTexto)
+  const mes = Number(mesTexto)
+  if (!Number.isInteger(ano) || !Number.isInteger(mes) || mes < 1 || mes > 12) return null
+  if (ano === anoAtual && mes === mesAtual) return null
+  return { ano, mes }
 }
 
 export interface EdicaoEventosOpcoes {
@@ -31,7 +46,7 @@ export interface EdicaoEventosApi {
   abrirDetalhe(evento: Evento): void
   editar(): void
   fechar(): void
-  aoSalvo(mensagem: string): void
+  aoSalvo(mensagem: string, destino?: DestinoMensagem | null): void
   aoExcluido(mensagem: string): void
   notificar(texto: string, destino?: DestinoMensagem | null): void
   limparMensagem(): void
@@ -84,9 +99,9 @@ export function useEdicaoEventos(opcoes: EdicaoEventosOpcoes): EdicaoEventosApi 
     eventoAtivo.value = null
   }
 
-  function aoSalvo(texto: string): void {
+  function aoSalvo(texto: string, novoDestino: DestinoMensagem | null = null): void {
     fechar()
-    notificar(texto)
+    notificar(texto, novoDestino)
     opcoes.aoConcluir()
   }
 

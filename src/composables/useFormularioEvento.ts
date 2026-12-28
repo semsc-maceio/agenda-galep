@@ -7,6 +7,7 @@ import type { ImpedimentoPrevisto } from '@/services/eventos-mutacoes'
 import type { Bairro, Natureza } from '@/types/catalogo'
 import { STATUSES_EVENTO } from '@/types/evento'
 import type { Evento } from '@/types/evento'
+import type { DataISO } from '@/types/tempo'
 import type {
   CampoEvento,
   CamposEvento,
@@ -46,7 +47,7 @@ export interface FormularioEventoProps {
 }
 
 export interface FormularioEventoEmits {
-  (e: 'salvo', mensagem: string): void
+  (e: 'salvo', mensagem: string, primeiraData?: DataISO): void
   (e: 'cancelar'): void
 }
 
@@ -357,10 +358,10 @@ export function useFormularioEvento(
       }
       if (props.evento === null) {
         await criarEvento(campos.value)
-        emit('salvo', 'Evento criado com sucesso.')
+        emit('salvo', 'Evento criado com sucesso.', validacao.value.ocorrencias[0]?.data)
       } else {
         await atualizarEvento(props.evento.id, campos.value)
-        emit('salvo', 'Evento atualizado com sucesso.')
+        emit('salvo', 'Evento atualizado com sucesso.', validacao.value.ocorrencias[0]?.data)
       }
     } catch (e) {
       if (e instanceof ErroImpedimento) {

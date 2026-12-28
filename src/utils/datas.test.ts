@@ -168,6 +168,31 @@ describe('resolução de montagem e desmontagem', () => {
     expect(r.momento).toEqual({ texto: '14:00', informado: true, data: '2027-01-31', minutos: 840 })
   })
 
+  it('montagem só com data usa o horário do início da primeira ocorrência', () => {
+    const r = resolverMontagem('30/01/2027', ctx)
+    expect(r.momento).toEqual({
+      texto: '30/01/2027',
+      informado: true,
+      data: '2027-01-30',
+      minutos: 1320,
+    })
+  })
+
+  it('desmontagem só com data usa o horário do término da última ocorrência', () => {
+    const r = resolverDesmontagem('01/02/2027', ctx)
+    expect(r.momento).toEqual({
+      texto: '01/02/2027',
+      informado: true,
+      data: '2027-02-01',
+      minutos: 120,
+    })
+  })
+
+  it('data isolada ainda respeita a ordem em relação ao evento', () => {
+    expect(resolverMontagem('01/02/2027', ctx).erro).toContain('posterior')
+    expect(resolverDesmontagem('31/01/2027', ctx).erro).toContain('anterior')
+  })
+
   it('montagem posterior ao início é erro', () => {
     expect(resolverMontagem('31/01/2027 23:00', ctx).erro).toContain('posterior')
   })
