@@ -21,7 +21,7 @@ function formatarNumero(valor: number): string {
 }
 
 const {
-  ano, mes, status, naturezaId, buscaBairro, bairrosSelecionados,
+  ano, mes, dataInicio, dataFim, status, naturezaId, buscaBairro, bairrosSelecionados,
   apenasInterdicao, apenasGrandePorte,
   anos, meses, naturezas, bairrosComSelecao,
   estado, mensagemErro,
@@ -29,7 +29,8 @@ const {
   contagensMapa, nomesMapa, maximoMapa, faixasMapa,
   rotuloPeriodoMapa, rotuloNoMes, periodo7Dias, semBairro,
   maximizado, alternarMaximizar,
-  selecionarAno, selecionarMes, selecionarStatus, selecionarNatureza,
+  selecionarAno, selecionarMes, atualizarDataInicio, atualizarDataFim,
+  selecionarStatus, selecionarNatureza,
   buscarBairro, alternarBairro, limparFiltros, recarregar, irParaTabela,
   alternarInterdicao, alternarGrandePorte,
   // Marco 15
@@ -236,6 +237,8 @@ const iconeMapa = `
       :ano="ano"
       :meses="meses"
       :mes="mes"
+      :data-inicio="dataInicio"
+      :data-fim="dataFim"
       :status="status"
       :natureza-id="naturezaId"
       :naturezas="naturezas"
@@ -245,6 +248,8 @@ const iconeMapa = `
       :apenas-grande-porte="apenasGrandePorte"
       @selecionar-ano="selecionarAno"
       @selecionar-mes="selecionarMes"
+      @atualizar-data-inicio="atualizarDataInicio"
+      @atualizar-data-fim="atualizarDataFim"
       @selecionar-status="selecionarStatus"
       @selecionar-natureza="selecionarNatureza"
       @atualizar-busca="buscarBairro"

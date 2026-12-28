@@ -195,6 +195,8 @@ function parametrosRpcDashboard(filtros: FiltrosDashboard): Record<string, unkno
   return {
     p_ano: filtros.ano,
     p_mes: filtros.mes,
+    p_data_inicio: filtros.dataInicio,
+    p_data_fim: filtros.dataFim,
     p_bairros: filtros.bairros.length > 0 ? [...filtros.bairros] : null,
     p_status: filtros.status === '' ? null : filtros.status,
     p_natureza: filtros.naturezaId === '' ? null : filtros.naturezaId,

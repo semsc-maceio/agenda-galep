@@ -5,6 +5,7 @@
 
 import { describe, expect, it, vi, beforeEach, afterEach } from 'vitest'
 import { setActivePinia, createPinia } from 'pinia'
+import { nextTick } from 'vue'
 
 // Mock dos módulos externos antes de importar useDashboard
 vi.mock('@/services/dashboard', () => ({
@@ -271,11 +272,40 @@ describe('useDashboard — filtros booleanos combinados', () => {
     expect(dashboard.filtrosDashboard.value).toEqual({
       ano: new Date().getFullYear(),
       mes: null,
+      dataInicio: null,
+      dataFim: null,
       bairros: [],
       status: '',
       naturezaId: '',
       apenasInterdicao: true,
       apenasGrandePorte: true,
     })
+  })
+
+  it('aplica período customizado aos dois dashboards após informar as duas datas', async () => {
+    const dashboard = useDashboard()
+
+    dashboard.atualizarDataInicio({ target: { value: '2026-12-28' } } as unknown as Event)
+    await nextTick()
+    await vi.runAllTimersAsync()
+    expect(dashboard.filtrosDashboard.value.dataInicio).toBeNull()
+
+    dashboard.atualizarDataFim({ target: { value: '2027-01-04' } } as unknown as Event)
+    await nextTick()
+    await vi.runAllTimersAsync()
+
+    expect(dashboard.filtrosDashboard.value).toMatchObject({
+      dataInicio: '2026-12-28',
+      dataFim: '2027-01-04',
+      ano: new Date().getFullYear(),
+      mes: null,
+    })
+    expect(carregarDashboard).toHaveBeenLastCalledWith(
+      expect.objectContaining({
+        dataInicio: '2026-12-28',
+        dataFim: '2027-01-04',
+      }),
+    )
+    expect(dashboard.rotuloPeriodoMapa.value).toBe('28/12/2026 a 04/01/2027')
   })
 })

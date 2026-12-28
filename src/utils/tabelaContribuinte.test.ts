@@ -54,6 +54,8 @@ function ocorrencia(data: string): Ocorrencia {
 const FILTROS_VAZIOS: FiltrosDashboard = {
   ano: null,
   mes: null,
+  dataInicio: null,
+  dataFim: null,
   bairros: [],
   status: '',
   naturezaId: '',
@@ -88,6 +90,32 @@ describe('montarLinhasContribuinte', () => {
     )
     expect(linhas.map((linha) => linha.item.id)).toEqual(['e2'])
     expect(linhas[0]?.indicadores).toEqual([])
+  })
+
+  it('respeita o intervalo customizado de datas no lugar do ano e mês', () => {
+    const e = evento({ id: 'e-periodo' })
+    const mapa = new Map([
+      ['e-periodo', [
+        ocorrencia('2026-12-27'),
+        ocorrencia('2026-12-28'),
+        ocorrencia('2027-01-04'),
+        ocorrencia('2027-01-05'),
+      ]],
+    ])
+
+    const [linha] = montarLinhasContribuinte(
+      [e],
+      mapa,
+      filtros({
+        ano: 2026,
+        mes: 2,
+        dataInicio: '2026-12-28',
+        dataFim: '2027-01-04',
+      }),
+    )
+
+    expect(linha?.valorData).toBe(diasDesdeEpoca('2026-12-28'))
+    expect(linha?.indicadores).toEqual([{ tipo: 'N_DATAS', texto: '2 datas' }])
   })
 
   it('aplica status, natureza, porte e interdição do dashboard', () => {

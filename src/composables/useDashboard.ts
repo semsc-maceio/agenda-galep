@@ -56,6 +56,8 @@ const ANO_MINIMO = 1970
 export interface DashboardApi {
   readonly ano: Ref<number | null>
   readonly mes: Ref<number | null>
+  readonly dataInicio: Ref<string>
+  readonly dataFim: Ref<string>
   readonly bairrosSelecionados: Ref<string[]>
   readonly status: Ref<StatusEvento | ''>
   readonly naturezaId: Ref<string>
@@ -91,6 +93,8 @@ export interface DashboardApi {
   readonly catalogoSemPoligono: ComputedRef<readonly string[]>
   selecionarAno(evento: Event): void
   selecionarMes(evento: Event): void
+  atualizarDataInicio(evento: Event): void
+  atualizarDataFim(evento: Event): void
   alternarBairro(chave: string): void
   selecionarStatus(evento: Event): void
   selecionarNatureza(evento: Event): void
@@ -165,6 +169,10 @@ export function useDashboard(): DashboardApi {
 
   const ano = ref<number | null>(anoCorrente)
   const mes = ref<number | null>(null)
+  const dataInicio = ref('')
+  const dataFim = ref('')
+  const dataInicioAplicada = ref<string | null>(null)
+  const dataFimAplicada = ref<string | null>(null)
   const bairrosSelecionados = ref<string[]>([])
   const status = ref<StatusEvento | ''>('')
   const naturezaId = ref<string>('')
@@ -183,6 +191,8 @@ export function useDashboard(): DashboardApi {
   const filtrosDashboard = computed<FiltrosDashboard>(() => ({
     ano: ano.value,
     mes: mes.value,
+    dataInicio: dataInicioAplicada.value,
+    dataFim: dataFimAplicada.value,
     bairros: bairrosSelecionados.value,
     status: status.value,
     naturezaId: naturezaId.value,
@@ -252,6 +262,18 @@ export function useDashboard(): DashboardApi {
   }
 
   watch([ano, mes, bairrosSelecionados, status, naturezaId, apenasInterdicao, apenasGrandePorte], agendar)
+  watch([dataInicio, dataFim], ([inicio, fim]) => {
+    if (inicio === '' && fim === '') {
+      dataInicioAplicada.value = null
+      dataFimAplicada.value = null
+    } else if (inicio !== '' && fim !== '' && inicio <= fim) {
+      dataInicioAplicada.value = inicio
+      dataFimAplicada.value = fim
+    } else {
+      return
+    }
+    agendar()
+  })
 
   const bairrosComSelecao = computed<readonly BairroFiltro[]>(() => {
     const busca = chaveComparacao(buscaBairro.value)
@@ -309,6 +331,13 @@ export function useDashboard(): DashboardApi {
   const faixasMapa = computed<readonly FaixaEscala[]>(() => faixasRelativas(maximoMapa.value))
 
   const rotuloPeriodoMapa = computed<string>(() => {
+    const inicioAplicado = dataInicioAplicada.value
+    const fimAplicado = dataFimAplicada.value
+    if (inicioAplicado !== null && fimAplicado !== null) {
+      const formatarData = (data: string): string =>
+        `${data.slice(8, 10)}/${data.slice(5, 7)}/${data.slice(0, 4)}`
+      return `${formatarData(inicioAplicado)} a ${formatarData(fimAplicado)}`
+    }
     if (ano.value === null) return 'Todos os anos'
     if (mes.value === null) return `Ano de ${ano.value}`
     return `${MESES_PT[mes.value - 1] ?? ''} de ${ano.value}`
@@ -360,6 +389,14 @@ export function useDashboard(): DashboardApi {
     if (valor === 'todos') { mes.value = null; return }
     const numero = Number(valor)
     if (Number.isInteger(numero) && numero >= 1 && numero <= 12) mes.value = numero
+  }
+
+  function atualizarDataInicio(evento: Event): void {
+    dataInicio.value = (evento.target as HTMLInputElement | null)?.value ?? ''
+  }
+
+  function atualizarDataFim(evento: Event): void {
+    dataFim.value = (evento.target as HTMLInputElement | null)?.value ?? ''
   }
 
   function alternarBairro(chave: string): void {
@@ -414,6 +451,8 @@ export function useDashboard(): DashboardApi {
   function limparFiltros(): void {
     ano.value = new Date().getFullYear()
     mes.value = null
+    dataInicio.value = ''
+    dataFim.value = ''
     bairrosSelecionados.value = []
     status.value = ''
     naturezaId.value = ''
@@ -505,7 +544,7 @@ export function useDashboard(): DashboardApi {
   void carregar()
 
   return {
-    ano, mes, bairrosSelecionados, status, naturezaId, buscaBairro,
+    ano, mes, dataInicio, dataFim, bairrosSelecionados, status, naturezaId, buscaBairro,
     apenasInterdicao, apenasGrandePorte,
     anos, anosCarregando, meses: MESES_PT, naturezas, bairrosComSelecao,
     dados, estado, mensagemErro,
@@ -514,7 +553,8 @@ export function useDashboard(): DashboardApi {
     rotuloNoMes, periodo7Dias, semBairro,
     eAdmin, catalogoSemPoligono,
     maximizado, alternarMaximizar,
-    selecionarAno, selecionarMes, alternarBairro, selecionarStatus, selecionarNatureza,
+    selecionarAno, selecionarMes, atualizarDataInicio, atualizarDataFim,
+    alternarBairro, selecionarStatus, selecionarNatureza,
     buscarBairro, limparFiltros, recarregar, irParaTabela,
     alternarInterdicao, alternarGrandePorte,
     // Marco 15

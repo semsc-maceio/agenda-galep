@@ -21,6 +21,9 @@ export function montarLinhasContribuinte(
       ? `${filtros.ano}-${String(filtros.mes).padStart(2, '0')}-`
       : null
   const prefixoPeriodo = prefixoMes ?? prefixoAno
+  const temPeriodoCustomizado = filtros.dataInicio !== null && filtros.dataFim !== null
+  const dataInicio = filtros.dataInicio
+  const dataFim = filtros.dataFim
   const chavesBairro = filtros.bairros
 
   const linhas: LinhaTabela<Evento>[] = []
@@ -33,7 +36,12 @@ export function montarLinhasContribuinte(
 
     const todasOcorrencias = ocorrencias.get(evento.id) ?? []
     let ocorrenciasPeriodo = todasOcorrencias
-    if (prefixoPeriodo !== null) {
+    if (temPeriodoCustomizado && dataInicio !== null && dataFim !== null) {
+      ocorrenciasPeriodo = todasOcorrencias.filter((ocorrencia) =>
+        ocorrencia.data >= dataInicio && ocorrencia.data <= dataFim,
+      )
+      if (ocorrenciasPeriodo.length === 0) continue
+    } else if (prefixoPeriodo !== null) {
       ocorrenciasPeriodo = todasOcorrencias.filter((ocorrencia) =>
         ocorrencia.data.startsWith(prefixoPeriodo),
       )
@@ -42,7 +50,7 @@ export function montarLinhasContribuinte(
 
     const primeiraData = menorData(ocorrenciasPeriodo) ?? evento.primeiraData
     const indicadores: IndicadorLinha[] =
-      prefixoPeriodo !== null && ocorrenciasPeriodo.length > 1
+      (prefixoPeriodo !== null || temPeriodoCustomizado) && ocorrenciasPeriodo.length > 1
         ? [{ tipo: 'N_DATAS', texto: `${ocorrenciasPeriodo.length} datas` }]
         : []
 

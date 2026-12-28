@@ -163,6 +163,10 @@ export interface FiltrosDashboard {
   readonly ano: number | null
   /** Mês do seletor; null = todos os meses do ano. */
   readonly mes: number | null
+  /** Data inicial do período customizado; null = usar ano/mês. */
+  readonly dataInicio: string | null
+  /** Data final inclusiva do período customizado; null = usar ano/mês. */
+  readonly dataFim: string | null
   /** Chaves (BAIRRO) dos bairros selecionados; vazio = todos. */
   readonly bairros: readonly string[]
   /** Status selecionado; '' = todos. */

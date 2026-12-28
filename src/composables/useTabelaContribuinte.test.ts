@@ -67,6 +67,8 @@ function ocorrencia(data: string): Ocorrencia {
 const FILTROS: FiltrosDashboard = {
   ano: 2026,
   mes: null,
+  dataInicio: null,
+  dataFim: null,
   bairros: [],
   status: '',
   naturezaId: '',
