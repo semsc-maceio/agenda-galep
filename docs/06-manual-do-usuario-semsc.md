@@ -6,7 +6,7 @@
 
 ## Consulta e cadastro
 
-Use Calendário para navegar por dias, Tabela para pesquisar/filtrar e abrir detalhes, e Dashboard para indicadores e mapa por bairro. Para criar ou editar, informe os campos administrativos, datas e horários no formato solicitado. O sistema valida datas, horários, montagem/desmontagem e normaliza dados ao gravar. Excluir pela interface é exclusão lógica: o evento deixa as visões, mas preserva trilha.
+Use Calendário para navegar por dias, Tabela para pesquisar/filtrar e abrir detalhes, e Dashboard para indicadores e mapa por bairro. Nos dashboards, informe as duas datas para analisar um período específico; o intervalo substitui o recorte de ano/mês, mas combina com os demais filtros. Se deixar as datas vazias, os seletores de ano e mês continuam valendo. Na Tabela, informe início e fim para filtrar ocorrências em qualquer período, inclusive entre meses; deixe as datas vazias para manter o escopo mensal ou “Todos”. Para criar ou editar, informe os campos administrativos, datas e horários no formato solicitado. O sistema valida datas, horários, montagem/desmontagem e normaliza dados ao gravar. Excluir pela interface é exclusão lógica: o evento deixa as visões, mas preserva trilha.
 
 Antes de salvar, analise três avisos: conflito previsto no bairro, grafia de local parecida e impedimento. Aviso de local parecido exige conferência do responsável; impedimento ativo bloqueia o salvamento/autorizar quando há sobreposição.
 
@@ -22,4 +22,4 @@ Mantenha os catálogos com nomes consistentes. Altere tipos de espaço com cuida
 
 ## Exportação oficial de sexta-feira
 
-Na Tabela, marque eventos ou use “autorizados do filtro”/“autorizados de sexta a domingo”. Revise o alerta para itens não autorizados e mantenha apenas autorizados quando a pauta exigir. Escolha Excel para `.xlsx` institucional, impressão/PDF para A4 paisagem ou resumo copiável. Trate o arquivo como documento de trabalho institucional: não encaminhe dados pessoais fora da finalidade administrativa. A exportação deixa trilha de auditoria.
+Na Tabela, marque eventos ou use “autorizados do filtro”/“autorizados de sexta a domingo”. No modal de exportação, deixe as datas vazias para exportar a seleção atual ou informe o início e o fim do período para incluir todos os processos e status, sem considerar filtros da tabela. Revise o alerta para itens não autorizados e mantenha apenas autorizados quando a pauta exigir na exportação da seleção. Escolha Excel para `.xlsx` institucional, impressão/PDF para A4 paisagem ou resumo copiável. Trate o arquivo como documento de trabalho institucional: não encaminhe dados pessoais fora da finalidade administrativa. A exportação deixa trilha de auditoria.
