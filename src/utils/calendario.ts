@@ -192,7 +192,7 @@ export function filtrarEventosPorVisualizacao(
     switch (visualizacao) {
       case 'capelinha':
         return contemTermo(nome, ['CAPELINHA'])
-          && contemTermo(local, ['CAPELINHA DO JARAGUA', 'CAPELINHA JARAGUA'])
+          || contemTermo(local, ['CAPELINHA DO JARAGUA', 'CAPELINHA JARAGUA'])
       case 'shows':
         return !nomeCarnavalesco
           && !naturezaCarnavalesca
