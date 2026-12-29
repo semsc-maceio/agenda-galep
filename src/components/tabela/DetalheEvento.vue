@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import StatusBadge from '@/components/tabela/StatusBadge.vue'
+import Modal from '@/components/ui/Modal.vue'
 import { useDetalheEvento } from '@/composables/useDetalheEvento'
 import type { DetalheEventoProps, DetalheEventoEmits } from '@/composables/useDetalheEvento'
 
@@ -9,8 +10,11 @@ const emit = defineEmits<DetalheEventoEmits>()
 const {
   secoes, historico, historicoCarregando,
   conflito, rotuloConflito, classeConflito, abrirConflito,
-  confirmandoExclusao, excluindo, erro,
-  pedirExclusao, cancelarExclusao, confirmarExclusao, editar, fechar,
+  confirmandoExclusao, excluindo, exportando,
+  solicitandoNumeroAlvara, numeroAlvara, erroAlvara, erro,
+  pedirExclusao, cancelarExclusao, confirmarExclusao,
+  abrirExportacaoAlvara, cancelarExportacaoAlvara, confirmarExportacaoAlvara,
+  exportarDeclaracao, editar, fechar,
 } = useDetalheEvento(props, emit)
 </script>
 
@@ -89,7 +93,29 @@ const {
     </div>
 
     <footer class="detalhe__acoes">
-      <button type="button" class="botao botao--secundario" @click="fechar">Fechar</button>
+      <div class="detalhe__acoes-documentos">
+        <button type="button" class="botao botao--secundario" @click="fechar">Fechar</button>
+        <template v-if="eAdmin">
+          <button
+            type="button"
+            class="botao botao--secundario"
+            :disabled="exportando !== null"
+            title="Gerar o alvará de autorização em .docx"
+            @click="abrirExportacaoAlvara"
+          >
+            {{ exportando === 'ALVARA' ? 'Gerando alvará…' : 'Exportar alvará' }}
+          </button>
+          <button
+            type="button"
+            class="botao botao--secundario"
+            :disabled="exportando !== null"
+            title="Gerar a declaração em .docx assinada por você"
+            @click="exportarDeclaracao"
+          >
+            {{ exportando === 'DECLARACAO' ? 'Gerando declaração…' : 'Exportar declaração' }}
+          </button>
+        </template>
+      </div>
       <div class="detalhe__acoes-principais">
         <button
           v-if="eAdmin"
@@ -102,5 +128,50 @@ const {
         <button type="button" class="botao botao--primario" @click="editar">Editar evento</button>
       </div>
     </footer>
+
+    <Modal
+      v-if="solicitandoNumeroAlvara"
+      titulo="Exportar alvará"
+      largura="460px"
+      :nivel="2"
+      @fechar="cancelarExportacaoAlvara"
+    >
+      <form class="perfil-form" @submit.prevent="confirmarExportacaoAlvara">
+        <p class="admin-secao__dica">
+          Informe o número do alvará liberado pela prefeitura para este processo. O ano vigente
+          será acrescentado automaticamente ao final (ex.: 1419 → 1419/2026). A numeração será
+          usada no alvará de autorização e no termo de compromisso.
+        </p>
+        <p v-if="erroAlvara.length > 0" class="admin-secao__erro" role="alert">
+          {{ erroAlvara }}
+        </p>
+        <label class="admin-form__campo">
+          <span class="admin-form__rotulo">Número do alvará</span>
+          <input
+            v-model="numeroAlvara"
+            class="admin-input"
+            type="text"
+            placeholder="Ex.: 1419"
+            autocomplete="off"
+            data-foco-inicial
+            :disabled="exportando === 'ALVARA'"
+            required
+          />
+        </label>
+        <div class="perfil-form__acoes">
+          <button
+            type="button"
+            class="botao botao--secundario"
+            :disabled="exportando === 'ALVARA'"
+            @click="cancelarExportacaoAlvara"
+          >
+            Cancelar
+          </button>
+          <button type="submit" class="botao botao--primario" :disabled="exportando === 'ALVARA'">
+            {{ exportando === 'ALVARA' ? 'Gerando…' : 'Confirmar' }}
+          </button>
+        </div>
+      </form>
+    </Modal>
   </div>
 </template>

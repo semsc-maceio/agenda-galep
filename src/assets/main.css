@@ -1868,6 +1868,12 @@ mark.destaque {
   border-top: 1px solid #eef0f3;
 }
 
+.detalhe__acoes-documentos {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
 .detalhe__acoes-principais {
   display: flex;
   gap: 8px;

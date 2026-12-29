@@ -55,6 +55,26 @@ export function registrarAcessoEvento(
 
 export type FormatoExportacao = 'XLSX' | 'PDF' | 'RESUMO'
 
+/** Auditoria da exportação de documentos do processo (alvará/declaração). */
+export function registrarExportacaoDocumento(
+  eventoId: string,
+  usuarioId: string,
+  documento: 'ALVARA' | 'DECLARACAO',
+): void {
+  if (usuarioId.length === 0) return
+  void supabase
+    .from('auditoria_acesso')
+    .insert({
+      evento_id: eventoId,
+      usuario_id: usuarioId,
+      acao: `EXPORTAR_DOCUMENTO_${documento}`,
+    })
+    .then(
+      () => undefined,
+      () => undefined,
+    )
+}
+
 /**
  * Auditoria da exportação institucional (LGPD, Art. 46): o arquivo leva o
  * nome do responsável para fora da SEMSC, então cada evento incluído recebe

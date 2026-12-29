@@ -1,13 +1,22 @@
 import { computed, ref, watch, type ComputedRef, type Ref } from 'vue'
 import { useRouter } from 'vue-router'
-import { carregarAutoria, registrarAcessoEvento, type AutoriaEvento } from '@/services/auditoria'
+import {
+  carregarAutoria,
+  registrarAcessoEvento,
+  registrarExportacaoDocumento,
+  type AutoriaEvento,
+} from '@/services/auditoria'
+import { carregarDiretoresAlvara } from '@/services/admin'
 import { carregarHistorico } from '@/services/conflitos'
+import { baixarDocumento, gerarAlvara, gerarDeclaracao } from '@/services/documentos'
 import { excluirEvento } from '@/services/eventos-mutacoes'
+import { carregarMeuPerfil } from '@/services/perfil'
 import { useAuthStore } from '@/stores/auth'
 import { useCacheConflitosStore } from '@/stores/cacheConflitos'
 import type { Evento } from '@/types/evento'
 import { indiceDeConflitos, ROTULOS_TIPO_CONFLITO, type ConflitoDoEvento } from '@/utils/kanban'
 import { adicionarDias } from '@/utils/datas'
+import { validarNumeroAlvara, type TipoDocumento } from '@/utils/documentos'
 import { formatarDataBR, formatarHora } from '@/utils/formatacao'
 
 /**
@@ -68,10 +77,18 @@ export interface DetalheEventoApi {
   abrirConflito(): void
   readonly confirmandoExclusao: Ref<boolean>
   readonly excluindo: Ref<boolean>
+  readonly exportando: Ref<TipoDocumento | null>
+  readonly solicitandoNumeroAlvara: Ref<boolean>
+  readonly numeroAlvara: Ref<string>
+  readonly erroAlvara: Ref<string>
   readonly erro: Ref<string>
   pedirExclusao(): void
   cancelarExclusao(): void
   confirmarExclusao(): Promise<void>
+  abrirExportacaoAlvara(): void
+  cancelarExportacaoAlvara(): void
+  confirmarExportacaoAlvara(): Promise<void>
+  exportarDeclaracao(): Promise<void>
   editar(): void
   fechar(): void
 }
@@ -93,6 +110,10 @@ export function useDetalheEvento(
   const auth = useAuthStore()
   const confirmandoExclusao = ref<boolean>(false)
   const excluindo = ref<boolean>(false)
+  const exportando = ref<TipoDocumento | null>(null)
+  const solicitandoNumeroAlvara = ref<boolean>(false)
+  const numeroAlvara = ref<string>('')
+  const erroAlvara = ref<string>('')
   const erro = ref<string>('')
   const autoria = ref<AutoriaEvento | null>(null)
 
@@ -216,6 +237,73 @@ export function useDetalheEvento(
     }
   }
 
+  function abrirExportacaoAlvara(): void {
+    if (!props.eAdmin) {
+      erro.value = 'Somente administradores podem exportar os documentos do processo.'
+      return
+    }
+    if (exportando.value !== null) return
+    erro.value = ''
+    erroAlvara.value = ''
+    numeroAlvara.value = ''
+    solicitandoNumeroAlvara.value = true
+  }
+
+  function cancelarExportacaoAlvara(): void {
+    if (exportando.value === 'ALVARA') return
+    solicitandoNumeroAlvara.value = false
+    erroAlvara.value = ''
+  }
+
+  async function confirmarExportacaoAlvara(): Promise<void> {
+    if (!props.eAdmin) {
+      erroAlvara.value = 'Somente administradores podem exportar os documentos do processo.'
+      return
+    }
+    if (exportando.value !== null) return
+    const numero = numeroAlvara.value.trim()
+    const erroNumero = validarNumeroAlvara(numero)
+    if (erroNumero !== null) {
+      erroAlvara.value = erroNumero
+      return
+    }
+    exportando.value = 'ALVARA'
+    erroAlvara.value = ''
+    erro.value = ''
+    try {
+      const diretores = await carregarDiretoresAlvara()
+      const documento = await gerarAlvara(props.evento, diretores, numero)
+      baixarDocumento(documento)
+      registrarExportacaoDocumento(props.evento.id, auth.usuarioId, 'ALVARA')
+      solicitandoNumeroAlvara.value = false
+      numeroAlvara.value = ''
+    } catch (e) {
+      erroAlvara.value = e instanceof Error ? e.message : 'Não foi possível gerar o alvará.'
+    } finally {
+      exportando.value = null
+    }
+  }
+
+  async function exportarDeclaracao(): Promise<void> {
+    if (!props.eAdmin) {
+      erro.value = 'Somente administradores podem exportar os documentos do processo.'
+      return
+    }
+    if (exportando.value !== null) return
+    exportando.value = 'DECLARACAO'
+    erro.value = ''
+    try {
+      const assinante = await carregarMeuPerfil(auth.usuarioId)
+      const documento = await gerarDeclaracao(props.evento, assinante)
+      baixarDocumento(documento)
+      registrarExportacaoDocumento(props.evento.id, auth.usuarioId, 'DECLARACAO')
+    } catch (e) {
+      erro.value = e instanceof Error ? e.message : 'Não foi possível gerar a declaração.'
+    } finally {
+      exportando.value = null
+    }
+  }
+
   function editar(): void {
     emit('editar')
   }
@@ -326,6 +414,9 @@ export function useDetalheEvento(
     () => props.evento.id,
     () => {
       autoria.value = null
+      solicitandoNumeroAlvara.value = false
+      numeroAlvara.value = ''
+      erroAlvara.value = ''
       void carregarHistoricoDoEvento()
       void carregarAutoriaDoEvento()
       void carregarConflito()
@@ -361,10 +452,18 @@ export function useDetalheEvento(
     abrirConflito,
     confirmandoExclusao,
     excluindo,
+    exportando,
+    solicitandoNumeroAlvara,
+    numeroAlvara,
+    erroAlvara,
     erro,
     pedirExclusao,
     cancelarExclusao,
     confirmarExclusao,
+    abrirExportacaoAlvara,
+    cancelarExportacaoAlvara,
+    confirmarExportacaoAlvara,
+    exportarDeclaracao,
     editar,
     fechar,
   }
