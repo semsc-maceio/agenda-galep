@@ -16,7 +16,12 @@ import { ORDEM_GRAVIDADE_CONFLITO, STATUSES_EVENTO } from '@/types/evento'
 import type { Evento, StatusEvento, TipoConflito } from '@/types/evento'
 import type { DataISO } from '@/types/tempo'
 import type { EstadoTabela } from '@/types/tabela'
-import { construirCalendario } from '@/utils/calendario'
+import {
+  construirCalendario,
+  filtrarEventosPorVisualizacao,
+  VISUALIZACOES_CALENDARIO,
+  type VisualizacaoCalendario,
+} from '@/utils/calendario'
 import { indiceDeConflitos, ROTULOS_TIPO_CONFLITO } from '@/utils/kanban'
 import { adicionarDias, deInstante, hojeMaceio } from '@/utils/datas'
 import { DIAS_SEMANA_PT, formatarDataBR, formatarMesAno, MESES_PT, nomeMes } from '@/utils/formatacao'
@@ -81,6 +86,8 @@ export interface CalendarioApi {
   diaSeguinte(): void
   // Catálogos e edição (modais empilhados)
   readonly naturezas: Ref<readonly Natureza[]>
+  readonly visualizacao: Ref<VisualizacaoCalendario>
+  selecionarVisualizacao(visualizacao: VisualizacaoCalendario): void
   readonly tiposEspaco: Ref<readonly TipoEspaco[]>
   readonly bairros: Ref<readonly Bairro[]>
   readonly bairroIdSelecionado: Ref<string>
@@ -127,6 +134,12 @@ export function useCalendario(): CalendarioApi {
   const tiposEspaco = ref<readonly TipoEspaco[]>([])
   const bairros = ref<readonly Bairro[]>([])
   const bairroIdSelecionado = ref<string>('')
+  const visualizacao = ref<VisualizacaoCalendario>('todos')
+
+  function ehVisualizacaoCalendario(valor: unknown): valor is VisualizacaoCalendario {
+    return typeof valor === 'string'
+      && VISUALIZACOES_CALENDARIO.some((opcao) => opcao.valor === valor)
+  }
 
   const diaAberto = ref<DataISO | null>(null)
   const erroDia = ref<string>('')
@@ -146,6 +159,10 @@ export function useCalendario(): CalendarioApi {
     if (typeof bairroQuery === 'string' && bairroQuery.length > 0) {
       bairroIdSelecionado.value = bairroQuery
     }
+    const visualizacaoQuery = query.visualizacao
+    visualizacao.value = ehVisualizacaoCalendario(visualizacaoQuery)
+      ? visualizacaoQuery
+      : 'todos'
   }
 
   aplicarQuery(route.query as Record<string, unknown>)
@@ -157,9 +174,12 @@ export function useCalendario(): CalendarioApi {
     },
   )
 
-  watch([ano, mes, bairroIdSelecionado], () => {
+  watch([ano, mes, bairroIdSelecionado, visualizacao], () => {
+    const query = { ...route.query }
+    if (visualizacao.value === 'todos') delete query.visualizacao
+    else query.visualizacao = visualizacao.value
     void router.replace({
-      query: { ...route.query, ano: String(ano.value), mes: String(mes.value) },
+      query: { ...query, ano: String(ano.value), mes: String(mes.value) },
     })
   })
 
@@ -260,7 +280,7 @@ export function useCalendario(): CalendarioApi {
 
   /** Eventos do mês, filtrados por bairro quando há ?bairro= na URL. */
   const eventosFiltrados = computed<readonly Evento[]>(() => {
-    const eventos = dadosMes.value?.eventos ?? []
+    const eventos = filtrarEventosPorVisualizacao(dadosMes.value?.eventos ?? [], visualizacao.value)
     if (!bairroIdSelecionado.value) return eventos
     const chaveBairro = chaveComparacao(bairroIdSelecionado.value)
     return eventos.filter((e) =>
@@ -290,7 +310,11 @@ export function useCalendario(): CalendarioApi {
   const classeGrade = computed<string>(() =>
     semanas.value.length >= 6 ? 'calendario calendario--compacto' : 'calendario',
   )
-  const totalEventosMes = computed<number>(() => dadosMes.value?.eventos.length ?? 0)
+  const totalEventosMes = computed<number>(() => eventosFiltrados.value.length)
+
+  function selecionarVisualizacao(nova: VisualizacaoCalendario): void {
+    visualizacao.value = nova
+  }
 
   // -------------------------------------------------------------------------
   // Conflitos (RF-4.8): detecção do mês da grade, compartilhada com o kanban.
@@ -504,7 +528,13 @@ export function useCalendario(): CalendarioApi {
 
   const dadosDia = computed(() => {
     const entrada = entradaDia.value
-    return entrada !== null && entrada.estado === 'PRONTO' ? entrada.dados : null
+    if (entrada === null || entrada.estado !== 'PRONTO') return null
+    const dados = entrada.dados
+    if (dados === null) return null
+    return {
+      ...dados,
+      eventos: filtrarEventosPorVisualizacao(dados.eventos, visualizacao.value),
+    }
   })
 
   const estadoDia = computed<EstadoTabela>(() => {
@@ -649,6 +679,8 @@ export function useCalendario(): CalendarioApi {
     diaAnterior,
     diaSeguinte,
     naturezas,
+    visualizacao,
+    selecionarVisualizacao,
     tiposEspaco,
     bairros,
     eAdmin,

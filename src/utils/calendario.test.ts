@@ -1,9 +1,18 @@
 import { describe, expect, it } from 'vitest'
 import type { Evento, Ocorrencia, StatusEvento } from '@/types/evento'
-import { construirCalendario, linhasDoDia, semanasDoMes } from './calendario'
+import {
+  construirCalendario,
+  filtrarEventosPorVisualizacao,
+  linhasDoDia,
+  semanasDoMes,
+} from './calendario'
 
-function evento(id: string, status: StatusEvento = 'PENDENTE'): Evento {
-  return { id, status } as unknown as Evento
+function evento(
+  id: string,
+  status: StatusEvento = 'PENDENTE',
+  campos: Partial<Evento> = {},
+): Evento {
+  return { id, status, naturezaId: '', ...campos } as unknown as Evento
 }
 
 function ocorrencia(data: string, inicio: number, fim: number): Ocorrencia {
@@ -27,6 +36,71 @@ describe('semanasDoMes', () => {
     const semanas = semanasDoMes(2027, 2)
     expect(semanas[0]?.[0]).toBe('2027-01-31')
     expect(semanas[semanas.length - 1]?.[6]).toBe('2027-03-06')
+  })
+})
+
+describe('filtrarEventosPorVisualizacao', () => {
+  const bloco = evento('bloco', 'PENDENTE', {
+    nomeEvento: 'Bloco carnavalesco da orla',
+    naturezaNome: 'Cultural',
+  })
+
+  it('mantém a agenda completa em Todos os eventos', () => {
+    expect(filtrarEventosPorVisualizacao([bloco], 'todos')).toEqual([bloco])
+  })
+
+  it('identifica carnaval e São João por nome e natureza, sem cruzar categorias', () => {
+    const saoJoao = evento('sao-joao', 'PENDENTE', {
+      nomeEvento: 'Arraiá de São João',
+      naturezaNome: 'Ação Cultural',
+    })
+    const blocoSemNaturezaFestiva = evento('bloco-outros', 'PENDENTE', {
+      nomeEvento: 'Bloco de serviços',
+      naturezaNome: 'Outros',
+    })
+
+    expect(filtrarEventosPorVisualizacao([bloco, saoJoao, blocoSemNaturezaFestiva], 'carnaval'))
+      .toEqual([bloco])
+    expect(filtrarEventosPorVisualizacao([bloco, saoJoao], 'sao-joao')).toEqual([saoJoao])
+  })
+
+  it('combina a natureza e o nome para shows e corridas', () => {
+    const show = evento('show', 'PENDENTE', {
+      nomeEvento: 'Show de verão',
+      naturezaNome: 'Cultural',
+    })
+    const corrida = evento('corrida', 'PENDENTE', {
+      nomeEvento: 'Corrida de rua',
+      naturezaNome: 'Esportivo',
+    })
+    const showNaoCultural = evento('show-outros', 'PENDENTE', {
+      nomeEvento: 'Show de serviços',
+      naturezaNome: 'Outros',
+    })
+
+    expect(filtrarEventosPorVisualizacao([show, showNaoCultural], 'shows')).toEqual([show])
+    expect(filtrarEventosPorVisualizacao([corrida], 'corridas')).toEqual([corrida])
+  })
+
+  it('reconhece Capelinha e Eventos Orla pelos dados de nome, natureza e local', () => {
+    const capelinha = evento('capelinha', 'PENDENTE', {
+      nomeEvento: 'Missa da Capelinha',
+      naturezaNome: 'Religioso',
+      endereco: 'Capelinha do Jaraguá',
+    })
+    const eventoOrla = evento('orla', 'PENDENTE', {
+      nomeEvento: 'Ação de serviços',
+      naturezaNome: 'Social',
+      endereco: 'Avenida da orla de Pajuçara',
+    })
+    const eventoCentro = evento('centro', 'PENDENTE', {
+      nomeEvento: 'Ação de serviços',
+      naturezaNome: 'Social',
+      endereco: 'Centro',
+    })
+
+    expect(filtrarEventosPorVisualizacao([capelinha, eventoCentro], 'capelinha')).toEqual([capelinha])
+    expect(filtrarEventosPorVisualizacao([eventoOrla, eventoCentro], 'orla')).toEqual([eventoOrla])
   })
 })
 

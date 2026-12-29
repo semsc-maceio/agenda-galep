@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import ModalDia from '@/components/calendario/ModalDia.vue'
+import SeletorVisualizacoesCalendario from '@/components/calendario/SeletorVisualizacoesCalendario.vue'
 import DetalheEvento from '@/components/tabela/DetalheEvento.vue'
 import FormularioEvento from '@/components/tabela/FormularioEvento.vue'
 import StatusBadge from '@/components/tabela/StatusBadge.vue'
@@ -16,7 +17,7 @@ const {
   rotuloConflitoDia, abrirConflito,
   diaAberto, dadosDia, estadoDia, mensagemErroDia,
   abrirDia, fecharDia, diaAnterior, diaSeguinte,
-  naturezas, tiposEspaco, bairros, eAdmin, dataInicial,
+  naturezas, visualizacao, selecionarVisualizacao, tiposEspaco, bairros, eAdmin, dataInicial,
   eventoAtivo, formularioAberto, detalheAberto, mensagemAcao, tituloModal, nivelEdicao,
   destinoMensagem, abrirNovoEvento, abrirDetalheEvento, editarEventoAtivo, fecharEdicao,
   aoSalvarEvento, aoExcluirEvento, limparMensagem, aoCriadoNoDia, irParaMesDaMensagem,
@@ -77,6 +78,11 @@ const {
         </nav>
       </div>
     </header>
+
+    <SeletorVisualizacoesCalendario
+      :visualizacao="visualizacao"
+      @selecionar="selecionarVisualizacao"
+    />
 
     <section
       class="cartao calendario-card"

@@ -5710,6 +5710,18 @@ tbody tr.tabela__rascunho--ativa:hover .tabela__celula {
   background: #f3f5f9;
 }
 
+.calendario-modo {
+  display: flex;
+  width: max-content;
+  max-width: 100%;
+  overflow-x: auto;
+  scrollbar-width: thin;
+}
+
+.calendario-modo .dashboard-modo__botao {
+  flex: 0 0 auto;
+}
+
 .dashboard-modo__botao {
   display: inline-flex;
   align-items: center;
@@ -6225,6 +6237,10 @@ tbody tr.tabela__rascunho--ativa:hover .tabela__celula {
   .dashboard-modo {
     display: flex;
     width: 100%;
+  }
+
+  .calendario-modo .dashboard-modo__botao {
+    flex: 0 0 auto;
   }
 
   .dashboard-modo__botao {
