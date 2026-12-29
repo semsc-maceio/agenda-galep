@@ -172,6 +172,7 @@ export function filtrarEventosPorVisualizacao(
     ].join(' '))
     const nomeCarnavalesco = contemTermo(nome, TERMOS_CARNAVAL)
     const naturezaCarnavalesca = natureza === 'CARNAVALESCO'
+    const naturezaCapelinha = natureza === 'CAPELINHA'
     const nomeCarnavalComplementar = contemTermo(nome, TERMOS_CARNAVAL_COMPLEMENTARES)
     const arrastaoMassayo = contemTermo(nome, ['ARRASTAO'])
       && contemTermo(nome, ['MASSAYO'])
@@ -191,7 +192,8 @@ export function filtrarEventosPorVisualizacao(
 
     switch (visualizacao) {
       case 'capelinha':
-        return contemTermo(nome, ['CAPELINHA'])
+        return naturezaCapelinha
+          || contemTermo(nome, ['CAPELINHA'])
           || contemTermo(local, ['CAPELINHA DO JARAGUA', 'CAPELINHA JARAGUA'])
       case 'shows':
         return !nomeCarnavalesco

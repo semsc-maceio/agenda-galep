@@ -15,6 +15,7 @@ const catalogos: CatalogosImportacao = {
   naturezas: [
     { id: 'n1', nome: 'FESTIVAL', situacao: 'ATIVA' },
     { id: 'n2', nome: 'FEIRA', situacao: 'ATIVA' },
+    { id: 'n3', nome: 'CAPELINHA', situacao: 'ATIVA' },
   ],
   bairros: [
     { id: 'b1', nome: 'PONTA VERDE', chave: 'PONTA VERDE', apelidos: [], poligonoVinculado: true },
@@ -84,6 +85,31 @@ describe('validarLinhas', () => {
     expect(registro?.bairro_id).toBe('b1')
     expect(registro?.status).toBe('AUTORIZADO')
     expect(registro?.solicitacao).toBe('2026-11-01')
+  })
+
+  it('aceita agendamento da Capelinha convertido para evento importável', () => {
+    const linha = [
+      'CAPELINHA-SEM-PROCESSO-2026-20261207-L20-C3',
+      '07/12/2026',
+      'AGENDAMENTO CAPELINHA DO JARAGUÁ',
+      'NÃO INFORMADO',
+      'CAPELINHA DO JARAGUÁ',
+      'JARAGUÁ',
+      '',
+      '07/12/2026, 08/12/2026',
+      '16:00 AS 18:00; 08/12/2026: 10:00 AS 12:00',
+      '',
+      'CAPELINHA',
+      '',
+      'PENDENTE',
+      'DATA DE SOLICITAÇÃO PROVISÓRIA',
+    ]
+
+    const resultado = validarLinhas([linha], mapearCabecalho(CABECALHO), catalogos, new Set())
+
+    expect(resultado.erros).toHaveLength(0)
+    expect(resultado.validas[0]?.registro.natureza_id).toBe('n3')
+    expect(resultado.validas[0]?.registro.status).toBe('PENDENTE')
   })
 
   it('bairro reconhecido por apelido sem acento', () => {

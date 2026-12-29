@@ -124,6 +124,11 @@ describe('filtrarEventosPorVisualizacao', () => {
       bairroNome: 'Jaraguá',
       endereco: 'Capelinha do Jaraguá',
     })
+    const capelinhaPorNatureza = evento('capelinha-natureza', 'PENDENTE', {
+      nomeEvento: 'Agendamento 16:00 às 18:00',
+      naturezaNome: 'Capelinha',
+      bairroNome: 'Jaraguá',
+    })
     const outroEventoNoJaragua = evento('jaragua', 'PENDENTE', {
       nomeEvento: 'Atividade no bairro',
       naturezaNome: 'Não classificado',
@@ -144,9 +149,9 @@ describe('filtrarEventosPorVisualizacao', () => {
     })
 
     expect(filtrarEventosPorVisualizacao(
-      [capelinha, capelinhaPorLocal, outroEventoNoJaragua, eventoCentro],
+      [capelinha, capelinhaPorLocal, capelinhaPorNatureza, outroEventoNoJaragua, eventoCentro],
       'capelinha',
-    )).toEqual([capelinha, capelinhaPorLocal])
+    )).toEqual([capelinha, capelinhaPorLocal, capelinhaPorNatureza])
     expect(filtrarEventosPorVisualizacao([eventoOrla, eventoCentro], 'orla')).toEqual([eventoOrla])
   })
 })
