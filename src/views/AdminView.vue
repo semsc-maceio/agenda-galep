@@ -6,6 +6,7 @@ import TiposEspacoAdmin from '@/components/admin/TiposEspacoAdmin.vue'
 import ExcecoesAdmin from '@/components/admin/ExcecoesAdmin.vue'
 import AbreviacoesAdmin from '@/components/admin/AbreviacoesAdmin.vue'
 import ImpedimentosAdmin from '@/components/admin/ImpedimentosAdmin.vue'
+import DocumentosAdmin from '@/components/admin/DocumentosAdmin.vue'
 import UsuariosAdmin from '@/components/admin/UsuariosAdmin.vue'
 import { useAdmin } from '@/composables/useAdmin'
 
@@ -56,6 +57,9 @@ const { abas, abaAtiva, trocarAba } = useAdmin()
     </div>
     <div v-if="abaAtiva === 'impedimentos'" id="admin-painel-impedimentos" role="tabpanel" aria-labelledby="admin-aba-impedimentos">
       <ImpedimentosAdmin />
+    </div>
+    <div v-if="abaAtiva === 'documentos'" id="admin-painel-documentos" role="tabpanel" aria-labelledby="admin-aba-documentos">
+      <DocumentosAdmin />
     </div>
     <div v-if="abaAtiva === 'usuarios'" id="admin-painel-usuarios" role="tabpanel" aria-labelledby="admin-aba-usuarios">
       <UsuariosAdmin />
