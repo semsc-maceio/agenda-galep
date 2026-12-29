@@ -68,7 +68,7 @@ const {
   <Modal
     v-if="eventoDetalhe !== null"
     titulo="Detalhe do evento"
-    largura="720px"
+    largura="980px"
     @fechar="fecharDetalhe"
   >
     <DetalheEvento

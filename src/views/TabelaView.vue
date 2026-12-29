@@ -367,7 +367,7 @@ const {
     <Modal
       v-else-if="detalheAberto && eventoAtivo !== null"
       :titulo="tituloModal"
-      largura="720px"
+      largura="980px"
       @fechar="fecharEdicao"
     >
       <DetalheEvento
