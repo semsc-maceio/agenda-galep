@@ -1,0 +1,222 @@
+import { readFileSync } from 'node:fs'
+import JSZip from 'jszip'
+import { describe, expect, it } from 'vitest'
+import type { DadosPessoais, DiretorAlvara } from '@/types/admin'
+import type { Evento } from '@/types/evento'
+import {
+  TOKENS_ALVARA,
+  TOKENS_DECLARACAO,
+  cpfValido,
+  formatarCpf,
+  formatarDataLonga,
+  montarDadosAlvara,
+  montarDadosDeclaracao,
+  nomeArquivoDocumento,
+  normalizarCpf,
+  substituirPlaceholders,
+  ultimaDataEvento,
+  validarAssinante,
+  validarDiretoresAlvara,
+  validarNumeroAlvara,
+} from './documentos'
+
+function eventoTeste(alteracoes: Partial<Evento> = {}): Evento {
+  return {
+    id: 'e1',
+    numeroProcesso: '13000.124543.2026',
+    solicitacao: '2026-12-01',
+    nomeEvento: 'FESTA DA CIDADE',
+    responsavel: 'JOÃO DA SILVA',
+    endereco: 'AVENIDA DUQUE DE CAXIAS, 100',
+    bairroTexto: 'CENTRO',
+    bairroNome: 'CENTRO',
+    bairroId: null,
+    montagemTexto: '',
+    montagem: { texto: '', informado: false, data: '2026-12-29', minutos: 480 },
+    datasTexto: '29/12/2026 A 30/12/2026',
+    blocosDatas: [
+      { tipo: 'INTERVALO', inicio: '2026-12-29', fim: '2026-12-30' },
+    ],
+    horarioTexto: '16:00 ÀS 22:00',
+    horarioPadrao: null,
+    excecoesHorario: [],
+    desmontagemTexto: '',
+    desmontagem: { texto: '', informado: false, data: '2026-12-30', minutos: 1320 },
+    naturezaId: 'n1',
+    naturezaNome: 'SHOW',
+    tipoEspacoNome: 'PRAÇA PÚBLICA',
+    publicoEstimado: 1500,
+    status: 'AUTORIZADO',
+    observacoes: '',
+    tipoEspacoId: null,
+    localChave: '',
+    grandePorte: true,
+    buscaTexto: '',
+    primeiraData: '2026-12-29',
+    auditoria: {
+      criadoPor: '',
+      criadoEm: '2026-12-01T10:00:00Z',
+      atualizadoPor: '',
+      atualizadoEm: '2026-12-01T10:00:00Z',
+    },
+    interdicaoVia: false,
+    ...alteracoes,
+  }
+}
+
+const DIRETORES: readonly DiretorAlvara[] = [
+  { ordem: 1, nome: 'MARIANA CALDAS TORRES', cargo: 'Gerente Técnica', matricula: '983004-9' },
+  { ordem: 2, nome: 'DAYSE RAYANNE LORENTINO RAMOS', cargo: 'Diretora', matricula: '990159-0' },
+  { ordem: 3, nome: 'ANA KARLA FERREIRA SOARES TENÓRIO', cargo: 'Coordenadora', matricula: '982995-4' },
+  { ordem: 4, nome: 'MARCOS ANDRÉ DA SILVA', cargo: 'Subsecretário', matricula: '982968-7' },
+]
+
+const ASSINANTE: DadosPessoais = {
+  nomeCompleto: 'JOANA MARIA DE SOUZA',
+  cpf: '12345678901',
+}
+
+describe('documentos: utilidades', () => {
+  it('normaliza e formata CPF', () => {
+    expect(normalizarCpf('123.456.789-01')).toBe('12345678901')
+    expect(formatarCpf('12345678901')).toBe('123.456.789-01')
+    expect(formatarCpf('123')).toBe('123')
+    expect(cpfValido('12345678901')).toBe(true)
+    expect(cpfValido('123')).toBe(false)
+  })
+
+  it('formata a data por extenso em pt-BR', () => {
+    expect(formatarDataLonga('2026-12-29')).toBe('29 de Dezembro de 2026')
+    expect(formatarDataLonga('2027-01-05')).toBe('05 de Janeiro de 2027')
+  })
+
+  it('escolhe a última data do evento pelos blocos, desmontagem ou primeira data', () => {
+    expect(ultimaDataEvento(eventoTeste())).toBe('2026-12-30')
+    expect(
+      ultimaDataEvento(
+        eventoTeste({
+          blocosDatas: [{ tipo: 'UNICA', inicio: '2026-12-29', fim: '2026-12-29' }],
+          desmontagem: { texto: '', informado: false, data: '2027-01-02', minutos: 0 },
+        }),
+      ),
+    ).toBe('2026-12-29')
+    expect(
+      ultimaDataEvento(
+        eventoTeste({
+          blocosDatas: [],
+          desmontagem: { texto: '', informado: false, data: '', minutos: 0 },
+          primeiraData: '2026-12-29',
+        }),
+      ),
+    ).toBe('2026-12-29')
+  })
+})
+
+describe('documentos: dados dos marcadores', () => {
+  it('monta todos os marcadores do alvará', () => {
+    const dados = montarDadosAlvara(
+      eventoTeste(),
+      DIRETORES,
+      '13000/125494',
+      '2026-12-29',
+    )
+    for (const token of TOKENS_ALVARA) {
+      expect(dados[token], token).toBeTypeOf('string')
+    }
+    expect(dados.ALVARA_NUMERO).toBe('13000/125494/2026')
+    expect(dados.PROCESSO).toBe('13000.124543.2026')
+    expect(dados.EVENTO).toBe('FESTA DA CIDADE')
+    expect(dados.RESPONSAVEL).toBe('JOÃO DA SILVA')
+    expect(dados.LOCAL).toBe('AVENIDA DUQUE DE CAXIAS, 100 - CENTRO')
+    expect(dados.NATUREZA).toBe('SHOW')
+    expect(dados.PUBLICO).toBe('1.500')
+    expect(dados.DATA_EMISSAO).toBe('29/12/2026')
+    expect(dados.VALIDO_ATE).toBe('30/12/2026')
+    expect(dados.DATA_HORARIO).toBe('29/12/2026 A 30/12/2026 16:00 ÀS 22:00')
+    expect(dados.ASSINATURA_3_NOME).toBe('ANA KARLA FERREIRA SOARES TENÓRIO')
+    expect(dados.ASSINATURA_4_MATRICULA).toBe('982968-7')
+  })
+
+  it('acrescenta o ano vigente ao número do alvará sem duplicar', () => {
+    const dados = montarDadosAlvara(eventoTeste(), DIRETORES, '1458', '2031-02-10')
+    expect(dados.ALVARA_NUMERO).toBe('1458/2031')
+    const jaComAno = montarDadosAlvara(eventoTeste(), DIRETORES, '1458/2025', '2031-02-10')
+    expect(jaComAno.ALVARA_NUMERO).toBe('1458/2031')
+  })
+
+  it('mantém a data do alvará e o assinante da declaração a partir do usuário', () => {
+    const dados = montarDadosDeclaracao(eventoTeste(), ASSINANTE, '2026-12-29')
+    for (const token of TOKENS_DECLARACAO) {
+      expect(dados[token], token).toBeTypeOf('string')
+    }
+    expect(dados.DATA_ABERTURA).toBe('01/12/2026')
+    expect(dados.DATA_EMISSAO).toBe('29/12/2026')
+    expect(dados.DATA_LONGA).toBe('29 de Dezembro de 2026')
+    expect(dados.ASSINANTE_NOME).toBe('JOANA MARIA DE SOUZA')
+    expect(dados.ASSINANTE_CPF).toBe('CPF: 123.456.789-01')
+  })
+
+  it('valida os quatro diretores e o assinante', () => {
+    expect(validarDiretoresAlvara(DIRETORES)).toBeNull()
+    expect(validarNumeroAlvara('13000/125494/2026')).toBeNull()
+    expect(validarNumeroAlvara('  ')).toBe('Informe o número do alvará.')
+    expect(validarDiretoresAlvara(DIRETORES.slice(0, 3))).toContain('quatro diretores')
+    expect(
+      validarDiretoresAlvara([
+        { ordem: 1, nome: '', cargo: 'Cargo', matricula: '1' },
+        ...DIRETORES.slice(1),
+      ]),
+    ).toContain('nome, cargo e matrícula')
+    expect(validarAssinante(ASSINANTE)).toBeNull()
+    expect(validarAssinante({ nomeCompleto: '', cpf: '12345678901' })).toContain('nome completo')
+    expect(validarAssinante({ nomeCompleto: 'Maria', cpf: '123' })).toContain('CPF válido')
+  })
+})
+
+describe('documentos: substituição no XML', () => {
+  it('escapa os valores para XML e falha em marcador desconhecido', () => {
+    const xml = substituirPlaceholders('<w:t>{{A}} e {{B}}</w:t>', {
+      A: 'A & B <C> "D" \'E\'',
+      B: 'ok',
+    })
+    expect(xml).toBe('<w:t>A &amp; B &lt;C&gt; &quot;D&quot; &apos;E&apos; e ok</w:t>')
+    expect(() => substituirPlaceholders('[{{DESCONHECIDO}}]', {})).toThrow(
+      'Marcador sem valor no modelo: DESCONHECIDO',
+    )
+  })
+
+  it('gera um nome de arquivo seguro para o processo', () => {
+    expect(nomeArquivoDocumento('ALVARA', eventoTeste())).toBe('alvara-13000-124543-2026.docx')
+    expect(nomeArquivoDocumento('DECLARACAO', eventoTeste())).toBe(
+      'declaracao-13000-124543-2026.docx',
+    )
+    expect(nomeArquivoDocumento('ALVARA', eventoTeste({ numeroProcesso: '  ' }))).toBe(
+      'alvara-processo.docx',
+    )
+  })
+})
+
+describe('documentos: modelos .docx', () => {
+  const casos = [
+    { arquivo: 'alvara.docx', tokens: TOKENS_ALVARA },
+    { arquivo: 'declaracao.docx', tokens: TOKENS_DECLARACAO },
+  ] as const
+
+  for (const caso of casos) {
+    it(`contém exatamente os marcadores esperados em ${caso.arquivo}`, async () => {
+      const caminho = new URL(`../../public/documentos/${caso.arquivo}`, import.meta.url)
+      const zip = await JSZip.loadAsync(readFileSync(caminho))
+      const xml = await zip.file('word/document.xml')?.async('string')
+      expect(xml).toBeDefined()
+      const encontrados = [
+        ...new Set([...(xml ?? '').matchAll(/\{\{([A-Z0-9_]+)\}\}/gu)].map((m) => m[1])),
+      ].sort()
+      expect(encontrados).toEqual([...caso.tokens].sort())
+
+      const valores = Object.fromEntries(caso.tokens.map((token) => [token, 'valor de teste']))
+      const preenchido = substituirPlaceholders(xml ?? '', valores)
+      expect(preenchido).not.toMatch(/\{\{[A-Z0-9_]+\}\}/u)
+      expect(preenchido).toContain('valor de teste')
+    })
+  }
+})

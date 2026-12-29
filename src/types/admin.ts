@@ -11,6 +11,7 @@ export type AbaAdmin =
   | 'excecoes'
   | 'abreviacoes'
   | 'impedimentos'
+  | 'documentos'
   | 'usuarios'
 
 export interface AbaAdminInfo {
@@ -26,6 +27,7 @@ export const ABAS_ADMIN: readonly AbaAdminInfo[] = [
   { id: 'excecoes', rotulo: 'Exceções de local' },
   { id: 'abreviacoes', rotulo: 'Abreviações' },
   { id: 'impedimentos', rotulo: 'Impedimentos' },
+  { id: 'documentos', rotulo: 'Documentos' },
   { id: 'usuarios', rotulo: 'Usuários' },
 ]
 
@@ -48,8 +50,24 @@ export interface PerfilAdmin {
   readonly id: string
   readonly email: string
   readonly papel: 'EQUIPE' | 'ADMIN'
+  readonly nomeCompleto: string
+  readonly cpf: string
   /** ISO timestamptz. */
   readonly criadoEm: string
+}
+
+/** Dados pessoais usados na assinatura da declaração (usuário logado). */
+export interface DadosPessoais {
+  readonly nomeCompleto: string
+  readonly cpf: string
+}
+
+/** Bloco de assinatura do alvará (ordem 1 a 4), editável em Administração → Documentos. */
+export interface DiretorAlvara {
+  readonly ordem: number
+  readonly nome: string
+  readonly cargo: string
+  readonly matricula: string
 }
 
 /** Linha do relatório "prefixos classificados como OUTROS" (seção 6.3). */

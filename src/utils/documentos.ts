@@ -1,0 +1,263 @@
+import type { DadosPessoais, DiretorAlvara } from '@/types/admin'
+import type { Evento } from '@/types/evento'
+import type { DataISO } from '@/types/tempo'
+import { hojeMaceio } from './datas'
+import { formatarDataBR, MESES_PT } from './formatacao'
+
+/**
+ * Geração dos documentos oficiais do processo (alvará e declaração) a partir
+ * dos modelos `.docx` de `public/documentos/`. As funções deste módulo são
+ * puras: montam os valores dos marcadores, validam os dados mínimos e aplicam
+ * as substituições no XML preservando o restante do documento.
+ */
+
+export type TipoDocumento = 'ALVARA' | 'DECLARACAO'
+
+export const MIME_DOCX =
+  'application/vnd.openxmlformats-officedocument.wordprocessingml.document'
+
+export const TOKENS_ALVARA = [
+  'ALVARA_NUMERO',
+  'AMBULANTE',
+  'ASSINATURA_1_CARGO',
+  'ASSINATURA_1_MATRICULA',
+  'ASSINATURA_1_NOME',
+  'ASSINATURA_2_CARGO',
+  'ASSINATURA_2_MATRICULA',
+  'ASSINATURA_2_NOME',
+  'ASSINATURA_3_CARGO',
+  'ASSINATURA_3_MATRICULA',
+  'ASSINATURA_3_NOME',
+  'ASSINATURA_4_CARGO',
+  'ASSINATURA_4_MATRICULA',
+  'ASSINATURA_4_NOME',
+  'CPF_CNPJ',
+  'DATAS',
+  'DATA_EMISSAO',
+  'DATA_HORARIO',
+  'ESTRUTURA',
+  'EVENTO',
+  'HORARIO',
+  'LOCAL',
+  'NATUREZA',
+  'PROCESSO',
+  'PUBLICO',
+  'RESPONSAVEL',
+  'VALIDO_ATE',
+] as const
+
+export const TOKENS_DECLARACAO = [
+  'AMBULANTE',
+  'ASSINANTE_CPF',
+  'ASSINANTE_NOME',
+  'CPF_CNPJ',
+  'DATAS',
+  'DATA_ABERTURA',
+  'DATA_EMISSAO',
+  'DATA_LONGA',
+  'ESTRUTURA',
+  'EVENTO',
+  'HORARIO',
+  'LOCAL',
+  'PROCESSO',
+  'PUBLICO',
+  'RESPONSAVEL',
+] as const
+
+const MARCARCADOR = /\{\{([A-Z0-9_]+)\}\}/g
+
+/** Só dígitos do CPF. */
+export function normalizarCpf(cpf: string): string {
+  return cpf.replace(/\D/gu, '')
+}
+
+/** Confere se o CPF tem os 11 dígitos esperados. */
+export function cpfValido(cpf: string): boolean {
+  return normalizarCpf(cpf).length === 11
+}
+
+/** '12345678901' → '123.456.789-01' (entrada inválida volta sem alteração). */
+export function formatarCpf(cpf: string): string {
+  const digitos = normalizarCpf(cpf)
+  if (digitos.length !== 11) return cpf.trim()
+  return `${digitos.slice(0, 3)}.${digitos.slice(3, 6)}.${digitos.slice(6, 9)}-${digitos.slice(9)}`
+}
+
+/** Nome do mês em pt-BR com inicial maiúscula (dezembro → Dezembro). */
+function nomeMesCapitalizado(mes: number): string {
+  const nome = MESES_PT[mes - 1] ?? ''
+  return nome.length === 0 ? '' : `${nome.charAt(0).toUpperCase()}${nome.slice(1)}`
+}
+
+/** '2026-12-29' → '29 de Dezembro de 2026'. */
+export function formatarDataLonga(data: DataISO): string {
+  const partes = data.split('-')
+  if (partes.length !== 3) return data
+  const [ano, mes, dia] = partes
+  if (ano === undefined || mes === undefined || dia === undefined) return data
+  return `${dia} de ${nomeMesCapitalizado(Number(mes))} de ${ano}`
+}
+
+/** Maior data final dos blocos do evento; usa desmontagem/primeira data como reserva. */
+export function ultimaDataEvento(evento: Evento): DataISO | null {
+  const fins = evento.blocosDatas.map((bloco) => bloco.fim).filter((data) => data.length > 0)
+  if (fins.length > 0) return fins.reduce((maior, data) => (data > maior ? data : maior))
+  if (evento.desmontagem.data.length > 0) return evento.desmontagem.data
+  return evento.primeiraData
+}
+
+function publicoTexto(evento: Evento): string {
+  return evento.publicoEstimado === null ? '' : evento.publicoEstimado.toLocaleString('pt-BR')
+}
+
+function localDoEvento(evento: Evento): string {
+  const endereco = evento.endereco.trim()
+  const bairro = evento.bairroTexto.trim()
+  if (endereco.length === 0 || bairro.length === 0) return endereco
+  if (endereco.toLocaleUpperCase('pt-BR').includes(bairro.toLocaleUpperCase('pt-BR'))) {
+    return endereco
+  }
+  return `${endereco} - ${bairro}`
+}
+
+function dataHorario(evento: Evento): string {
+  return [evento.datasTexto.trim(), evento.horarioTexto.trim()].filter((p) => p.length > 0).join(' ')
+}
+
+/** Valida o número do alvará informado no momento da exportação. */
+export function validarNumeroAlvara(numero: string): string | null {
+  if (numero.trim().length === 0) return 'Informe o número do alvará.'
+  return null
+}
+
+/** Valores dos marcadores do alvará/termo de compromisso. */
+export function montarDadosAlvara(
+  evento: Evento,
+  diretores: readonly DiretorAlvara[],
+  numeroAlvara: string,
+  hoje: DataISO = hojeMaceio(),
+): Readonly<Record<string, string>> {
+  const anoVigente = hoje.slice(0, 4)
+  const numeroBase = numeroAlvara.trim().replace(/\/\d{4}$/u, '')
+  const valores: Record<string, string> = {
+    ALVARA_NUMERO: `${numeroBase}/${anoVigente}`,
+    PROCESSO: evento.numeroProcesso.trim(),
+    RESPONSAVEL: evento.responsavel.trim(),
+    CPF_CNPJ: '',
+    EVENTO: evento.nomeEvento.trim(),
+    NATUREZA: evento.naturezaNome.trim(),
+    LOCAL: localDoEvento(evento),
+    DATAS: evento.datasTexto.trim(),
+    HORARIO: evento.horarioTexto.trim(),
+    ESTRUTURA: '',
+    AMBULANTE: '',
+    PUBLICO: publicoTexto(evento),
+    DATA_EMISSAO: formatarDataBR(hoje),
+    VALIDO_ATE: (() => {
+      const ultima = ultimaDataEvento(evento)
+      return ultima === null ? '' : formatarDataBR(ultima)
+    })(),
+    DATA_HORARIO: dataHorario(evento),
+  }
+
+  const porOrdem = new Map(diretores.map((diretor) => [diretor.ordem, diretor]))
+  for (let ordem = 1; ordem <= 4; ordem += 1) {
+    const diretor = porOrdem.get(ordem)
+    valores[`ASSINATURA_${ordem}_NOME`] = diretor?.nome.trim() ?? ''
+    valores[`ASSINATURA_${ordem}_CARGO`] = diretor?.cargo.trim() ?? ''
+    valores[`ASSINATURA_${ordem}_MATRICULA`] = diretor?.matricula.trim() ?? ''
+  }
+  return valores
+}
+
+/** Valores dos marcadores da declaração (assinante = usuário logado). */
+export function montarDadosDeclaracao(
+  evento: Evento,
+  assinante: DadosPessoais,
+  hoje: DataISO = hojeMaceio(),
+): Readonly<Record<string, string>> {
+  const nomeAssinante = assinante.nomeCompleto.trim()
+  const cpfAssinante = normalizarCpf(assinante.cpf)
+  return {
+    PROCESSO: evento.numeroProcesso.trim(),
+    DATA_ABERTURA: formatarDataBR(evento.solicitacao),
+    RESPONSAVEL: evento.responsavel.trim(),
+    CPF_CNPJ: '',
+    EVENTO: evento.nomeEvento.trim(),
+    DATAS: evento.datasTexto.trim(),
+    HORARIO: evento.horarioTexto.trim(),
+    LOCAL: localDoEvento(evento),
+    ESTRUTURA: '',
+    AMBULANTE: '',
+    PUBLICO: publicoTexto(evento),
+    DATA_LONGA: formatarDataLonga(hoje),
+    DATA_EMISSAO: formatarDataBR(hoje),
+    ASSINANTE_NOME: nomeAssinante,
+    ASSINANTE_CPF: cpfAssinante.length === 11 ? `CPF: ${formatarCpf(cpfAssinante)}` : '',
+  }
+}
+
+/** Valida os quatro diretores antes de gerar o alvará. */
+export function validarDiretoresAlvara(diretores: readonly DiretorAlvara[]): string | null {
+  const porOrdem = new Map(diretores.map((diretor) => [diretor.ordem, diretor]))
+  for (let ordem = 1; ordem <= 4; ordem += 1) {
+    const diretor = porOrdem.get(ordem)
+    if (diretor === undefined) {
+      return 'Configure os quatro diretores do alvará em Administração → Documentos antes de exportar.'
+    }
+    if (
+      diretor.nome.trim().length === 0 ||
+      diretor.cargo.trim().length === 0 ||
+      diretor.matricula.trim().length === 0
+    ) {
+      return 'Preencha nome, cargo e matrícula dos quatro diretores do alvará em Administração → Documentos.'
+    }
+  }
+  return null
+}
+
+/** Valida os dados do assinante da declaração (usuário logado). */
+export function validarAssinante(assinante: DadosPessoais): string | null {
+  if (assinante.nomeCompleto.trim().length === 0) {
+    return 'Cadastre seu nome completo em Meu perfil antes de exportar a declaração.'
+  }
+  if (!cpfValido(assinante.cpf)) {
+    return 'Cadastre um CPF válido (11 dígitos) em Meu perfil antes de exportar a declaração.'
+  }
+  return null
+}
+
+function escaparXml(texto: string): string {
+  return texto
+    .replace(/&/gu, '&amp;')
+    .replace(/</gu, '&lt;')
+    .replace(/>/gu, '&gt;')
+    .replace(/"/gu, '&quot;')
+    .replace(/'/gu, '&apos;')
+}
+
+/** Substitui os marcadores `{{CHAVE}}` no XML, escapando os valores para XML. */
+export function substituirPlaceholders(
+  xml: string,
+  valores: Readonly<Record<string, string>>,
+): string {
+  return xml.replace(MARCARCADOR, (_marcador, chave: string) => {
+    const valor = valores[chave]
+    if (valor === undefined) {
+      throw new Error(`Marcador sem valor no modelo: ${chave}`)
+    }
+    return escaparXml(valor)
+  })
+}
+
+/** Nome seguro do arquivo gerado (ex.: alvara-1506-2026.docx). */
+export function nomeArquivoDocumento(tipo: TipoDocumento, evento: Evento): string {
+  const processo =
+    evento.numeroProcesso
+      .normalize('NFD')
+      .replace(/[\u0300-\u036f]/gu, '')
+      .replace(/[^0-9A-Za-z]+/gu, '-')
+      .replace(/^-+|-+$/gu, '') || 'processo'
+  const prefixo = tipo === 'ALVARA' ? 'alvara' : 'declaracao'
+  return `${prefixo}-${processo}.docx`
+}

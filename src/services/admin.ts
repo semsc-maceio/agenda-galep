@@ -1,12 +1,14 @@
 import { supabase } from './supabase'
 import type {
   AbreviacaoLogradouro,
+  DiretorAlvara,
   Impedimento,
   PerfilAdmin,
   PrefixoOutros,
 } from '@/types/admin'
 import type { Bairro, ExcecaoLocal, RegistroImportacao, TipoEspaco } from '@/types/catalogo'
 import { chaveComparacao, chaveLocal, paraCaixaAlta } from '@/utils/normalizacao'
+import { normalizarCpf, validarDiretoresAlvara } from '@/utils/documentos'
 import { normalizarListaAdmin, traduzirErroImpedimento } from '@/utils/impedimentos'
 
 /**
@@ -299,13 +301,22 @@ export async function excluirImpedimento(id: string): Promise<void> {
 export async function carregarUsuarios(): Promise<PerfilAdmin[]> {
   const { data, error } = await supabase
     .from('perfis')
-    .select('id, email, papel, criado_em')
+    .select('id, email, papel, nome_completo, cpf, criado_em')
     .order('email')
   if (error !== null) throw new Error(`Falha ao carregar os usuários: ${error.message}`)
-  return ((data ?? []) as { id: string; email: string; papel: string; criado_em: string }[]).map((p) => ({
+  return ((data ?? []) as {
+    id: string
+    email: string
+    papel: string
+    nome_completo: string
+    cpf: string
+    criado_em: string
+  }[]).map((p) => ({
     id: p.id,
     email: p.email,
     papel: p.papel === 'ADMIN' ? 'ADMIN' : 'EQUIPE',
+    nomeCompleto: p.nome_completo,
+    cpf: p.cpf,
     criadoEm: p.criado_em,
   }))
 }
@@ -313,6 +324,65 @@ export async function carregarUsuarios(): Promise<PerfilAdmin[]> {
 export async function atualizarPapelUsuario(id: string, papel: 'EQUIPE' | 'ADMIN'): Promise<void> {
   const { error } = await supabase.from('perfis').update({ papel }).eq('id', id)
   if (error !== null) throw new Error(traduzirErroAdmin('Não foi possível alterar o papel', error.message))
+}
+
+export async function atualizarDadosUsuario(
+  id: string,
+  nomeCompleto: string,
+  cpfInformado: string,
+): Promise<void> {
+  const nome = nomeCompleto.trim().replace(/\s+/gu, ' ')
+  const cpf = normalizarCpf(cpfInformado)
+  if (nome.length === 0) throw new Error('Informe o nome completo do usuário.')
+  if (cpf.length !== 11) throw new Error('Informe um CPF com 11 dígitos.')
+  const { error } = await supabase
+    .from('perfis')
+    .update({ nome_completo: nome, cpf })
+    .eq('id', id)
+  if (error !== null) throw new Error(traduzirErroAdmin('Não foi possível salvar os dados do usuário', error.message))
+}
+
+// ---------------------------------------------------------------------------
+// Diretores do alvará (4 blocos de assinatura)
+// ---------------------------------------------------------------------------
+
+export async function carregarDiretoresAlvara(): Promise<DiretorAlvara[]> {
+  const { data, error } = await supabase
+    .from('diretores_alvara')
+    .select('ordem, nome, cargo, matricula')
+    .order('ordem')
+  if (error !== null) throw new Error(`Falha ao carregar os diretores do alvará: ${error.message}`)
+  const linhas = (data ?? []) as {
+    ordem: number
+    nome: string
+    cargo: string
+    matricula: string
+  }[]
+  const porOrdem = new Map(linhas.map((linha) => [Number(linha.ordem), linha]))
+  return [1, 2, 3, 4].map((ordem) => {
+    const linha = porOrdem.get(ordem)
+    return {
+      ordem,
+      nome: linha?.nome ?? '',
+      cargo: linha?.cargo ?? '',
+      matricula: linha?.matricula ?? '',
+    }
+  })
+}
+
+export async function salvarDiretoresAlvara(diretores: readonly DiretorAlvara[]): Promise<void> {
+  const normalizados = diretores.map((diretor) => ({
+    ordem: diretor.ordem,
+    nome: diretor.nome.trim(),
+    cargo: diretor.cargo.trim(),
+    matricula: diretor.matricula.trim(),
+  }))
+  const erroValidacao = validarDiretoresAlvara(normalizados)
+  if (erroValidacao !== null) throw new Error(erroValidacao)
+  const { error } = await supabase
+    .from('diretores_alvara')
+    .upsert(normalizados, { onConflict: 'ordem' })
+  if (error !== null) throw new Error(traduzirErroAdmin('Não foi possível salvar os diretores do alvará', error.message))
 }
 
 // ---------------------------------------------------------------------------
