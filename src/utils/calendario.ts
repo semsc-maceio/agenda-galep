@@ -78,13 +78,80 @@ export const VISUALIZACOES_CALENDARIO = [
 
 export type VisualizacaoCalendario = (typeof VISUALIZACOES_CALENDARIO)[number]['valor']
 
-const NATUREZAS_CULTURAIS = new Set(['CULTURAL', 'ACAO CULTURAL'])
-const NATUREZAS_FESTIVAS = new Set(['CULTURAL', 'ACAO CULTURAL', 'SOCIAL'])
-const NATUREZAS_RELIGIOSAS = new Set(['RELIGIOSO', 'CULTURAL', 'ACAO CULTURAL'])
+const NATUREZAS_CARNAVALESCAS = new Set(['CARNAVALESCO', 'CULTURAL', 'ACAO CULTURAL', 'SOCIAL'])
+const NATUREZAS_JUNINAS = new Set([
+  'CULTURAL',
+  'ACAO CULTURAL',
+  'SOCIAL',
+  'SHOW/FESTA',
+  'RELIGIOSO',
+  'OUTROS',
+])
+const NATUREZAS_SHOWS = new Set(['CULTURAL', 'ACAO CULTURAL', 'SHOW/FESTA'])
+
+const TERMOS_CARNAVAL = [
+  'CARNAVAL',
+  'BLOCO',
+  'BLOQUIN',
+  'CAMAROTE',
+  'MICA',
+  'ESCOLA DE SAMBA',
+  'ESCOLAS DE SAMBA',
+  'TRIO AMOSTRADINHO',
+  'BANHO DE MAR E FANTASIA',
+]
+const TERMOS_CARNAVAL_COMPLEMENTARES = ['FOLIA', 'FREVO', 'ARRASTAO', 'TRIO AMOSTRADINHO']
+const TERMOS_JUNINOS = [
+  'SAO JOAO',
+  'JUNIN',
+  'ARRAIA',
+  'QUADRILHA',
+  'SANFONEIR',
+  'PALHOCAO',
+]
+const TERMOS_CORRIDA = [
+  'CORRIDA',
+  'MARATONA',
+  'TRIATLO',
+  'TRIATHLON',
+  'AQUATHLON',
+  'AQUATLHON',
+]
+const TERMOS_SHOWS = [
+  'FESTIVAL',
+  'FESTA',
+  'BAILE',
+  'BANDA',
+  'SAMBA',
+  'PAGODE',
+  'REGGAE',
+  'ROCK',
+  'LUAU',
+  'MASSAYO',
+  'REVEILLON',
+]
+const TERMOS_RESTRITOS_A_SHOWS = [
+  'PADROEIRO',
+  'SANTO',
+  'SANTA',
+  'MISSA',
+  'PROCISSAO',
+  'CULTO',
+  'IGREJA',
+  'CATEDRAL',
+  'NATAL',
+  'PASCOA',
+  'CORPUS CHRISTI',
+]
 
 function contemTermo(texto: string, termos: readonly string[]): boolean {
   const normalizado = chaveComparacao(texto)
   return termos.some((termo) => normalizado.includes(termo))
+}
+
+function contemPalavra(texto: string, palavras: readonly string[]): boolean {
+  const conjunto = new Set(chaveComparacao(texto).split(/[^A-Z0-9]+/u))
+  return palavras.some((palavra) => conjunto.has(palavra))
 }
 
 /** Filtra o calendário nas visualizações temáticas da antiga agenda. */
@@ -99,31 +166,72 @@ export function filtrarEventosPorVisualizacao(
     const natureza = chaveComparacao(evento.naturezaNome)
     const local = chaveComparacao([
       evento.endereco,
+      evento.bairroTexto,
       evento.bairroNome,
       evento.localChave,
     ].join(' '))
+    const nomeCarnavalesco = contemTermo(nome, TERMOS_CARNAVAL)
+    const naturezaCarnavalesca = natureza === 'CARNAVALESCO'
+    const nomeCarnavalComplementar = contemTermo(nome, TERMOS_CARNAVAL_COMPLEMENTARES)
+    const arrastaoMassayo = contemTermo(nome, ['ARRASTAO'])
+      && contemTermo(nome, ['MASSAYO'])
+    const eventoJunino = contemTermo(nome, TERMOS_JUNINOS)
+      || (
+        natureza === 'CULTURAL'
+        && contemTermo(nome, ['FORRO'])
+        && evento.primeiraData !== null
+        && [4, 5, 6, 7, 8].includes(Number(evento.primeiraData.slice(5, 7)))
+      )
+    const eventoDeCorrida = natureza === 'CORRIDA'
+      || contemTermo(nome, TERMOS_CORRIDA)
+      || contemPalavra(nome, ['RUN'])
+    const eventoDeShow = contemTermo(nome, TERMOS_SHOWS)
+      || contemPalavra(nome, ['SHOW', 'DJ'])
+    const nomeReligioso = contemTermo(nome, TERMOS_RESTRITOS_A_SHOWS)
 
     switch (visualizacao) {
       case 'capelinha':
-        return NATUREZAS_RELIGIOSAS.has(natureza)
-          && (
-            contemTermo(nome, ['CAPELINHA']) || local.includes('CAPELINHA')
-            || (local.includes('JARAGUA') && contemTermo(nome, ['MISSA', 'PROCISSAO', 'NOVENA', 'IGREJA', 'CAPELA']))
-          )
+        return contemTermo(nome, ['CAPELINHA'])
+          && contemTermo(local, ['CAPELINHA DO JARAGUA', 'CAPELINHA JARAGUA'])
       case 'shows':
-        return NATUREZAS_CULTURAIS.has(natureza)
-          && contemTermo(nome, ['SHOW', 'FESTIVAL', 'ESPETACULO', 'APRESENTACAO'])
+        return !nomeCarnavalesco
+          && !naturezaCarnavalesca
+          && !eventoJunino
+          && !eventoDeCorrida
+          && !nomeReligioso
+          && eventoDeShow
+          && (
+            NATUREZAS_SHOWS.has(natureza)
+            || contemPalavra(nome, ['SHOW', 'DJ'])
+            || contemTermo(nome, ['MASSAYO'])
+            || contemTermo(nome, ['FESTIVAL'])
+          )
       case 'corridas':
-        return natureza === 'CORRIDA'
-          || (natureza === 'ESPORTIVO' && contemTermo(nome, ['CORRIDA', 'MARATONA']))
+        return eventoDeCorrida
       case 'orla':
-        return contemTermo(local, ['ORLA', 'PAJUCARA', 'JARAGUA'])
+        return contemTermo(local, [
+          'ORLA',
+          'PAJUCARA',
+          'JARAGUA',
+          'PONTA VERDE',
+          'PONTA DA TERRA',
+          'AVENIDA DA PAZ',
+          'AVENIDA CICERO TOLEDO',
+          'AVENIDA ANTONIO GOUVEIA',
+          'AVENIDA SILVIO CARLOS VIANA',
+          'MARCO DOS CORAIS',
+          'PRAIA DA AVENIDA',
+        ])
       case 'carnaval':
-        return NATUREZAS_FESTIVAS.has(natureza)
-          && contemTermo(nome, ['CARNAVAL', 'BLOCO', 'CAMAROTE', 'MICA'])
+        return naturezaCarnavalesca
+          || nomeCarnavalesco
+          || arrastaoMassayo
+          || (NATUREZAS_CARNAVALESCAS.has(natureza) && nomeCarnavalComplementar)
       case 'sao-joao':
-        return NATUREZAS_FESTIVAS.has(natureza)
-          && contemTermo(nome, ['SAO JOAO', 'JUNINA', 'ARRAIA', 'FORRO', 'QUADRILHA'])
+        return !nomeCarnavalesco
+          && !naturezaCarnavalesca
+          && NATUREZAS_JUNINAS.has(natureza)
+          && eventoJunino
     }
   })
 }

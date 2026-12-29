@@ -51,51 +51,82 @@ describe('filtrarEventosPorVisualizacao', () => {
 
   it('identifica carnaval e São João por nome e natureza, sem cruzar categorias', () => {
     const saoJoao = evento('sao-joao', 'PENDENTE', {
-      nomeEvento: 'Arraiá de São João',
-      naturezaNome: 'Ação Cultural',
+      nomeEvento: 'Festejos Juninos da comunidade',
+      naturezaNome: 'Cultural',
+      primeiraData: '2026-06-15',
     })
-    const blocoSemNaturezaFestiva = evento('bloco-outros', 'PENDENTE', {
-      nomeEvento: 'Bloco de serviços',
-      naturezaNome: 'Outros',
+    const bloco = evento('bloco', 'PENDENTE', {
+      nomeEvento: 'Bloco da Virada',
+      naturezaNome: 'Carnavalesco',
+    })
+    const forroNaFolia = evento('forro-folia', 'PENDENTE', {
+      nomeEvento: 'Bloco Forrozeiros na Folia',
+      naturezaNome: 'Cultural',
+      primeiraData: '2026-06-15',
     })
 
-    expect(filtrarEventosPorVisualizacao([bloco, saoJoao, blocoSemNaturezaFestiva], 'carnaval'))
-      .toEqual([bloco])
-    expect(filtrarEventosPorVisualizacao([bloco, saoJoao], 'sao-joao')).toEqual([saoJoao])
+    expect(filtrarEventosPorVisualizacao([bloco, saoJoao, forroNaFolia], 'carnaval'))
+      .toEqual([bloco, forroNaFolia])
+    expect(filtrarEventosPorVisualizacao([bloco, saoJoao, forroNaFolia], 'sao-joao'))
+      .toEqual([saoJoao])
   })
 
-  it('combina a natureza e o nome para shows e corridas', () => {
+  it('identifica shows pelo nome com apoio da natureza e corridas mesmo sem natureza Corrida', () => {
     const show = evento('show', 'PENDENTE', {
-      nomeEvento: 'Show de verão',
+      nomeEvento: 'Maceió Reggae Festival',
       naturezaNome: 'Cultural',
     })
-    const corrida = evento('corrida', 'PENDENTE', {
-      nomeEvento: 'Corrida de rua',
-      naturezaNome: 'Esportivo',
-    })
-    const showNaoCultural = evento('show-outros', 'PENDENTE', {
-      nomeEvento: 'Show de serviços',
+    const showSemNaturezaCultural = evento('show-outros', 'PENDENTE', {
+      nomeEvento: 'DJ na Orla',
       naturezaNome: 'Outros',
     })
+    const festaReligiosa = evento('festa-religiosa', 'PENDENTE', {
+      nomeEvento: 'Festa do Padroeiro',
+      naturezaNome: 'Cultural',
+    })
+    const corridaPorNome = evento('corrida-nome', 'PENDENTE', {
+      nomeEvento: 'Corrida 10 Milhas',
+      naturezaNome: 'Outros',
+    })
+    const corridaPorNatureza = evento('corrida-natureza', 'PENDENTE', {
+      nomeEvento: 'Ativa Run',
+      naturezaNome: 'Corrida',
+    })
+    const nomeComSubstringRun = evento('sem-corrida', 'PENDENTE', {
+      nomeEvento: 'Bruno na praça',
+      naturezaNome: 'Outros',
+    })
+    const eventoNaoMusical = evento('nao-show', 'PENDENTE', {
+      nomeEvento: 'Festa do Padroeiro',
+      naturezaNome: 'Religioso',
+    })
 
-    expect(filtrarEventosPorVisualizacao([show, showNaoCultural], 'shows')).toEqual([show])
-    expect(filtrarEventosPorVisualizacao([corrida], 'corridas')).toEqual([corrida])
+    expect(filtrarEventosPorVisualizacao([show, showSemNaturezaCultural, eventoNaoMusical], 'shows'))
+      .toEqual([show, showSemNaturezaCultural])
+    expect(filtrarEventosPorVisualizacao([festaReligiosa], 'shows')).toEqual([])
+    expect(filtrarEventosPorVisualizacao(
+      [corridaPorNome, corridaPorNatureza, nomeComSubstringRun],
+      'corridas',
+    ))
+      .toEqual([corridaPorNome, corridaPorNatureza])
   })
 
-  it('reconhece Capelinha e Eventos Orla pelos dados de nome, natureza e local', () => {
+  it('reconhece agendamentos da Capelinha mesmo sem natureza/status e filtra a Orla pela localização', () => {
     const capelinha = evento('capelinha', 'PENDENTE', {
-      nomeEvento: 'Missa da Capelinha',
-      naturezaNome: 'Religioso',
+      nomeEvento: 'Agendamento Capelinha do Jaraguá - 16:00 às 18:00',
+      naturezaNome: 'Não classificado',
       endereco: 'Capelinha do Jaraguá',
     })
     const eventoOrla = evento('orla', 'PENDENTE', {
-      nomeEvento: 'Ação de serviços',
-      naturezaNome: 'Social',
-      endereco: 'Avenida da orla de Pajuçara',
+      nomeEvento: 'Corrida ABYS',
+      naturezaNome: 'Corrida',
+      bairroNome: 'Pajuçara',
+      endereco: 'Avenida Doutor Antônio Gouveia',
     })
     const eventoCentro = evento('centro', 'PENDENTE', {
       nomeEvento: 'Ação de serviços',
       naturezaNome: 'Social',
+      bairroNome: 'Centro',
       endereco: 'Centro',
     })
 
