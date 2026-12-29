@@ -9,6 +9,8 @@ import { supabase } from '@/services/supabase'
 export const useAuthStore = defineStore('auth', () => {
   const usuarioEmail = ref<string>('')
   const usuarioId = ref<string>('')
+  const usuarioNomeCompleto = ref<string>('')
+  const usuarioCpf = ref<string>('')
   const eAdmin = ref<boolean>(false)
   const inicializado = ref<boolean>(false)
   const inicializando = ref<boolean>(false)
@@ -63,18 +65,27 @@ export const useAuthStore = defineStore('auth', () => {
     if (usuario === null) {
       usuarioEmail.value = ''
       usuarioId.value = ''
+      usuarioNomeCompleto.value = ''
+      usuarioCpf.value = ''
       eAdmin.value = false
       return
     }
 
     let papel = ''
+    let nomeCompleto = ''
+    let cpf = ''
     try {
       const { data, error } = await supabase
         .from('perfis')
-        .select('papel')
+        .select('papel, nome_completo, cpf')
         .eq('id', usuario.id)
         .maybeSingle()
-      if (error === null) papel = (data as { papel: string } | null)?.papel ?? ''
+      if (error === null) {
+        const perfil = data as { papel: string; nome_completo: string; cpf: string } | null
+        papel = perfil?.papel ?? ''
+        nomeCompleto = perfil?.nome_completo ?? ''
+        cpf = perfil?.cpf ?? ''
+      }
     } catch {
       // Sem detalhes no console: erro bruto do PostgREST não é exposto.
       papel = ''
@@ -85,10 +96,41 @@ export const useAuthStore = defineStore('auth', () => {
 
     usuarioEmail.value = usuario.email ?? ''
     usuarioId.value = usuario.id
+    usuarioNomeCompleto.value = nomeCompleto
+    usuarioCpf.value = cpf
     eAdmin.value = papel === 'ADMIN'
   }
 
-  return { usuarioEmail, usuarioId, eAdmin, inicializar, autenticado, entrar, sair }
+  /** Recarrega nome/CPF do próprio perfil após edição em "Meus dados". */
+  async function recarregarPerfil(): Promise<void> {
+    if (usuarioId.value.length === 0) return
+    try {
+      const { data, error } = await supabase
+        .from('perfis')
+        .select('nome_completo, cpf')
+        .eq('id', usuarioId.value)
+        .maybeSingle()
+      if (error !== null) return
+      const perfil = data as { nome_completo: string; cpf: string } | null
+      usuarioNomeCompleto.value = perfil?.nome_completo ?? ''
+      usuarioCpf.value = perfil?.cpf ?? ''
+    } catch {
+      // O perfil é atualizado de forma best-effort; o próximo login recarrega.
+    }
+  }
+
+  return {
+    usuarioEmail,
+    usuarioId,
+    usuarioNomeCompleto,
+    usuarioCpf,
+    eAdmin,
+    inicializar,
+    autenticado,
+    entrar,
+    sair,
+    recarregarPerfil,
+  }
 })
 
 function traduzErro(mensagem: string): string {

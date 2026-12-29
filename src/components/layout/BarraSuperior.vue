@@ -7,7 +7,7 @@ const emit = defineEmits<BarraSuperiorEmits>()
 
 const {
   visoes, nomeUsuario, papelUsuario, iniciais, menuAberto,
-  alternarMenu, selecionarVisao, abrirAdmin, sair,
+  alternarMenu, selecionarVisao, abrirAdmin, abrirPerfil, sair,
 } = useBarraSuperior(props, emit)
 </script>
 
@@ -75,6 +75,9 @@ const {
 
       <div v-if="menuAberto" class="topo__menu" role="menu">
         <span class="topo__menu-email">{{ usuarioEmail }}</span>
+        <button type="button" role="menuitem" class="topo__menu-item" @click="abrirPerfil">
+          Meus dados
+        </button>
         <button type="button" role="menuitem" class="topo__menu-sair" @click="sair">Sair</button>
       </div>
     </div>

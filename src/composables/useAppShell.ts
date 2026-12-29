@@ -1,4 +1,4 @@
-import { computed } from 'vue'
+import { computed, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { useAuthStore } from '@/stores/auth'
 import { VISAOES } from '@/types/visao'
@@ -18,6 +18,7 @@ export function useAppShell() {
   const adminAtivo = computed<boolean>(() => rota.path.startsWith('/admin'))
 
   const rotaPublica = computed<boolean>(() => rota.meta.publica === true)
+  const perfilAberto = ref<boolean>(false)
 
   function trocarVisao(id: VisaoId): void {
     const visao = VISAOES.find((v) => v.id === id)
@@ -32,14 +33,25 @@ export function useAppShell() {
     void roteador.push('/admin')
   }
 
+  function abrirPerfil(): void {
+    perfilAberto.value = true
+  }
+
+  function fecharPerfil(): void {
+    perfilAberto.value = false
+  }
+
   return {
     visaoAtiva,
     adminAtivo,
     rotaPublica,
     usuarioEmail: computed(() => auth.usuarioEmail),
     eAdmin: computed(() => auth.eAdmin),
+    perfilAberto,
     trocarVisao,
     abrirAdmin,
+    abrirPerfil,
+    fecharPerfil,
     sair,
   }
 }

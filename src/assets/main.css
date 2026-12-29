@@ -240,18 +240,25 @@ button:focus-visible {
   word-break: break-all;
 }
 
+.topo__menu-item,
 .topo__menu-sair {
   padding: 8px;
   border: none;
   border-radius: 6px;
   background: transparent;
-  color: var(--cor-erro);
+  color: #344054;
+  font-size: 13px;
   font-weight: 600;
   text-align: left;
 }
 
+.topo__menu-item:hover,
 .topo__menu-sair:hover {
   background: #f5f7fa;
+}
+
+.topo__menu-sair {
+  color: var(--cor-erro);
 }
 
 /* Rodapé do aplicativo */
@@ -6254,4 +6261,21 @@ tbody tr.tabela__rascunho--ativa:hover .tabela__celula {
     align-items: flex-start;
     flex-direction: column;
   }
+}
+
+/* Modal "Meus dados" (perfil) */
+.perfil-form {
+  display: grid;
+  gap: 14px;
+}
+
+.perfil-form .admin-secao__dica {
+  margin: 0;
+}
+
+.perfil-form__acoes {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  padding-top: 4px;
 }

@@ -20,6 +20,7 @@ export interface BarraSuperiorEmits {
   (e: 'trocar-visao', id: VisaoId): void
   (e: 'sair'): void
   (e: 'abrir-admin'): void
+  (e: 'abrir-perfil'): void
 }
 
 export interface BarraSuperiorApi {
@@ -31,6 +32,7 @@ export interface BarraSuperiorApi {
   alternarMenu(): void
   selecionarVisao(id: VisaoId): void
   abrirAdmin(): void
+  abrirPerfil(): void
   sair(): void
 }
 
@@ -58,6 +60,11 @@ export function useBarraSuperior(
     emit('abrir-admin')
   }
 
+  function abrirPerfil(): void {
+    menuAberto.value = false
+    emit('abrir-perfil')
+  }
+
   function sair(): void {
     menuAberto.value = false
     emit('sair')
@@ -72,6 +79,7 @@ export function useBarraSuperior(
     alternarMenu,
     selecionarVisao,
     abrirAdmin,
+    abrirPerfil,
     sair,
   }
 }

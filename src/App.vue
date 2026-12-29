@@ -1,10 +1,13 @@
 <script setup lang="ts">
 import BarraSuperior from '@/components/layout/BarraSuperior.vue'
 import RodapeApp from '@/components/layout/RodapeApp.vue'
+import MeuPerfilModal from '@/components/ui/MeuPerfilModal.vue'
 import { useAppShell } from '@/composables/useAppShell'
 
-const { visaoAtiva, adminAtivo, rotaPublica, usuarioEmail, eAdmin, trocarVisao, abrirAdmin, sair } =
-  useAppShell()
+const {
+  visaoAtiva, adminAtivo, rotaPublica, usuarioEmail, eAdmin,
+  perfilAberto, trocarVisao, abrirAdmin, abrirPerfil, fecharPerfil, sair,
+} = useAppShell()
 </script>
 
 <template>
@@ -17,8 +20,10 @@ const { visaoAtiva, adminAtivo, rotaPublica, usuarioEmail, eAdmin, trocarVisao, 
     :e-admin="eAdmin"
     @trocar-visao="trocarVisao"
     @abrir-admin="abrirAdmin"
+    @abrir-perfil="abrirPerfil"
     @sair="sair"
   />
   <RouterView />
   <RodapeApp v-if="!rotaPublica" />
+  <MeuPerfilModal v-if="perfilAberto" @fechar="fecharPerfil" />
 </template>
