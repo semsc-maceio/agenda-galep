@@ -1,13 +1,14 @@
 import { onMounted, ref } from 'vue'
 import { useAuthStore } from '@/stores/auth'
-import { atualizarPapelUsuario, carregarUsuarios } from '@/services/admin'
+import { atualizarDadosUsuario, atualizarPapelUsuario, carregarUsuarios } from '@/services/admin'
 import type { PerfilAdmin } from '@/types/admin'
+import { formatarCpf } from '@/utils/documentos'
 
 /**
  * Aba Usuários: lista os perfis (via RLS só o ADMIN enxerga todos) e permite
- * alternar o papel EQUIPE/ADMIN. O próprio usuário logado não pode ser
- * rebaixado nem promovido por esta tela — evita perder o acesso admin sem
- * querer; para alterar o próprio papel, use o Supabase.
+ * alternar o papel EQUIPE/ADMIN, além de manter nome completo e CPF usados na
+ * assinatura da declaração. O próprio usuário logado não pode ser rebaixado
+ * nem promovido por esta tela — evita perder o acesso admin sem querer.
  */
 export function useAdminUsuarios() {
   const auth = useAuthStore()
@@ -17,6 +18,11 @@ export function useAdminUsuarios() {
   const erro = ref<string>('')
   const mensagem = ref<string>('')
   const salvandoId = ref<string | null>(null)
+
+  const editandoId = ref<string | null>(null)
+  const editandoNome = ref<string>('')
+  const editandoCpf = ref<string>('')
+  const salvandoDadosId = ref<string | null>(null)
 
   async function carregar(): Promise<void> {
     carregando.value = true
@@ -32,6 +38,41 @@ export function useAdminUsuarios() {
 
   function ehProprio(usuario: PerfilAdmin): boolean {
     return usuario.id === auth.usuarioId
+  }
+
+  function cpfFormatado(cpf: string): string {
+    return cpf.length === 0 ? '—' : formatarCpf(cpf)
+  }
+
+  function iniciarEdicao(usuario: PerfilAdmin): void {
+    erro.value = ''
+    mensagem.value = ''
+    editandoId.value = usuario.id
+    editandoNome.value = usuario.nomeCompleto
+    editandoCpf.value = usuario.cpf.length > 0 ? formatarCpf(usuario.cpf) : ''
+  }
+
+  function cancelarEdicao(): void {
+    editandoId.value = null
+    editandoNome.value = ''
+    editandoCpf.value = ''
+  }
+
+  async function salvarDados(usuario: PerfilAdmin): Promise<void> {
+    salvandoDadosId.value = usuario.id
+    erro.value = ''
+    mensagem.value = ''
+    try {
+      await atualizarDadosUsuario(usuario.id, editandoNome.value, editandoCpf.value)
+      if (ehProprio(usuario)) await auth.recarregarPerfil()
+      mensagem.value = `Dados de ${usuario.email} salvos.`
+      cancelarEdicao()
+      await carregar()
+    } catch (e) {
+      erro.value = e instanceof Error ? e.message : 'Falha ao salvar os dados do usuário.'
+    } finally {
+      salvandoDadosId.value = null
+    }
   }
 
   async function alternarPapel(usuario: PerfilAdmin): Promise<void> {
@@ -62,8 +103,16 @@ export function useAdminUsuarios() {
     erro,
     mensagem,
     salvandoId,
+    editandoId,
+    editandoNome,
+    editandoCpf,
+    salvandoDadosId,
     carregar,
     ehProprio,
+    cpfFormatado,
+    iniciarEdicao,
+    cancelarEdicao,
+    salvarDados,
     alternarPapel,
   }
 }

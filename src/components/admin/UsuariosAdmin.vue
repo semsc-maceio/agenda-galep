@@ -7,7 +7,15 @@ const {
   erro,
   mensagem,
   salvandoId,
+  editandoId,
+  editandoNome,
+  editandoCpf,
+  salvandoDadosId,
   ehProprio,
+  cpfFormatado,
+  iniciarEdicao,
+  cancelarEdicao,
+  salvarDados,
   alternarPapel,
 } = useAdminUsuarios()
 </script>
@@ -20,8 +28,9 @@ const {
         <p class="admin-secao__dica">
           Quem acessa a agenda e com qual papel. <code>ADMIN</code> importa o CSV e gerencia os
           catálogos; <code>EQUIPE</code> usa as visões e edita eventos. Contas são criadas e
-          removidas no Supabase Dashboard (Authentication → Users); aqui você só alterna o papel.
-          O seu próprio papel não pode ser alterado por esta tela.
+          removidas no Supabase Dashboard (Authentication → Users); aqui você alterna o papel e
+          mantém o nome completo e o CPF usados na assinatura da declaração. O seu próprio papel
+          não pode ser alterado por esta tela.
         </p>
       </div>
     </div>
@@ -35,6 +44,8 @@ const {
         <thead>
           <tr>
             <th class="tabela__celula" scope="col">E-mail</th>
+            <th class="tabela__celula" scope="col">Nome completo</th>
+            <th class="tabela__celula" scope="col">CPF</th>
             <th class="tabela__celula" scope="col">Papel</th>
             <th class="tabela__celula" scope="col"><span class="admin-sr-only">Ações</span></th>
           </tr>
@@ -43,21 +54,68 @@ const {
           <tr v-for="usuario in usuarios" :key="usuario.id">
             <td class="tabela__celula">{{ usuario.email }}</td>
             <td class="tabela__celula">
+              <input
+                v-if="editandoId === usuario.id"
+                v-model="editandoNome"
+                class="admin-input admin-input--usuario"
+                type="text"
+                aria-label="Nome completo"
+                autocomplete="off"
+                required
+              />
+              <span v-else>{{ usuario.nomeCompleto.length > 0 ? usuario.nomeCompleto : '—' }}</span>
+            </td>
+            <td class="tabela__celula">
+              <input
+                v-if="editandoId === usuario.id"
+                v-model="editandoCpf"
+                class="admin-input admin-input--cpf"
+                type="text"
+                aria-label="CPF"
+                placeholder="000.000.000-00"
+                autocomplete="off"
+                required
+              />
+              <span v-else>{{ cpfFormatado(usuario.cpf) }}</span>
+            </td>
+            <td class="tabela__celula">
               <span class="admin-badge" :class="usuario.papel === 'ADMIN' ? 'admin-badge--ok' : ''">
                 {{ usuario.papel }}
               </span>
             </td>
             <td class="tabela__celula">
-              <button
-                v-if="!ehProprio(usuario)"
-                type="button"
-                class="botao botao--secundario"
-                :disabled="salvandoId === usuario.id"
-                @click="alternarPapel(usuario)"
-              >
-                {{ usuario.papel === 'ADMIN' ? 'Tornar equipe' : 'Tornar admin' }}
-              </button>
-              <span v-else class="admin-lista__vazio">você</span>
+              <template v-if="editandoId === usuario.id">
+                <button
+                  type="button"
+                  class="botao botao--primario"
+                  :disabled="salvandoDadosId === usuario.id"
+                  @click="salvarDados(usuario)"
+                >
+                  {{ salvandoDadosId === usuario.id ? 'Salvando…' : 'Salvar dados' }}
+                </button>
+                <button type="button" class="botao botao--secundario" @click="cancelarEdicao">
+                  Cancelar
+                </button>
+              </template>
+              <template v-else>
+                <button
+                  type="button"
+                  class="botao botao--secundario"
+                  @click="iniciarEdicao(usuario)"
+                >
+                  Editar dados
+                </button>
+                <button
+                  v-if="!ehProprio(usuario)"
+                  type="button"
+                  class="botao botao--secundario"
+                  :disabled="salvandoId === usuario.id"
+                  @click="alternarPapel(usuario)"
+                >
+                  {{ usuario.papel === 'ADMIN' ? 'Tornar equipe' : 'Tornar admin' }}
+                </button>
+                <span v-else class="admin-lista__vazio">você</span>
+              </template>
             </td>
           </tr>
         </tbody>

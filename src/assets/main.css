@@ -4315,6 +4315,20 @@ tbody tr.tabela__rascunho--ativa:hover .tabela__celula {
   font-weight: 600;
 }
 
+.admin-input--usuario {
+  min-height: 34px;
+  min-width: 210px;
+}
+
+.admin-input--cpf {
+  min-height: 34px;
+  width: 142px;
+}
+
+.admin-tabela .botao {
+  margin: 2px 4px 2px 0;
+}
+
 .admin-lista {
   display: grid;
   gap: 10px;
