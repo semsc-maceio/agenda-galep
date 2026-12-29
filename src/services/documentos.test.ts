@@ -1,0 +1,146 @@
+import { readFileSync } from 'node:fs'
+import JSZip from 'jszip'
+import { afterEach, describe, expect, it, vi } from 'vitest'
+import type { DiretorAlvara } from '@/types/admin'
+import type { Evento } from '@/types/evento'
+import { gerarAlvara, gerarDeclaracao } from './documentos'
+
+function eventoTeste(): Evento {
+  return {
+    id: 'e1',
+    numeroProcesso: '13000.124543.2026',
+    solicitacao: '2026-12-01',
+    nomeEvento: 'FESTA & CULTURA',
+    responsavel: 'JOÃO DA SILVA',
+    endereco: 'AVENIDA DUQUE DE CAXIAS, 100',
+    bairroTexto: 'CENTRO',
+    bairroNome: 'CENTRO',
+    bairroId: null,
+    montagemTexto: '',
+    montagem: { texto: '', informado: false, data: '2026-12-29', minutos: 480 },
+    datasTexto: '29/12/2026',
+    blocosDatas: [{ tipo: 'UNICA', inicio: '2026-12-29', fim: '2026-12-29' }],
+    horarioTexto: '16:00 ÀS 22:00',
+    horarioPadrao: null,
+    excecoesHorario: [],
+    desmontagemTexto: '',
+    desmontagem: { texto: '', informado: false, data: '2026-12-29', minutos: 1320 },
+    naturezaId: 'n1',
+    naturezaNome: 'SHOW',
+    tipoEspacoNome: 'PRAÇA PÚBLICA',
+    publicoEstimado: 1500,
+    status: 'AUTORIZADO',
+    observacoes: '',
+    tipoEspacoId: null,
+    localChave: '',
+    grandePorte: true,
+    buscaTexto: '',
+    primeiraData: '2026-12-29',
+    auditoria: {
+      criadoPor: '',
+      criadoEm: '2026-12-01T10:00:00Z',
+      atualizadoPor: '',
+      atualizadoEm: '2026-12-01T10:00:00Z',
+    },
+    interdicaoVia: false,
+  }
+}
+
+const DIRETORES: readonly DiretorAlvara[] = [
+  { ordem: 1, nome: 'MARIANA CALDAS TORRES', cargo: 'Gerente Técnica', matricula: '983004-9' },
+  { ordem: 2, nome: 'DAYSE RAYANNE LORENTINO RAMOS', cargo: 'Diretora', matricula: '990159-0' },
+  { ordem: 3, nome: 'ANA KARLA FERREIRA SOARES TENÓRIO', cargo: 'Coordenadora', matricula: '982995-4' },
+  { ordem: 4, nome: 'MARCOS ANDRÉ DA SILVA', cargo: 'Subsecretário', matricula: '982968-7' },
+]
+
+function simularModelo(arquivo: string): void {
+  const bytes = readFileSync(new URL(`../../public/documentos/${arquivo}`, import.meta.url))
+  vi.stubGlobal(
+    'fetch',
+    vi.fn(async () => new Response(bytes, { status: 200 })),
+  )
+}
+
+async function xmlDoDocx(conteudo: Uint8Array): Promise<string> {
+  const zip = await JSZip.loadAsync(conteudo)
+  const arquivo = zip.file('word/document.xml')
+  expect(arquivo).not.toBeNull()
+  return (await arquivo?.async('string')) ?? ''
+}
+
+describe('geração dos documentos .docx', () => {
+  afterEach(() => {
+    vi.unstubAllGlobals()
+  })
+
+  it('gera o alvará preenchido preservando o pacote do modelo', async () => {
+    simularModelo('alvara.docx')
+    const documento = await gerarAlvara(
+      eventoTeste(),
+      DIRETORES,
+      '13000/125494',
+      '2026-12-29',
+    )
+    expect(documento.nomeArquivo).toBe('alvara-13000-124543-2026.docx')
+
+    const origem = await JSZip.loadAsync(
+      readFileSync(new URL('../../public/documentos/alvara.docx', import.meta.url)),
+    )
+    const gerado = await JSZip.loadAsync(documento.conteudo)
+    const arquivos = (zip: JSZip): string[] =>
+      Object.keys(zip.files)
+        .filter((nome) => !nome.endsWith('/'))
+        .sort()
+    expect(arquivos(gerado)).toEqual(arquivos(origem))
+
+    const xml = await xmlDoDocx(documento.conteudo)
+    expect(xml).not.toMatch(/\{\{[A-Z0-9_]+\}\}/u)
+    expect(xml).toContain('FESTA &amp; CULTURA')
+    expect(xml).toContain('13000/125494/2026')
+    expect(xml).toContain('MARCOS ANDRÉ DA SILVA')
+    expect(xml).toContain('982968-7')
+    expect(xml).toContain('Maceió, 29/12/2026')
+    expect(xml).toContain('Válido até 29/12/2026')
+    expect(xml).toMatch(/<w:tab\b[^>]*w:val="right"[^>]*w:pos="9636"/u)
+    expect(xml.match(/<w:pageBreakBefore\b/g) ?? []).toHaveLength(1)
+  })
+
+  it('gera a declaração com o assinante logado e recusa dados incompletos', async () => {
+    simularModelo('declaracao.docx')
+    const documento = await gerarDeclaracao(
+      eventoTeste(),
+      { nomeCompleto: 'JOANA MARIA DE SOUZA', cpf: '12345678901' },
+      '2026-12-29',
+    )
+    expect(documento.nomeArquivo).toBe('declaracao-13000-124543-2026.docx')
+
+    const xml = await xmlDoDocx(documento.conteudo)
+    expect(xml).not.toMatch(/\{\{[A-Z0-9_]+\}\}/u)
+    expect(xml).toContain('JOANA MARIA DE SOUZA')
+    expect(xml).toContain('CPF: 123.456.789-01')
+    expect(xml).toContain('29 de Dezembro de 2026')
+    expect(xml.match(/<w:pageBreakBefore\b/g) ?? []).toHaveLength(1)
+
+    await expect(
+      gerarDeclaracao(eventoTeste(), { nomeCompleto: '', cpf: '12345678901' }, '2026-12-29'),
+    ).rejects.toThrow('nome completo')
+  })
+
+  it('recusa gerar o alvará sem os quatro diretores configurados', async () => {
+    const fetchMock = vi.fn()
+    vi.stubGlobal('fetch', fetchMock)
+    await expect(
+      gerarAlvara(eventoTeste(), DIRETORES.slice(0, 2), '13000/125494/2026', '2026-12-29'),
+    ).rejects.toThrow('quatro diretores')
+    expect(fetchMock).not.toHaveBeenCalled()
+  })
+
+  it('recusa gerar o alvará sem o número informado', async () => {
+    const fetchMock = vi.fn()
+    vi.stubGlobal('fetch', fetchMock)
+    await expect(
+      gerarAlvara(eventoTeste(), DIRETORES, '   ', '2026-12-29'),
+    ).rejects.toThrow('Informe o número do alvará')
+    expect(fetchMock).not.toHaveBeenCalled()
+  })
+})
