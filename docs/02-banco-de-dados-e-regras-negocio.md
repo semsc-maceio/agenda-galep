@@ -4,7 +4,7 @@
 
 Enums: `status_evento` (`PENDENTE`, `AUTORIZADO`, `INDEFERIDO`, `DESISTENTE`, `IRREGULAR`), `situacao_catalogo` (`ATIVA`, `INATIVA`) e `papel_usuario` (`EQUIPE`, `ADMIN`).
 
-- `perfis`: `id` referencia `auth.users`, e-mail único, papel e data de criação. O trigger em `auth.users` cria o perfil com `EQUIPE`.
+- `perfis`: `id` referencia `auth.users`, e-mail único, papel, nome completo, CPF (11 dígitos ou vazio) e data de criação. O trigger em `auth.users` cria o perfil com `EQUIPE`; o próprio usuário atualiza nome/CPF pela RPC `atualizar_meu_perfil`.
 - `bairros`: nome/chave únicos, apelidos, indicador de polígono e criação. `naturezas` tem nome/chave únicos, situação e criação. `tipos_espaco` tem ordem, nome/chave e palavras-chave.
 - `excecoes_local`: origem única e destino; `abreviacoes_logradouro`: abreviação (PK) e expansão. Ambos participam da formação da chave de local.
 - `eventos`: identificação administrativa, responsável, endereço/bairro, textos de montagem/desmontagem, datas/horários, natureza, público, status, observações, campos derivados, exclusão lógica e auditoria. `primeira_data` é derivada posteriormente por trigger. `local_chave` guarda a primeira via do endereço; `locais_chave` e `bairros_chave` guardam todas as vias e bairros de trajetos separados por vírgula. `bairro_id` só é preenchido quando há exatamente um bairro resolvido.
@@ -12,7 +12,8 @@ Enums: `status_evento` (`PENDENTE`, `AUTORIZADO`, `INDEFERIDO`, `DESISTENTE`, `I
 - `importacoes`: nome, usuário, contagens e `desfazer_ate` com padrão de sete dias; a tabela registra a carga, mas a migration não implementa uma RPC de desfazer.
 - `historico_status`: transição, autor, data e observação.
 - `impedimentos`: endereço/chave, motivo, intervalo, ativo e autoria; exige `fim > inicio`.
-- `auditoria_acesso`: identidade sequencial, evento, usuário, ação e criação; registra detalhes e exportações gravados pelo cliente.
+- `auditoria_acesso`: identidade sequencial, evento, usuário, ação e criação; registra detalhes, exportações da agenda e documentos do processo gravados pelo cliente.
+- `diretores_alvara`: quatro linhas fixas (`ordem` 1–4) com nome, cargo e matrícula, usadas nos blocos de assinatura do alvará; leitura para autenticados e escrita apenas ADMIN.
 
 ## Índices e extensões
 
@@ -37,7 +38,7 @@ Enums: `status_evento` (`PENDENTE`, `AUTORIZADO`, `INDEFERIDO`, `DESISTENTE`, `I
 
 ## RLS efetiva
 
-Todas as tabelas públicas indicadas têm RLS ativada. `authenticated` lê eventos não excluídos e catálogos; pode inserir evento somente se, após triggers, `criado_por = auth.uid()` e atualizar eventos não excluídos. DELETE físico de eventos é de `ADMIN`; exclusão usual é lógica. Catálogos, impedimentos, importações e perfis têm administração `e_admin()`; perfil é lido pelo próprio titular ou ADMIN.
+Todas as tabelas públicas indicadas têm RLS ativada. `authenticated` lê eventos não excluídos e catálogos; pode inserir evento somente se, após triggers, `criado_por = auth.uid()` e atualizar eventos não excluídos. DELETE físico de eventos é de `ADMIN`; exclusão usual é lógica. Catálogos, impedimentos, importações, `diretores_alvara` e perfis têm administração `e_admin()`; perfil é lido pelo próprio titular ou ADMIN.
 
 Ocorrências e ocupações são somente leitura para autenticados (as policies de escrita foram removidas). `historico_status` é legível somente pelo autor da transição ou ADMIN; a RPC restringe ainda a observação. `auditoria_acesso` aceita INSERT apenas quando `usuario_id = auth.uid()` e SELECT somente ADMIN; não há policy de UPDATE/DELETE. Nenhuma policy concede acesso a `anon`.
 

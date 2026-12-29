@@ -133,10 +133,13 @@ autenticado por não ter credenciais do projeto.
    relatório de prefixos OUTROS), Exceções de local, Abreviações de
    logradouro, Impedimentos (bloqueio de eventos por local e período —
    obra, determinação superior; o banco recusa gravar/editar/autorizar
-   eventos sobrepostos) e Usuários (papel EQUIPE/ADMIN). Banco: migração
-   `0011` (tabela `impedimentos`, triggers `recalcular_impedimento`/
+   eventos sobrepostos), Documentos (quatro diretores/cargos/matrículas do
+   alvará), Usuários (papel EQUIPE/ADMIN e nome completo/CPF usados na
+   assinatura da declaração), além de "Meus dados" no menu do usuário. Banco:
+   migrações `0011` (tabela `impedimentos`, triggers `recalcular_impedimento`/
    `verificar_impedimento`, RPCs `reclassificar_tipo_espaco` e
-   `prefixos_outros`).
+   `prefixos_outros`) e `0029` (`perfis.nome_completo/cpf`, RPC
+   `atualizar_meu_perfil` e tabela `diretores_alvara`).
 9. ✅ **Exportação institucional** — seleção por checkbox na tabela (persiste
    entre páginas e filtros), atalhos para autorizados do filtro e de sex–dom,
    aviso de itens não autorizados e saída em planilha `.xlsx` no padrão da
