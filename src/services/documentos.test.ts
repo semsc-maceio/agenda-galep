@@ -120,6 +120,9 @@ describe('geração dos documentos .docx', () => {
     expect(xml).toContain('CPF: 123.456.789-01')
     expect(xml).toContain('29 de Dezembro de 2026')
     expect(xml.match(/<w:pageBreakBefore\b/g) ?? []).toHaveLength(1)
+    const indiceDesde = xml.indexOf('Desde já, fica o requerente')
+    const inicioParagrafo = xml.lastIndexOf('<w:p ', indiceDesde)
+    expect(xml.slice(inicioParagrafo, indiceDesde)).toContain('<w:pageBreakBefore')
 
     await expect(
       gerarDeclaracao(eventoTeste(), { nomeCompleto: '', cpf: '12345678901' }, '2026-12-29'),
