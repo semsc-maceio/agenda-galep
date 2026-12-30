@@ -17,7 +17,7 @@ const {
   rotuloConflitoDia, abrirConflito,
   diaAberto, dadosDia, estadoDia, mensagemErroDia,
   abrirDia, fecharDia, diaAnterior, diaSeguinte,
-  naturezas, visualizacao, selecionarVisualizacao, tiposEspaco, bairros, eAdmin, dataInicial,
+  naturezas, visualizacao, selecionarVisualizacao, tiposEspaco, bairros, eAdmin, podeEscrever, dataInicial,
   eventoAtivo, formularioAberto, detalheAberto, mensagemAcao, tituloModal, nivelEdicao,
   destinoMensagem, abrirNovoEvento, abrirDetalheEvento, editarEventoAtivo, fecharEdicao,
   aoSalvarEvento, aoExcluirEvento, limparMensagem, aoCriadoNoDia, irParaMesDaMensagem,
@@ -98,7 +98,7 @@ const {
         </div>
         <div class="calendario-card__acoes">
           <BotaoMaximizar :maximizado="maximizado" @alternar="alternarMaximizar" />
-          <button type="button" class="botao-novo" @click="abrirNovoEvento">
+          <button v-if="podeEscrever" type="button" class="botao-novo" @click="abrirNovoEvento">
             <span aria-hidden="true">+</span> Novo evento
           </button>
         </div>
@@ -167,7 +167,11 @@ const {
       </p>
 
       <footer class="calendario-card__rodape">
-        <p class="calendario__dica">Clique em qualquer dia para ver os eventos e criar um novo.</p>
+        <p class="calendario__dica">
+          {{ podeEscrever
+            ? 'Clique em qualquer dia para ver os eventos e criar um novo.'
+            : 'Clique em qualquer dia para ver os eventos.' }}
+        </p>
         <ul class="calendario__legenda" aria-label="Legenda de status">
           <li v-for="item in legenda" :key="item.status">
             <StatusBadge :status="item.status" />

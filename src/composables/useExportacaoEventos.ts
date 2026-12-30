@@ -98,6 +98,12 @@ export function useExportacaoEventos(
   const periodoImpressao = shallowRef<IntervaloDatas | null>(null)
 
   function abrirPainel(): void {
+    if (!auth.podeEscrever) {
+      painelAberto.value = false
+      mensagem.value = 'Perfil de leitura não pode exportar a agenda.'
+      mensagemErro.value = true
+      return
+    }
     mensagem.value = ''
     mensagemErro.value = false
     painelAberto.value = true
@@ -131,6 +137,11 @@ export function useExportacaoEventos(
   }
 
   async function exportar(formato: FormatoExportacao, periodo?: PeriodoEventos): Promise<void> {
+    if (!auth.podeEscrever) {
+      mensagem.value = 'Perfil de leitura não pode exportar a agenda.'
+      mensagemErro.value = true
+      return
+    }
     if (gerando.value) return
     mensagem.value = ''
     mensagemErro.value = false

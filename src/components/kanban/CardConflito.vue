@@ -22,12 +22,12 @@ const {
   <article
     class="card-conflito"
     :class="{ 'card-conflito--movendo': movendo, 'card-conflito--arrastando': arrastando }"
-    :draggable="true"
+    :draggable="podeEscrever"
     role="button"
     tabindex="0"
     @click="$emit('abrir')"
     @keydown.enter="$emit('abrir')"
-    @dragstart="$emit('arrastar')"
+    @dragstart="podeEscrever && $emit('arrastar')"
     @dragend="$emit('arrastarFim')"
   >
     <header class="card-conflito__topo">
@@ -55,7 +55,7 @@ const {
 
     <footer class="card-conflito__rodape">
       <span v-if="evento.grandePorte" class="card-conflito__selo">Grande porte</span>
-      <details class="card-conflito__mover" @click.stop>
+      <details v-if="podeEscrever" class="card-conflito__mover" @click.stop>
         <summary aria-label="Mover para outra coluna">Mover para…</summary>
         <div class="card-conflito__menu">
           <button

@@ -5,7 +5,7 @@ import MeuPerfilModal from '@/components/ui/MeuPerfilModal.vue'
 import { useAppShell } from '@/composables/useAppShell'
 
 const {
-  visaoAtiva, adminAtivo, rotaPublica, usuarioEmail, eAdmin, eSudo,
+  visaoAtiva, adminAtivo, rotaPublica, usuarioEmail, eAdmin, eSudo, eLeitura,
   perfilAberto, trocarVisao, abrirAdmin, abrirPerfil, fecharPerfil, sair,
 } = useAppShell()
 </script>
@@ -19,6 +19,7 @@ const {
     :usuario-email="usuarioEmail"
     :e-admin="eAdmin"
     :e-sudo="eSudo"
+    :e-leitura="eLeitura"
     @trocar-visao="trocarVisao"
     @abrir-admin="abrirAdmin"
     @abrir-perfil="abrirPerfil"

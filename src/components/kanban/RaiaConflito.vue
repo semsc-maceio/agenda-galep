@@ -1,20 +1,13 @@
 <script setup lang="ts">
 import CardConflito from '@/components/kanban/CardConflito.vue'
 import { useRaiaConflito } from '@/composables/useRaiaConflito'
-import type { RaiaConflitoProps } from '@/composables/useRaiaConflito'
-import type { EventoConflitanteResumo } from '@/types/conflito'
+import type { RaiaConflitoEmits, RaiaConflitoProps } from '@/composables/useRaiaConflito'
 import type { ColunaKanban } from '@/types/kanban'
 
 const props = defineProps<RaiaConflitoProps>()
-defineEmits<{
-  (e: 'abrir', evento: EventoConflitanteResumo): void
-  (e: 'mover', raiaId: string, eventoId: string, destino: ColunaKanban): void
-  (e: 'soltar', raiaId: string, eventoId: string, destino: ColunaKanban): void
-  (e: 'arrastar', eventoId: string): void
-  (e: 'arrastarFim'): void
-}>()
+const emit = defineEmits<RaiaConflitoEmits>()
 
-const { colunas, rotuloTipo, rotuloLocal } = useRaiaConflito(props)
+const { colunas, rotuloTipo, rotuloLocal, aoDragover, aoSoltar } = useRaiaConflito(props, emit)
 </script>
 
 <template>
@@ -43,8 +36,8 @@ const { colunas, rotuloTipo, rotuloLocal } = useRaiaConflito(props)
         v-for="coluna in colunas"
         :key="coluna.chave"
         class="raia__coluna"
-        @dragover.prevent
-        @drop="$emit('soltar', visao.raia.id, arrastandoId ?? '', coluna.chave)"
+        @dragover="aoDragover"
+        @drop="aoSoltar(coluna.chave)"
       >
         <h4 class="raia__coluna-titulo">
           {{ coluna.rotulo }}
@@ -57,6 +50,7 @@ const { colunas, rotuloTipo, rotuloLocal } = useRaiaConflito(props)
           :coluna="coluna.chave"
           :movendo="movendoId === card.evento.id"
           :arrastando="arrastandoId === card.evento.id"
+          :pode-escrever="podeEscrever"
           @abrir="$emit('abrir', card.evento)"
           @mover="(d: ColunaKanban) => $emit('mover', visao.raia.id, card.evento.id, d)"
           @arrastar="$emit('arrastar', card.evento.id)"

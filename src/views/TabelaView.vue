@@ -22,7 +22,7 @@ const {
   aoMudarNatureza, aoMudarTipoEspaco, aoAlternarPorte, aoAlternarInterdicao,
   limparFiltros, definirEscopo, cicloOrdenacao, mudarPagina,
   mesAnterior, proximoMes,
-  eAdmin, bairros, eventoAtivo, formularioAberto, detalheAberto, mensagemAcao, tituloModal,
+  eAdmin, podeEscrever, bairros, eventoAtivo, formularioAberto, detalheAberto, mensagemAcao, tituloModal,
   abrirNovoEvento, abrirDetalheEvento, editarEventoAtivo, fecharEdicao,
   aoSalvarEvento, aoExcluirEvento, limparMensagem,
   rascunhoAtivo, rascunhoVisao, destinoMensagem, salvarRascunho, descartarRascunho,
@@ -130,7 +130,7 @@ const {
           </button>
         </div>
 
-        <div v-if="rascunhoAtivo" class="barra-filtros__rascunho" role="group" aria-label="Rascunho de novo evento">
+        <div v-if="podeEscrever && rascunhoAtivo" class="barra-filtros__rascunho" role="group" aria-label="Rascunho de novo evento">
           <button
             type="button"
             class="botao-novo botao-novo--confirmar"
@@ -144,7 +144,7 @@ const {
           </button>
         </div>
         <button
-          v-else
+          v-else-if="podeEscrever"
           type="button"
           class="botao-novo"
           @click="abrirNovoEvento"
@@ -263,6 +263,7 @@ const {
             <span aria-hidden="true">→</span>
           </p>
           <button
+            v-if="podeEscrever"
             type="button"
             class="botao-exportar"
             :class="{ 'botao-exportar--ativo': selecionadosCount > 0 }"
@@ -302,9 +303,9 @@ const {
         :pagina="pagina"
         :total-paginas="totalPaginas"
         :mensagem-erro="periodoFiltroAtivo ? erroPeriodoFiltro : mensagemErro"
-        :permite-novo="true"
-        :rascunho="rascunhoVisao"
-        :selecionavel="true"
+        :permite-novo="podeEscrever"
+        :rascunho="podeEscrever ? rascunhoVisao : null"
+        :selecionavel="podeEscrever"
         :selecionados="idsSelecionados"
         @ordenar="cicloOrdenacao"
         @mudar-pagina="mudarPagina"
@@ -323,7 +324,7 @@ const {
     </section>
 
     <Modal
-      v-if="painelExportacaoAberto"
+      v-if="podeEscrever && painelExportacaoAberto"
       titulo="Exportar agenda"
       largura="640px"
       @fechar="fecharPainelExportacao"

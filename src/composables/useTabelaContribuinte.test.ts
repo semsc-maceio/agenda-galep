@@ -1,4 +1,5 @@
 import { describe, expect, it, vi, beforeEach } from 'vitest'
+import { createPinia, setActivePinia } from 'pinia'
 import { effectScope, reactive } from 'vue'
 import type { FiltrosDashboard } from '@/types/dashboard'
 import type { Evento, Ocorrencia } from '@/types/evento'
@@ -16,6 +17,8 @@ vi.mock('@/services/eventos', () => ({
 
 import { carregarEventosDoResponsavel } from '@/services/eventos'
 import { useTabelaContribuinte } from './useTabelaContribuinte'
+import { useAuthStore } from '@/stores/auth'
+import { usarAuthEquipe } from './test-utils/auth'
 
 function evento(id: string, alteracoes: Partial<Evento> = {}): Evento {
   return {
@@ -97,6 +100,8 @@ function montar(alteracoes: Partial<TabelaContribuinteProps> = {}) {
 describe('useTabelaContribuinte', () => {
   beforeEach(() => {
     vi.clearAllMocks()
+    setActivePinia(createPinia())
+    usarAuthEquipe()
   })
 
   it('carrega os eventos do responsável e aplica o recorte global', async () => {
@@ -194,6 +199,22 @@ describe('useTabelaContribuinte', () => {
 
     api.fechar()
     expect(emit).toHaveBeenCalledWith('fechar')
+    scope.stop()
+  })
+
+  it('bloqueia edição para o perfil LEITURA', async () => {
+    vi.mocked(carregarEventosDoResponsavel).mockResolvedValue({
+      eventos: [evento('a')],
+      ocorrencias: new Map([['a', [ocorrencia('2026-02-10')]]]),
+    })
+    useAuthStore().papel = 'LEITURA'
+    const { api, scope } = montar()
+    await vi.waitFor(() => expect(api.estado.value).toBe('PRONTO'))
+
+    api.abrirDetalhe(evento('a'))
+    api.editarDetalhe()
+    expect(mockPush).not.toHaveBeenCalled()
+    expect(api.eventoDetalhe.value?.id).toBe('a')
     scope.stop()
   })
 })

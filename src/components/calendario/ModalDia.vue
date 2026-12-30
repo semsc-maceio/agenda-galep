@@ -11,6 +11,7 @@ const {
   busca, ordem, filtros, pagina,
   estado, mensagemErro, linhasPagina, termos, totalPaginas, textoMostrando,
   textoData, totalDia, temFiltro, statuses, rotulosStatus,
+  podeEscrever,
   rascunhoAtivo, rascunhoVisao, rascunhoSalvando,
   abrirRascunho, salvarRascunho, descartarRascunho,
   aoEditarCelulaRascunho, aoFocarCelulaRascunho, aoSairCelulaRascunho, aoTeclarCelulaRascunho,
@@ -35,7 +36,7 @@ const {
       <button type="button" class="modal-dia__seta" aria-label="Próximo dia" @click="diaSeguinte">
         ›
       </button>
-      <div v-if="rascunhoAtivo" class="barra-filtros__rascunho" role="group" aria-label="Rascunho de novo evento">
+      <div v-if="podeEscrever && rascunhoAtivo" class="barra-filtros__rascunho" role="group" aria-label="Rascunho de novo evento">
         <button
           type="button"
           class="botao-novo botao-novo--confirmar"
@@ -48,7 +49,7 @@ const {
           Descartar
         </button>
       </div>
-      <button v-else type="button" class="botao-novo modal-dia__novo" @click="abrirRascunho">
+      <button v-else-if="podeEscrever" type="button" class="botao-novo modal-dia__novo" @click="abrirRascunho">
         <span aria-hidden="true">+</span> Novo evento
       </button>
     </header>
@@ -122,8 +123,8 @@ const {
       :pagina="pagina"
       :total-paginas="totalPaginas"
       :mensagem-erro="mensagemErro"
-      :permite-novo="true"
-      :rascunho="rascunhoVisao"
+      :permite-novo="podeEscrever"
+      :rascunho="podeEscrever ? rascunhoVisao : null"
       @ordenar="cicloOrdenacao"
       @mudar-pagina="mudarPagina"
       @abrir="abrir"

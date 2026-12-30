@@ -4,6 +4,7 @@ import type { EventosDoMes, TipoEspaco } from '@/services/eventos'
 import type { Natureza } from '@/types/catalogo'
 import { STATUSES_EVENTO } from '@/types/evento'
 import type { Evento } from '@/types/evento'
+import { useAuthStore } from '@/stores/auth'
 import type { CampoEvento } from '@/types/formulario'
 import type { RascunhoTabelaVisao } from '@/types/rascunho'
 import type { DataISO } from '@/types/tempo'
@@ -70,6 +71,7 @@ export interface ModalDiaApi {
   readonly temFiltro: ComputedRef<boolean>
   readonly statuses: typeof STATUSES_EVENTO
   readonly rotulosStatus: typeof ROTULOS_STATUS
+  readonly podeEscrever: ComputedRef<boolean>
   // Linha de rascunho no fim da tabela (RF-2.3)
   readonly rascunhoAtivo: Ref<boolean>
   readonly rascunhoVisao: ComputedRef<RascunhoTabelaVisao | null>
@@ -96,6 +98,8 @@ export interface ModalDiaApi {
 }
 
 export function useModalDia(props: ModalDiaProps, emit: ModalDiaEmits): ModalDiaApi {
+  const auth = useAuthStore()
+  const podeEscrever = computed<boolean>(() => auth.podeEscrever)
   const busca = ref<string>('')
   const ordem = ref<OrdenacaoTabela>({ chave: 'horario', direcao: 'CRESCENTE' })
   const filtros = ref<FiltrosEvento>({ ...FILTROS_VAZIOS })
@@ -246,6 +250,16 @@ export function useModalDia(props: ModalDiaProps, emit: ModalDiaEmits): ModalDia
     buscarEventoPorId: (id) => props.dados?.eventos.find((e) => e.id === id),
   })
 
+  function abrirRascunho(): void {
+    if (!podeEscrever.value) return
+    rascunho.abrir()
+  }
+
+  async function salvarRascunho(): Promise<void> {
+    if (!podeEscrever.value) return
+    await rascunho.salvar()
+  }
+
   return {
     busca,
     ordem,
@@ -262,11 +276,12 @@ export function useModalDia(props: ModalDiaProps, emit: ModalDiaEmits): ModalDia
     temFiltro,
     statuses: STATUSES_EVENTO,
     rotulosStatus: ROTULOS_STATUS,
+    podeEscrever,
     rascunhoAtivo: rascunho.ativo,
     rascunhoVisao: rascunho.visao,
     rascunhoSalvando: computed<boolean>(() => rascunho.visao.value?.salvando === true),
-    abrirRascunho: rascunho.abrir,
-    salvarRascunho: rascunho.salvar,
+    abrirRascunho,
+    salvarRascunho,
     descartarRascunho: rascunho.descartar,
     aoEditarCelulaRascunho: rascunho.aoEditarCelula,
     aoFocarCelulaRascunho: rascunho.aoFocarCelula,

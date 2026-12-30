@@ -20,7 +20,7 @@ const {
   lote, textoLote,
   confirmarMover, cancelarMover, salvarObservacao, cancelarObservacao,
   confirmarLote, cancelarLote,
-  eAdmin, eventoAtivo, formularioAberto, detalheAberto, mensagemAcao, tituloModal,
+  eAdmin, podeEscrever, eventoAtivo, formularioAberto, detalheAberto, mensagemAcao, tituloModal,
   grupoFoco, limparFoco,
   abrirDetalhe, editarEventoAtivo, fecharEdicao,
   aoSalvarEvento, aoExcluirEvento, limparMensagem,
@@ -156,6 +156,7 @@ const {
         :visao="visao"
         :movendo-id="movendoId"
         :arrastando-id="arrastandoId"
+        :pode-escrever="podeEscrever"
         @abrir="abrirDetalhe"
         @mover="pedirMover"
         @soltar="aoSoltar"

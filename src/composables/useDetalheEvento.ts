@@ -67,6 +67,7 @@ export interface ItemHistorico {
 }
 
 export interface DetalheEventoApi {
+  readonly podeEscrever: ComputedRef<boolean>
   readonly secoes: ComputedRef<readonly SecaoDetalhe[]>
   readonly ocorrencias: ComputedRef<readonly string[]>
   readonly historico: Ref<readonly ItemHistorico[]>
@@ -108,6 +109,7 @@ export function useDetalheEvento(
   const router = useRouter()
   const cacheConflitos = useCacheConflitosStore()
   const auth = useAuthStore()
+  const podeEscrever = computed<boolean>(() => auth.podeEscrever)
   const confirmandoExclusao = ref<boolean>(false)
   const excluindo = ref<boolean>(false)
   const exportando = ref<TipoDocumento | null>(null)
@@ -213,6 +215,14 @@ export function useDetalheEvento(
   }
 
   function pedirExclusao(): void {
+    if (!podeEscrever.value) {
+      erro.value = 'Perfil de leitura não pode excluir eventos.'
+      return
+    }
+    if (!props.eAdmin) {
+      erro.value = 'Somente administradores podem excluir eventos.'
+      return
+    }
     erro.value = ''
     confirmandoExclusao.value = true
   }
@@ -222,6 +232,10 @@ export function useDetalheEvento(
   }
 
   async function confirmarExclusao(): Promise<void> {
+    if (!podeEscrever.value) {
+      erro.value = 'Perfil de leitura não pode excluir eventos.'
+      return
+    }
     if (!props.eAdmin) {
       erro.value = 'Somente administradores podem excluir eventos.'
       return
@@ -240,6 +254,10 @@ export function useDetalheEvento(
   }
 
   function abrirExportacaoAlvara(): void {
+    if (!podeEscrever.value) {
+      erro.value = 'Perfil de leitura não pode exportar os documentos do processo.'
+      return
+    }
     if (!props.eAdmin) {
       erro.value = 'Somente administradores podem exportar os documentos do processo.'
       return
@@ -258,6 +276,10 @@ export function useDetalheEvento(
   }
 
   async function confirmarExportacaoAlvara(): Promise<void> {
+    if (!podeEscrever.value) {
+      erroAlvara.value = 'Perfil de leitura não pode exportar os documentos do processo.'
+      return
+    }
     if (!props.eAdmin) {
       erroAlvara.value = 'Somente administradores podem exportar os documentos do processo.'
       return
@@ -295,6 +317,10 @@ export function useDetalheEvento(
   }
 
   async function exportarDeclaracao(): Promise<void> {
+    if (!podeEscrever.value) {
+      erro.value = 'Perfil de leitura não pode exportar os documentos do processo.'
+      return
+    }
     if (!props.eAdmin) {
       erro.value = 'Somente administradores podem exportar os documentos do processo.'
       return
@@ -315,6 +341,10 @@ export function useDetalheEvento(
   }
 
   function editar(): void {
+    if (!podeEscrever.value) {
+      erro.value = 'Perfil de leitura não pode editar eventos.'
+      return
+    }
     emit('editar')
   }
 
@@ -452,6 +482,7 @@ export function useDetalheEvento(
   }
 
   return {
+    podeEscrever,
     secoes,
     ocorrencias,
     historico,

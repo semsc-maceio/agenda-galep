@@ -9,6 +9,7 @@ import {
 } from 'vue'
 import { ROTULOS_STATUS } from '@/components/tabela/colunasEvento'
 import { criarEvento, verificarConflitos, verificarImpedimentos, verificarLocaisParecidos } from '@/services/eventos-mutacoes'
+import { useAuthStore } from '@/stores/auth'
 import type { Natureza, TipoEspaco } from '@/types/catalogo'
 import { STATUSES_EVENTO } from '@/types/evento'
 import type {
@@ -83,6 +84,7 @@ export interface RascunhoTabelaApi {
 const ATRASO_CONFLITOS_MS = 450
 
 export function useRascunhoTabela(opcoes: RascunhoTabelaOpcoes): RascunhoTabelaApi {
+  const auth = useAuthStore()
   const ativo = ref<boolean>(false)
   const campos = ref<CamposEvento>(camposNovoEvento())
   const tocados = ref<Set<CampoEvento>>(new Set())
@@ -382,6 +384,7 @@ export function useRascunhoTabela(opcoes: RascunhoTabelaOpcoes): RascunhoTabelaA
   }
 
   function abrir(): void {
+    if (!auth.podeEscrever) return
     if (ativo.value) {
       document.getElementById(idDoCampo('numeroProcesso'))?.focus()
       return
@@ -399,6 +402,7 @@ export function useRascunhoTabela(opcoes: RascunhoTabelaOpcoes): RascunhoTabelaA
   }
 
   function aoEditarCelula(campo: CampoEvento, evento: Event): void {
+    if (!auth.podeEscrever) return
     const alvo = evento.target as HTMLInputElement | HTMLSelectElement | null
     let valor = alvo?.value ?? ''
     const textoOriginal = valor
@@ -492,6 +496,10 @@ export function useRascunhoTabela(opcoes: RascunhoTabelaOpcoes): RascunhoTabelaA
   // -------------------------------------------------------------------------
 
   async function salvar(): Promise<void> {
+    if (!auth.podeEscrever) {
+      erroGeral.value = 'Perfil de leitura não pode criar eventos.'
+      return
+    }
     if (!ativo.value || salvando.value) return
     tentouSalvar.value = true
     if (!validacao.value.valido) {

@@ -120,6 +120,7 @@ export interface KanbanApi {
   cancelarLote(): void
   // Detalhe e edição (RF-4.2 → RF-1.4)
   readonly eAdmin: ComputedRef<boolean>
+  readonly podeEscrever: ComputedRef<boolean>
   readonly eventoAtivo: Ref<Evento | null>
   readonly formularioAberto: ComputedRef<boolean>
   readonly detalheAberto: ComputedRef<boolean>
@@ -356,10 +357,15 @@ export function useKanban(): KanbanApi {
   }
 
   function destinos(evento: EventoConflitanteResumo): readonly ColunaKanban[] {
+    if (!podeEscrever.value) return []
     return destinosDe(evento.status)
   }
 
   function pedirMover(raiaId: string, eventoId: string, destino: ColunaKanban): void {
+    if (!podeEscrever.value) {
+      erroMovimento.value = 'Perfil de leitura não pode movimentar eventos.'
+      return
+    }
     const evento = eventoDaRaia(raiaId, eventoId)
     if (evento === null || evento.status === destino) return
     erroMovimento.value = ''
@@ -378,6 +384,7 @@ export function useKanban(): KanbanApi {
   }
 
   function aoArrastar(eventoId: string): void {
+    if (!podeEscrever.value) return
     arrastandoId.value = eventoId
   }
 
@@ -387,6 +394,7 @@ export function useKanban(): KanbanApi {
 
   function aoSoltar(raiaId: string, eventoId: string, destino: ColunaKanban): void {
     arrastandoId.value = null
+    if (!podeEscrever.value) return
     pedirMover(raiaId, eventoId, destino)
   }
 
@@ -494,7 +502,7 @@ export function useKanban(): KanbanApi {
 
   function confirmarMover(): void {
     const pedido = confirmacao.value
-    if (pedido === null) return
+    if (pedido === null || !podeEscrever.value) return
     confirmacao.value = null
     void executarMover(pedido.raiaId, pedido.eventoId, pedido.destino, null)
   }
@@ -505,7 +513,7 @@ export function useKanban(): KanbanApi {
 
   function salvarObservacao(): void {
     const pedido = pedidoObservacao.value
-    if (pedido === null) return
+    if (pedido === null || !podeEscrever.value) return
     const texto = textoObservacao.value.trim().toUpperCase()
     pedidoObservacao.value = null
     textoObservacao.value = ''
@@ -520,7 +528,7 @@ export function useKanban(): KanbanApi {
   async function confirmarLote(): Promise<void> {
     const raia = lote.value === null ? null : grupoPorRaia(lote.value.raiaId)
     lote.value = null
-    if (raia === null) return
+    if (raia === null || !podeEscrever.value) return
     const raiaId = idDaRaia(raia)
     movendoId.value = raiaId
     try {
@@ -690,6 +698,7 @@ export function useKanban(): KanbanApi {
   }
 
   const eAdmin = computed<boolean>(() => auth.eAdmin)
+  const podeEscrever = computed<boolean>(() => auth.podeEscrever)
 
   const tituloModal = computed<string>(() => {
     if (!edicao.formularioAberto.value) return 'Detalhe do evento'
@@ -714,6 +723,7 @@ export function useKanban(): KanbanApi {
     confirmarMover, cancelarMover, salvarObservacao, cancelarObservacao,
     confirmarLote, cancelarLote,
     eAdmin,
+    podeEscrever,
     eventoAtivo: edicao.eventoAtivo,
     formularioAberto: edicao.formularioAberto,
     detalheAberto: edicao.detalheAberto,

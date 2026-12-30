@@ -92,6 +92,7 @@ export interface CalendarioApi {
   readonly bairros: Ref<readonly Bairro[]>
   readonly bairroIdSelecionado: Ref<string>
   readonly eAdmin: ComputedRef<boolean>
+  readonly podeEscrever: ComputedRef<boolean>
   readonly dataInicial: Ref<DataISO>
   readonly modoEdicao: Ref<ModoEdicao>
   readonly eventoAtivo: Ref<Evento | null>
@@ -591,6 +592,7 @@ export function useCalendario(): CalendarioApi {
   }
 
   const eAdmin = computed<boolean>(() => auth.eAdmin)
+  const podeEscrever = computed<boolean>(() => auth.podeEscrever)
 
   const tituloModal = computed<string>(() => {
     if (!edicao.formularioAberto.value) return 'Detalhe do evento'
@@ -600,12 +602,14 @@ export function useCalendario(): CalendarioApi {
   const nivelEdicao = computed<number>(() => (diaAberto.value === null ? 1 : 2))
 
   function abrirNovoEvento(): void {
+    if (!podeEscrever.value) return
     dataInicial.value = hoje
     edicao.abrirNovo()
   }
 
   /** Evento gravado pela linha de rascunho do modal do dia (RF-2.3). */
   function aoCriadoNoDia(dataPrimeira: DataISO): void {
+    if (!podeEscrever.value) return
     cacheEventos.invalidar()
     void carregarMes()
     const data = diaAberto.value
@@ -684,6 +688,7 @@ export function useCalendario(): CalendarioApi {
     tiposEspaco,
     bairros,
     eAdmin,
+    podeEscrever,
     dataInicial,
     modoEdicao: edicao.modo,
     eventoAtivo: edicao.eventoAtivo,

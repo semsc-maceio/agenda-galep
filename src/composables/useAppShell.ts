@@ -48,6 +48,7 @@ export function useAppShell() {
     usuarioEmail: computed(() => auth.usuarioEmail),
     eAdmin: computed(() => auth.eAdmin),
     eSudo: computed(() => auth.eSudo),
+    eLeitura: computed(() => auth.eLeitura),
     perfilAberto,
     trocarVisao,
     abrirAdmin,

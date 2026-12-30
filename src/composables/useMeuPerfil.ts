@@ -1,4 +1,4 @@
-import { ref } from 'vue'
+import { computed, ref } from 'vue'
 import { useAuthStore } from '@/stores/auth'
 import { salvarMeuPerfil } from '@/services/perfil'
 import { formatarCpf } from '@/utils/documentos'
@@ -15,8 +15,14 @@ export function useMeuPerfil(emit: MeuPerfilModalEmits) {
   const salvando = ref<boolean>(false)
   const erro = ref<string>('')
   const mensagem = ref<string>('')
+  const podeEscrever = computed<boolean>(() => auth.podeEscrever)
 
   async function salvar(): Promise<void> {
+    if (!podeEscrever.value) {
+      erro.value = 'Perfil de leitura não pode alterar os dados pessoais.'
+      mensagem.value = ''
+      return
+    }
     if (salvando.value) return
     salvando.value = true
     erro.value = ''
@@ -44,6 +50,7 @@ export function useMeuPerfil(emit: MeuPerfilModalEmits) {
     salvando,
     erro,
     mensagem,
+    podeEscrever,
     salvar,
     fechar,
   }

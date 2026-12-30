@@ -118,6 +118,7 @@ export interface TabelaMensalApi {
   irParaMes(novoAno: number, novoMes: number): void
   // Edição de eventos (Marco 3)
   readonly eAdmin: ComputedRef<boolean>
+  readonly podeEscrever: ComputedRef<boolean>
   readonly bairros: Ref<readonly Bairro[]>
   readonly modoEdicao: Ref<ModoEdicao>
   readonly eventoAtivo: Ref<Evento | null>
@@ -493,6 +494,7 @@ export function useTabelaMensal(): TabelaMensalApi {
   })
 
   function abrirNovoEvento(): void {
+    if (!podeEscrever.value) return
     rascunho.abrir()
   }
 
@@ -505,6 +507,7 @@ export function useTabelaMensal(): TabelaMensalApi {
   }
 
   const eAdmin = computed<boolean>(() => auth.eAdmin)
+  const podeEscrever = computed<boolean>(() => auth.podeEscrever)
 
   const tituloModal = computed<string>(() => {
     if (!edicao.formularioAberto.value) return 'Detalhe do evento'
@@ -732,10 +735,12 @@ export function useTabelaMensal(): TabelaMensalApi {
   const exportacao = useExportacaoEventos({ selecao })
 
   function alternarSelecao(evento: Evento, marcado: boolean): void {
+    if (!podeEscrever.value) return
     selecao.alternar(evento, marcado)
   }
 
   function alternarSelecaoPagina(linhas: readonly LinhaTabela<Evento>[], marcado: boolean): void {
+    if (!podeEscrever.value) return
     selecao.alternarPagina(linhas, marcado)
   }
 
@@ -944,7 +949,7 @@ export function useTabelaMensal(): TabelaMensalApi {
     aoMudarNatureza, aoMudarTipoEspaco, aoAlternarPorte, aoAlternarInterdicao,
     limparFiltros, definirEscopo, cicloOrdenacao, mudarPagina,
     mesAnterior, proximoMes, irParaMes,
-    eAdmin, bairros,
+    eAdmin, podeEscrever, bairros,
     modoEdicao: edicao.modo,
     eventoAtivo: edicao.eventoAtivo,
     formularioAberto: edicao.formularioAberto,
@@ -982,12 +987,15 @@ export function useTabelaMensal(): TabelaMensalApi {
     alternarSelecaoPagina,
     limparSelecao: selecao.limpar,
     selecionarAutorizadosDoFiltro: () => {
+      if (!podeEscrever.value) return
       selecao.selecionarAutorizadosDoFiltro()
     },
     selecionarAutorizadosFimDeSemana: () => {
+      if (!podeEscrever.value) return
       selecao.selecionarAutorizadosFimDeSemana()
     },
     manterApenasAutorizados: () => {
+      if (!podeEscrever.value) return
       selecao.manterApenasAutorizados()
     },
     painelExportacaoAberto: exportacao.painelAberto,

@@ -1,7 +1,7 @@
 import { computed, ref, type ComputedRef, type Ref } from 'vue'
 import { VISAOES } from '@/types/visao'
 import type { VisaoId } from '@/types/visao'
-import { rotuloPapel } from '@/utils/papeis'
+import { papelExibicao, rotuloPapel } from '@/utils/papeis'
 
 /**
  * Apresentação da barra superior: nome/papel/iniciais do usuário logado e o
@@ -14,6 +14,7 @@ export interface BarraSuperiorProps {
   readonly usuarioEmail: string
   readonly eAdmin: boolean
   readonly eSudo: boolean
+  readonly eLeitura: boolean
   /** Marca a rota /admin como ativa na barra (RF-G1). */
   readonly adminAtivo: boolean
 }
@@ -45,9 +46,10 @@ export function useBarraSuperior(
   const menuAberto = ref<boolean>(false)
 
   const nomeUsuario = computed<string>(() => nomeDoEmail(props.usuarioEmail))
-  const papelUsuario = computed<string>(() =>
-    rotuloPapel(props.eSudo ? 'SUDO' : props.eAdmin ? 'ADMIN' : 'EQUIPE'),
-  )
+  const papelUsuario = computed<string>(() => {
+    const bruto = props.eSudo ? 'SUDO' : props.eAdmin ? 'ADMIN' : props.eLeitura ? 'LEITURA' : 'EQUIPE'
+    return rotuloPapel(papelExibicao(bruto, props.eSudo))
+  })
   const iniciais = computed<string>(() => iniciaisDe(nomeUsuario.value, props.usuarioEmail))
 
   function alternarMenu(): void {

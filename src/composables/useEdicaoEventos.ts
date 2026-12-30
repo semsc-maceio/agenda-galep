@@ -1,4 +1,5 @@
 import { computed, onScopeDispose, ref, type ComputedRef, type Ref } from 'vue'
+import { useAuthStore } from '@/stores/auth'
 import type { Evento } from '@/types/evento'
 import type { DataISO } from '@/types/tempo'
 
@@ -55,6 +56,7 @@ export interface EdicaoEventosApi {
 const DURACAO_MENSAGEM_MS = 5000
 
 export function useEdicaoEventos(opcoes: EdicaoEventosOpcoes): EdicaoEventosApi {
+  const auth = useAuthStore()
   const modo = ref<ModoEdicao>('FECHADO')
   const eventoAtivo = ref<Evento | null>(null)
   const mensagem = ref<string>('')
@@ -81,6 +83,7 @@ export function useEdicaoEventos(opcoes: EdicaoEventosOpcoes): EdicaoEventosApi 
   }
 
   function abrirNovo(): void {
+    if (!auth.podeEscrever) return
     eventoAtivo.value = null
     modo.value = 'FORMULARIO'
   }
@@ -91,6 +94,7 @@ export function useEdicaoEventos(opcoes: EdicaoEventosOpcoes): EdicaoEventosApi 
   }
 
   function editar(): void {
+    if (!auth.podeEscrever) return
     if (eventoAtivo.value !== null) modo.value = 'FORMULARIO'
   }
 

@@ -13,8 +13,13 @@ vi.mock('@/services/auditoria', () => ({
   registrarExportacaoAgenda: vi.fn(),
 }))
 
+const authMock = vi.hoisted(() => ({
+  usuarioId: 'usuario-teste',
+  podeEscrever: true,
+}))
+
 vi.mock('@/stores/auth', () => ({
-  useAuthStore: () => ({ usuarioId: 'usuario-teste' }),
+  useAuthStore: () => authMock,
 }))
 
 function eventoPendente(): Evento {
@@ -45,6 +50,7 @@ function eventoPendente(): Evento {
 describe('useExportacaoEventos', () => {
   beforeEach(() => {
     vi.clearAllMocks()
+    authMock.podeEscrever = true
   })
 
   afterEach(() => {
@@ -85,5 +91,20 @@ describe('useExportacaoEventos', () => {
 
     expect(carregarEventosDoPeriodo).not.toHaveBeenCalled()
     expect(exportacao.mensagemErro.value).toBe(true)
+  })
+
+  it('bloqueia painel e exportação para o perfil LEITURA', async () => {
+    authMock.podeEscrever = false
+    const exportacao = useExportacaoEventos({
+      selecao: { obterSelecionados: vi.fn() } as unknown as SelecaoEventosApi,
+    })
+
+    exportacao.abrirPainel()
+    expect(exportacao.painelAberto.value).toBe(false)
+    expect(exportacao.mensagemErro.value).toBe(true)
+
+    await exportacao.exportar('XLSX', { inicio: '2026-03-01', fim: '2026-03-31' })
+    expect(carregarEventosDoPeriodo).not.toHaveBeenCalled()
+    expect(registrarExportacaoAgenda).not.toHaveBeenCalled()
   })
 })

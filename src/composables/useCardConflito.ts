@@ -14,6 +14,7 @@ export interface CardConflitoProps {
   readonly coluna: ColunaKanban
   readonly movendo: boolean
   readonly arrastando: boolean
+  readonly podeEscrever: boolean
 }
 
 export interface CardConflitoApi {
@@ -32,7 +33,9 @@ export function useCardConflito(props: CardConflitoProps): CardConflitoApi {
     textoDoBloco(props.card.bloco.inicio, props.card.bloco.fim),
   )
 
-  const destinos = computed<readonly ColunaKanban[]>(() => destinosDe(evento.value.status))
+  const destinos = computed<readonly ColunaKanban[]>(() =>
+    props.podeEscrever ? destinosDe(evento.value.status) : [],
+  )
 
   // Montagem/desmontagem aparecem no card só quando informadas (RF-4.2):
   // a ocupação padrão é a derivada do horário.

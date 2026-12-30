@@ -5,7 +5,7 @@ import type { MeuPerfilModalEmits } from '@/composables/useMeuPerfil'
 
 const emit = defineEmits<MeuPerfilModalEmits>()
 
-const { nomeCompleto, cpf, salvando, erro, mensagem, salvar, fechar } = useMeuPerfil(emit)
+const { nomeCompleto, cpf, salvando, erro, mensagem, podeEscrever, salvar, fechar } = useMeuPerfil(emit)
 </script>
 
 <template>
@@ -16,6 +16,9 @@ const { nomeCompleto, cpf, salvando, erro, mensagem, salvar, fechar } = useMeuPe
         evento. O CPF é exibido formatado e guardado apenas com os dígitos.
       </p>
 
+      <p v-if="!podeEscrever" class="admin-secao__dica" role="status">
+        Perfil de leitura não pode alterar os dados pessoais.
+      </p>
       <p v-if="erro.length > 0" class="admin-secao__erro" role="alert">{{ erro }}</p>
       <p v-if="mensagem.length > 0" class="admin-secao__mensagem" role="status">{{ mensagem }}</p>
 
@@ -26,6 +29,7 @@ const { nomeCompleto, cpf, salvando, erro, mensagem, salvar, fechar } = useMeuPe
           class="admin-input"
           type="text"
           autocomplete="name"
+          :disabled="!podeEscrever"
           required
         />
       </label>
@@ -38,13 +42,14 @@ const { nomeCompleto, cpf, salvando, erro, mensagem, salvar, fechar } = useMeuPe
           inputmode="numeric"
           placeholder="000.000.000-00"
           autocomplete="off"
+          :disabled="!podeEscrever"
           required
         />
       </label>
 
       <div class="perfil-form__acoes">
         <button type="button" class="botao botao--secundario" @click="fechar">Fechar</button>
-        <button type="submit" class="botao botao--primario" :disabled="salvando">
+        <button v-if="podeEscrever" type="submit" class="botao botao--primario" :disabled="salvando">
           {{ salvando ? 'Salvando…' : 'Salvar dados' }}
         </button>
       </div>

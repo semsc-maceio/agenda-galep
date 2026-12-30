@@ -1,10 +1,13 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { createPinia, setActivePinia } from 'pinia'
 import type { ImpedimentoPrevisto } from '@/services/eventos-mutacoes'
 import type { RascunhoTabelaApi } from './useRascunhoTabela'
 import type { Natureza } from '@/types/catalogo'
 
 import { useRascunhoTabela } from './useRascunhoTabela'
+import { usarAuthEquipe } from './test-utils/auth'
 import { criarEvento, verificarConflitos } from '@/services/eventos-mutacoes'
+import { useAuthStore } from '@/stores/auth'
 
 vi.mock('@/services/eventos-mutacoes', () => ({
   verificarConflitos: vi.fn(),
@@ -75,6 +78,8 @@ function definirImpedimentosPrevistos(
 describe('useRascunhoTabela — bloqueio por impedimento previsto', () => {
   beforeEach(() => {
     vi.resetAllMocks()
+    setActivePinia(createPinia())
+    usarAuthEquipe()
     ;(verificarConflitos as unknown as ReturnType<typeof vi.fn>).mockResolvedValue([])
   })
 
@@ -154,5 +159,28 @@ describe('useRascunhoTabela — máscara da célula Horário', () => {
 
     rascunho.aoEditarCelula('horarioTexto', eventoMock('horarioTexto', '11/11/2026'))
     expect(rascunho.visao.value?.campos.horarioTexto).toBe('18:30 ÀS ')
+  })
+})
+
+describe('useRascunhoTabela — perfil LEITURA', () => {
+  beforeEach(() => {
+    vi.resetAllMocks()
+    setActivePinia(createPinia())
+    usarAuthEquipe()
+    useAuthStore().papel = 'LEITURA'
+    ;(verificarConflitos as unknown as ReturnType<typeof vi.fn>).mockResolvedValue([])
+  })
+
+  it('não abre a linha de rascunho nem grava evento', async () => {
+    const rascunho = montarRascunho()
+    rascunho.abrir()
+    expect(rascunho.ativo.value).toBe(false)
+
+    preencherCamposValidos(rascunho)
+    rascunho.aoEditarCelula('nomeEvento', eventoMock('nomeEvento', 'OUTRO NOME'))
+    await rascunho.salvar()
+
+    expect(rascunho.ativo.value).toBe(false)
+    expect(criarEvento).not.toHaveBeenCalled()
   })
 })

@@ -2,6 +2,7 @@ import { computed, ref, shallowRef, watch, type ComputedRef, type Ref } from 'vu
 import { useRouter } from 'vue-router'
 import { COLUNAS_EVENTO, COLUNA_POR_CHAVE } from '@/components/tabela/colunasEvento'
 import { carregarEventosDoResponsavel } from '@/services/eventos'
+import { useAuthStore } from '@/stores/auth'
 import type { FiltrosDashboard } from '@/types/dashboard'
 import type { Evento, Ocorrencia } from '@/types/evento'
 import type { EstadoTabela, LinhaTabela } from '@/types/tabela'
@@ -57,6 +58,8 @@ export function useTabelaContribuinte(
   emit: TabelaContribuinteEmits,
 ): TabelaContribuinteApi {
   const router = useRouter()
+  const auth = useAuthStore()
+  const podeEscrever = computed<boolean>(() => auth.podeEscrever)
   const eventos = shallowRef<readonly Evento[]>([])
   const ocorrencias = shallowRef<ReadonlyMap<string, readonly Ocorrencia[]>>(new Map())
   const carregando = ref(false)
@@ -168,6 +171,7 @@ export function useTabelaContribuinte(
   }
 
   function editarDetalhe(): void {
+    if (!podeEscrever.value) return
     const evento = eventoDetalhe.value
     if (evento === null) return
     eventoDetalhe.value = null
@@ -178,6 +182,7 @@ export function useTabelaContribuinte(
   }
 
   function aoExcluir(): void {
+    if (!podeEscrever.value) return
     eventoDetalhe.value = null
     emit('atualizado')
     void carregar()

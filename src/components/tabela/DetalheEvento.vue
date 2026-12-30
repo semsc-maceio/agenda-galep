@@ -8,7 +8,7 @@ const props = defineProps<DetalheEventoProps>()
 const emit = defineEmits<DetalheEventoEmits>()
 
 const {
-  secoes, historico, historicoCarregando,
+  podeEscrever, secoes, historico, historicoCarregando,
   conflito, rotuloConflito, classeConflito, abrirConflito,
   confirmandoExclusao, excluindo, exportando,
   solicitandoNumeroAlvara, numeroAlvara, erroAlvara, erro,
@@ -95,7 +95,7 @@ const {
     <footer class="detalhe__acoes">
       <div class="detalhe__acoes-documentos">
         <button type="button" class="botao botao--secundario" @click="fechar">Fechar</button>
-        <template v-if="eAdmin">
+        <template v-if="eAdmin && podeEscrever">
           <button
             type="button"
             class="botao botao--secundario"
@@ -118,14 +118,14 @@ const {
       </div>
       <div class="detalhe__acoes-principais">
         <button
-          v-if="eAdmin"
+          v-if="eAdmin && podeEscrever"
           type="button"
           class="botao botao--perigo-suave"
           @click="pedirExclusao"
         >
           Excluir
         </button>
-        <button type="button" class="botao botao--primario" @click="editar">Editar evento</button>
+        <button v-if="podeEscrever" type="button" class="botao botao--primario" @click="editar">Editar evento</button>
       </div>
     </footer>
 
