@@ -134,12 +134,14 @@ autenticado por não ter credenciais do projeto.
    logradouro, Impedimentos (bloqueio de eventos por local e período —
    obra, determinação superior; o banco recusa gravar/editar/autorizar
    eventos sobrepostos), Documentos (quatro diretores/cargos/matrículas do
-   alvará), Usuários (papel EQUIPE/ADMIN e nome completo/CPF usados na
-   assinatura da declaração), além de "Meus dados" no menu do usuário. Banco:
-   migrações `0011` (tabela `impedimentos`, triggers `recalcular_impedimento`/
+   alvará), Usuários (papel EQUIPE/ADMIN, nome completo/CPF usados na
+   assinatura da declaração e identificador de até 5 caracteres dos documentos
+   emitidos), além de "Meus dados" no menu do usuário. Banco: migrações `0011`
+   (tabela `impedimentos`, triggers `recalcular_impedimento`/
    `verificar_impedimento`, RPCs `reclassificar_tipo_espaco` e
-   `prefixos_outros`) e `0029` (`perfis.nome_completo/cpf`, RPC
-   `atualizar_meu_perfil` e tabela `diretores_alvara`).
+   `prefixos_outros`), `0029` (`perfis.nome_completo/cpf`, RPC
+   `atualizar_meu_perfil` e tabela `diretores_alvara`), `0030`
+   (`eventos.cpf_cnpj/estrutura`) e `0031` (`perfis.identificador_doc`).
 9. ✅ **Exportação institucional** — seleção por checkbox na tabela (persiste
    entre páginas e filtros), atalhos para autorizados do filtro e de sex–dom,
    aviso de itens não autorizados e saída em planilha `.xlsx` no padrão da

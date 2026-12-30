@@ -4,10 +4,10 @@
 
 Enums: `status_evento` (`PENDENTE`, `AUTORIZADO`, `INDEFERIDO`, `DESISTENTE`, `IRREGULAR`), `situacao_catalogo` (`ATIVA`, `INATIVA`) e `papel_usuario` (`EQUIPE`, `ADMIN`).
 
-- `perfis`: `id` referencia `auth.users`, e-mail único, papel, nome completo, CPF (11 dígitos ou vazio) e data de criação. O trigger em `auth.users` cria o perfil com `EQUIPE`; o próprio usuário atualiza nome/CPF pela RPC `atualizar_meu_perfil`.
+- `perfis`: `id` referencia `auth.users`, e-mail único, papel, nome completo, CPF (11 dígitos ou vazio), identificador de documentos (`identificador_doc`, até 5 caracteres alfanuméricos maiúsculos, configurado para ADMIN) e data de criação. O trigger em `auth.users` cria o perfil com `EQUIPE`; o próprio usuário atualiza nome/CPF pela RPC `atualizar_meu_perfil`.
 - `bairros`: nome/chave únicos, apelidos, indicador de polígono e criação. `naturezas` tem nome/chave únicos, situação e criação. `tipos_espaco` tem ordem, nome/chave e palavras-chave.
 - `excecoes_local`: origem única e destino; `abreviacoes_logradouro`: abreviação (PK) e expansão. Ambos participam da formação da chave de local.
-- `eventos`: identificação administrativa, responsável, endereço/bairro, textos de montagem/desmontagem, datas/horários, natureza, público, status, observações, campos derivados, exclusão lógica e auditoria. `primeira_data` é derivada posteriormente por trigger. `local_chave` guarda a primeira via do endereço; `locais_chave` e `bairros_chave` guardam todas as vias e bairros de trajetos separados por vírgula. `bairro_id` só é preenchido quando há exatamente um bairro resolvido.
+- `eventos`: identificação administrativa, responsável, CPF/CNPJ, endereço/bairro, estrutura, textos de montagem/desmontagem, datas/horários, natureza, público, status, observações, campos derivados, exclusão lógica e auditoria. CPF/CNPJ e estrutura são obrigatórios em novos cadastros e ficam vazios nos processos antigos. `primeira_data` é derivada posteriormente por trigger. `local_chave` guarda a primeira via do endereço; `locais_chave` e `bairros_chave` guardam todas as vias e bairros de trajetos separados por vírgula. `bairro_id` só é preenchido quando há exatamente um bairro resolvido.
 - `evento_ocorrencias`: uma ocorrência por `evento_id` e data, com início/fim. `evento_ocupacoes`: uma faixa semiaberta `[)` por bloco de datas.
 - `importacoes`: nome, usuário, contagens e `desfazer_ate` com padrão de sete dias; a tabela registra a carga, mas a migration não implementa uma RPC de desfazer.
 - `historico_status`: transição, autor, data e observação.
