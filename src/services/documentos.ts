@@ -69,7 +69,8 @@ async function gerarDocx(
     throw new Error('Modelo do documento sem conteúdo principal. Tente novamente.')
   }
   const xml = await documento.async('string')
-  const xmlPreparado = tipo === 'ALVARA' ? prepararXmlAlvara(xml) : xml
+  const xmlPreparado =
+    tipo === 'ALVARA' ? prepararXmlAlvara(xml, valores.DATA_EMISSAO ?? '') : xml
   zip.file('word/document.xml', substituirPlaceholders(xmlPreparado, valores))
   const conteudo = await zip.generateAsync({
     type: 'uint8array',

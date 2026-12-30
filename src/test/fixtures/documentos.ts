@@ -32,6 +32,7 @@ function xmlAlvara(): string {
     marcadores(TOKENS_ALVARA),
     '<w:p w14:paraId="1"><w:pPr><w:pageBreakBefore/></w:pPr><w:r><w:t>TERMO DE COMPROMISSO</w:t></w:r></w:p>',
     paragrafo('Termo de compromisso do alvará.', ' w14:paraId="2"'),
+    '<w:p w14:paraId="3"><w:r><w:t>      ___________________________________________                                                        {{DATA_EMISSAO}}</w:t></w:r></w:p>',
     '</w:body></w:document>',
   ].join('')
 }

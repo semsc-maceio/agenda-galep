@@ -218,8 +218,16 @@ describe('documentos: substituição no XML', () => {
 
   it('transforma o título antigo do alvará no padrão institucional', () => {
     const xml = '<w:t>ALVARÁ {{IDENTIFICADOR_DOC}} - {{ALVARA_NUMERO}}</w:t>'
-    expect(prepararXmlAlvara(xml)).toBe(
+    expect(prepararXmlAlvara(xml, '30/12/2026')).toBe(
       '<w:t>ALVARÁ DE AUTORIZAÇÃO Nº{{ALVARA_NUMERO}}</w:t>',
+    )
+  })
+
+  it('deixa a data da assinatura do termo com dia e mês em branco', () => {
+    const xml =
+      '<w:t>      ___________________________________________                                                        {{DATA_EMISSAO}}</w:t>'
+    expect(prepararXmlAlvara(xml, '29/12/2026')).toBe(
+      '<w:t>      ___________________________________________                                                        ____/____/2026</w:t>',
     )
   })
 

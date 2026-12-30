@@ -264,12 +264,23 @@ function escaparXml(texto: string): string {
     .replace(/'/gu, '&apos;')
 }
 
-/** Ajusta o título do alvará para o padrão institucional (sem o identificador do usuário). */
-export function prepararXmlAlvara(xml: string): string {
-  return xml.replace(
-    /ALVARÁ\s*\{\{IDENTIFICADOR_DOC\}\}\s*-\s*\{\{ALVARA_NUMERO\}\}/gu,
-    'ALVARÁ DE AUTORIZAÇÃO Nº{{ALVARA_NUMERO}}',
-  )
+/**
+ * Ajusta o alvará para o padrão institucional:
+ * - título sem o identificador do usuário;
+ * - data da assinatura do termo com dia/mês em branco e o ano da emissão
+ *   (ex.: `____/____/2026`), para preenchimento manual na via impressa.
+ */
+export function prepararXmlAlvara(xml: string, dataEmissao: string): string {
+  const ano = /(\d{4})\s*$/u.exec(dataEmissao)?.[1] ?? hojeMaceio().slice(0, 4)
+  return xml
+    .replace(
+      /ALVARÁ\s*\{\{IDENTIFICADOR_DOC\}\}\s*-\s*\{\{ALVARA_NUMERO\}\}/gu,
+      'ALVARÁ DE AUTORIZAÇÃO Nº{{ALVARA_NUMERO}}',
+    )
+    .replace(
+      /(_{5,}[ \t]*)\{\{DATA_EMISSAO\}\}/gu,
+      (_trecho, espacos: string) => `${espacos}____/____/${ano}`,
+    )
 }
 
 /** Substitui os marcadores `{{CHAVE}}` no XML, escapando os valores para XML. */

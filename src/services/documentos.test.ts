@@ -126,6 +126,7 @@ describe('geração dos documentos .docx', () => {
     expect(xml).toContain('MARCOS ANDRÉ DA SILVA')
     expect(xml).toContain('982968-7')
     expect(xml).toContain('Maceió, 29/12/2026')
+    expect(xml).toContain('____/____/2026')
     expect(xml).toContain('Válido até 29/12/2026')
     expect(xml).toMatch(/<w:tab\b[^>]*w:val="right"[^>]*w:pos="9636"/u)
     expect(xml.match(/<w:pageBreakBefore\b/g) ?? []).toHaveLength(1)
