@@ -7,7 +7,7 @@ import {
 
 /**
  * Modelos `.docx` sintéticos usados apenas nos testes unitários. Os modelos
- * oficiais ficam no bucket privado `modelos-documentos` do Supabase Storage,
+ * oficiais ficam no bucket privado `confeccao_docs` do Supabase Storage,
  * fora do versionamento, então os testes geram um pacote mínimo com todos os
  * marcadores esperados.
  */

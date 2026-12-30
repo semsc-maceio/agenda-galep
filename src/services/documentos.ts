@@ -17,7 +17,7 @@ import {
 
 /**
  * Geração dos documentos `.docx` a partir dos modelos originais no bucket
- * privado `modelos-documentos` do Supabase Storage (RLS restringe a leitura a
+ * privado `confeccao_docs` do Supabase Storage (RLS restringe a leitura a
  * ADMIN/SUDO via `pode_escrever()`). O JSZip é importado dinamicamente para só
  * descer no clique de exportação; apenas `word/document.xml` é alterado,
  * preservando estilos, cabeçalhos, imagens e configurações de página.
@@ -28,7 +28,7 @@ export interface DocumentoGerado {
   readonly conteudo: Uint8Array
 }
 
-const BUCKET_MODELOS = 'modelos-documentos'
+const BUCKET_MODELOS = 'confeccao_docs'
 
 const MODELOS: Readonly<Record<TipoDocumento, string>> = {
   ALVARA: 'alvara.docx',

@@ -105,6 +105,7 @@ describe('geração dos documentos .docx', () => {
       '2026-12-29',
     )
     expect(documento.nomeArquivo).toBe('ALVARÁ JH - 13000-125494-2026.docx')
+    expect(storageMock.from).toHaveBeenCalledWith('confeccao_docs')
 
     const origem = await JSZip.loadAsync(modelo)
     const gerado = await JSZip.loadAsync(documento.conteudo)
