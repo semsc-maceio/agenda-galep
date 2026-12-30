@@ -13,6 +13,9 @@ const {
   editandoIdentificador,
   salvandoDadosId,
   ehProprio,
+  ehAdministrador,
+  podeAlterarPapel,
+  rotuloAcaoPapel,
   cpfFormatado,
   iniciarEdicao,
   cancelarEdicao,
@@ -27,12 +30,13 @@ const {
       <div>
         <h2 id="admin-usuarios-titulo" class="admin-secao__titulo">Usuários e perfis</h2>
         <p class="admin-secao__dica">
-          Quem acessa a agenda e com qual papel. <code>ADMIN</code> importa o CSV e gerencia os
-          catálogos; <code>EQUIPE</code> usa as visões e edita eventos. Contas são criadas e
-          removidas no Supabase Dashboard (Authentication → Users); aqui você alterna o papel e
-          mantém o nome completo, o CPF usado na assinatura da declaração e o identificador de até
-          5 caracteres usado no título dos documentos emitidos pelo administrador. O seu próprio
-          papel não pode ser alterado por esta tela.
+          Quem acessa a agenda e com qual papel. <code>SUDO</code> tem todos os privilégios de
+          <code>ADMIN</code> e é o único que pode promover ou rebaixar administradores;
+          <code>ADMIN</code> importa o CSV e gerencia os catálogos; <code>EQUIPE</code> usa as
+          visões e edita eventos. Contas são criadas e removidas no Supabase Dashboard
+          (Authentication → Users); aqui você mantém o nome completo, o CPF usado na assinatura da
+          declaração e o identificador de até 5 caracteres usado no título dos documentos emitidos
+          pelo administrador. O seu próprio papel não pode ser alterado por esta tela.
         </p>
       </div>
     </div>
@@ -82,7 +86,7 @@ const {
               <span v-else>{{ cpfFormatado(usuario.cpf) }}</span>
             </td>
             <td class="tabela__celula">
-              <template v-if="editandoId === usuario.id && usuario.papel === 'ADMIN'">
+              <template v-if="editandoId === usuario.id && ehAdministrador(usuario)">
                 <input
                   v-model="editandoIdentificador"
                   class="admin-input admin-input--identificador"
@@ -97,7 +101,7 @@ const {
               <span v-else>{{ usuario.identificadorDoc.length > 0 ? usuario.identificadorDoc : '—' }}</span>
             </td>
             <td class="tabela__celula">
-              <span class="admin-badge" :class="usuario.papel === 'ADMIN' ? 'admin-badge--ok' : ''">
+              <span class="admin-badge" :class="ehAdministrador(usuario) ? 'admin-badge--ok' : ''">
                 {{ usuario.papel }}
               </span>
             </td>
@@ -124,15 +128,15 @@ const {
                   Editar dados
                 </button>
                 <button
-                  v-if="!ehProprio(usuario)"
+                  v-if="podeAlterarPapel(usuario)"
                   type="button"
                   class="botao botao--secundario"
                   :disabled="salvandoId === usuario.id"
                   @click="alternarPapel(usuario)"
                 >
-                  {{ usuario.papel === 'ADMIN' ? 'Tornar equipe' : 'Tornar admin' }}
+                  {{ rotuloAcaoPapel(usuario) }}
                 </button>
-                <span v-else class="admin-lista__vazio">você</span>
+                <span v-else-if="ehProprio(usuario)" class="admin-lista__vazio">você</span>
               </template>
             </td>
           </tr>

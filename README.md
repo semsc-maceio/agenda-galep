@@ -125,7 +125,7 @@ autenticado por não ter credenciais do projeto.
    /assets/); `vitest` 5.x (elimina advisories críticos do tinypool) e
    `npm audit --omit=dev` = 0 no CI. Advisories restantes (picomatch,
    ReDoS) são dev-only, sem correção na faixa atual, aceitos.
-8. ✅ **Área administrativa (`/admin`, só para ADMIN)** — item
+8. ✅ **Área administrativa (`/admin`, só para ADMIN/SUDO)** — item
    "Administração" na barra superior, visível apenas para administradores.
    Abas: Importação (atalho + registro das cargas), Bairros (criação e
    apelidos), Naturezas (criar/renomear/ativar/inativar), Tipos de espaço
@@ -134,7 +134,7 @@ autenticado por não ter credenciais do projeto.
    logradouro, Impedimentos (bloqueio de eventos por local e período —
    obra, determinação superior; o banco recusa gravar/editar/autorizar
    eventos sobrepostos), Documentos (quatro diretores/cargos/matrículas do
-   alvará), Usuários (papel EQUIPE/ADMIN, nome completo/CPF usados na
+   alvará), Usuários (papéis EQUIPE/ADMIN/SUDO, nome completo/CPF usados na
    assinatura da declaração e identificador de até 5 caracteres dos documentos
    emitidos), além de "Meus dados" no menu do usuário. Banco: migrações `0011`
    (tabela `impedimentos`, triggers `recalcular_impedimento`/

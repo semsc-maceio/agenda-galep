@@ -47,6 +47,7 @@ export function useAppShell() {
     rotaPublica,
     usuarioEmail: computed(() => auth.usuarioEmail),
     eAdmin: computed(() => auth.eAdmin),
+    eSudo: computed(() => auth.eSudo),
     perfilAberto,
     trocarVisao,
     abrirAdmin,

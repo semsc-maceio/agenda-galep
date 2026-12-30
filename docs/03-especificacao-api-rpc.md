@@ -33,7 +33,7 @@ Assinatura final: `conflitos_previstos(p_bairro text, p_periodos text[], p_ignor
 
 ### `importar_lote_eventos`
 
-`importar_lote_eventos(p_linhas jsonb)`. Exemplo: `{"p_linhas":[{"numero_processo":"PROC-1","solicitacao":"2026-11-01","nome_evento":"EVENTO","responsavel":"RESPONSÁVEL","endereco":"RUA X, 1","bairro_texto":"CENTRO","datas_texto":"04/12/2026","horario_texto":"08:00 ÀS 12:00","natureza_id":"uuid","status":"PENDENTE"}]}`. Cada objeto usa colunas graváveis de `eventos`; retorna `[{"indice":0,"erro":"..."}]` apenas para linhas rejeitadas. Só ADMIN. A carga permite conflito pré-existente entre autorizações, mas não ignora impedimento ativo.
+`importar_lote_eventos(p_linhas jsonb)`. Exemplo: `{"p_linhas":[{"numero_processo":"PROC-1","solicitacao":"2026-11-01","nome_evento":"EVENTO","responsavel":"RESPONSÁVEL","endereco":"RUA X, 1","bairro_texto":"CENTRO","datas_texto":"04/12/2026","horario_texto":"08:00 ÀS 12:00","natureza_id":"uuid","status":"PENDENTE"}]}`. Cada objeto usa colunas graváveis de `eventos`; retorna `[{"indice":0,"erro":"..."}]` apenas para linhas rejeitadas. Só ADMIN/SUDO. A carga permite conflito pré-existente entre autorizações, mas não ignora impedimento ativo.
 
 ### `dashboard_agregados`
 
@@ -41,7 +41,7 @@ Assinatura final: `conflitos_previstos(p_bairro text, p_periodos text[], p_ignor
 
 ### Administração e auditoria
 
-`reclassificar_tipo_espaco()` retorna inteiro de eventos alterados; `prefixos_outros(p_limite int default 15)` retorna `prefixo, quantidade` e limita de 1 a 100; ambos verificam `e_admin()`. `autoria_evento(p_evento uuid)` retorna e-mails e datas de criação/última atualização. `historico_evento(p_evento uuid)` retorna transições, e-mail e observação somente para ADMIN ou próprio autor da alteração. Todas usam `SECURITY DEFINER`; as quatro requerem authenticated, e as duas administrativas também exigem ADMIN internamente.
+`reclassificar_tipo_espaco()` retorna inteiro de eventos alterados; `prefixos_outros(p_limite int default 15)` retorna `prefixo, quantidade` e limita de 1 a 100; ambos verificam `e_admin()` (`ADMIN` ou `SUDO`). `autoria_evento(p_evento uuid)` retorna e-mails e datas de criação/última atualização. `historico_evento(p_evento uuid)` retorna transições, e-mail e observação somente para ADMIN/SUDO ou próprio autor da alteração. Todas usam `SECURITY DEFINER`; as quatro requerem authenticated, e as duas administrativas também exigem `e_admin()` (`ADMIN` ou `SUDO`) internamente. A restrição de papéis é feita por trigger em `perfis`: somente `SUDO` altera `EQUIPE` ↔ `ADMIN`; `ADMIN`/`EQUIPE` não alteram papéis e `SUDO` não é atribuído pela aplicação.
 
 `e_admin()` retorna boolean e é função interna usada pelas policies, não um endpoint de negócio documentado para consumo cliente. Funções de trigger e auxiliares não são API pública.
 

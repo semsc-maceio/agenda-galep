@@ -2,7 +2,7 @@
 
 ## Perfis
 
-`EQUIPE` consulta e trabalha com eventos, conforme RLS. `ADMIN` também acessa Importação e Administração: bairros, naturezas, tipos de espaço, exceções de local, abreviações, impedimentos, usuários e histórico de importações.
+`EQUIPE` consulta e trabalha com eventos, conforme RLS. `ADMIN` também acessa Importação e Administração: bairros, naturezas, tipos de espaço, exceções de local, abreviações, impedimentos, usuários e histórico de importações. `SUDO` tem todos os privilégios de `ADMIN` e é o único perfil que pode promover ou rebaixar administradores.
 
 ## Consulta e cadastro
 
@@ -14,7 +14,7 @@ Antes de salvar, analise três avisos: conflito previsto no bairro, grafia de lo
 
 Abra o mês no Kanban e priorize `CRITICO`, depois `ATENCAO`; `COTACAO_MULTIPLA` informa concorrência ainda sem autorizado. Registre observação objetiva ao mudar status. Se a autorização falhar, não force o fluxo: confira o evento já autorizado ou o impedimento indicado e decida administrativamente.
 
-## Importação e catálogos (ADMIN)
+## Importação e catálogos (ADMIN/SUDO)
 
 Envie CSV, revise mapeamento e prévia, resolva natureza/bairro desconhecidos e só então confirme. Baixe o CSV de rejeitadas quando houver falha. O registro mostra prazo de desfazer de sete dias; como a versão atual não oferece botão de desfazer, solicite procedimento administrativo/técnico antes de qualquer reversão.
 

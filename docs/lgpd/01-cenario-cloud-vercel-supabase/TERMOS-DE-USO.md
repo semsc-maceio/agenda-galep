@@ -6,7 +6,7 @@ Estes termos regem o uso da Agenda de Eventos SEMSC por servidores e colaborador
 
 ## 2. Acesso e perfis
 
-Cada usuário responde pelo sigilo de suas credenciais, não pode compartilhar sessão e deve comunicar suspeita de acesso indevido. O perfil `EQUIPE` e o perfil `ADMIN` são atribuídos pela SEMSC; `ADMIN` somente deve ser concedido quando necessário, revisado periodicamente e removido quando cessar a necessidade.
+Cada usuário responde pelo sigilo de suas credenciais, não pode compartilhar sessão e deve comunicar suspeita de acesso indevido. Os perfis `EQUIPE`, `ADMIN` e `SUDO` são atribuídos pela SEMSC; `ADMIN` somente deve ser concedido quando necessário, revisado periodicamente e removido quando cessar a necessidade. `SUDO` tem todos os privilégios de `ADMIN` e é reservado à gestão técnica dos papéis administrativos.
 
 ## 3. Lançamentos e dados
 

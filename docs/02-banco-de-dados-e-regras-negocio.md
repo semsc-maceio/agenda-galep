@@ -2,9 +2,9 @@
 
 ## Tipos e tabelas
 
-Enums: `status_evento` (`PENDENTE`, `AUTORIZADO`, `INDEFERIDO`, `DESISTENTE`, `IRREGULAR`), `situacao_catalogo` (`ATIVA`, `INATIVA`) e `papel_usuario` (`EQUIPE`, `ADMIN`).
+Enums: `status_evento` (`PENDENTE`, `AUTORIZADO`, `INDEFERIDO`, `DESISTENTE`, `IRREGULAR`), `situacao_catalogo` (`ATIVA`, `INATIVA`) e `papel_usuario` (`EQUIPE`, `ADMIN`, `SUDO`).
 
-- `perfis`: `id` referencia `auth.users`, e-mail único, papel, nome completo, CPF (11 dígitos ou vazio), identificador de documentos (`identificador_doc`, até 5 caracteres alfanuméricos maiúsculos, configurado para ADMIN) e data de criação. O trigger em `auth.users` cria o perfil com `EQUIPE`; o próprio usuário atualiza nome/CPF pela RPC `atualizar_meu_perfil`.
+- `perfis`: `id` referencia `auth.users`, e-mail único, papel, nome completo, CPF (11 dígitos ou vazio), identificador de documentos (`identificador_doc`, até 5 caracteres alfanuméricos maiúsculos, configurado para ADMIN/SUDO) e data de criação. O trigger em `auth.users` cria o perfil com `EQUIPE`; o próprio usuário atualiza nome/CPF pela RPC `atualizar_meu_perfil`. O papel `SUDO` tem todos os privilégios de `ADMIN`, mas a troca de papel entre `EQUIPE` e `ADMIN` é exclusiva do `SUDO`; um `ADMIN` não promove nem rebaixa administradores, e o papel `SUDO` só é atribuído por SQL administrativo.
 - `bairros`: nome/chave únicos, apelidos, indicador de polígono e criação. `naturezas` tem nome/chave únicos, situação e criação. `tipos_espaco` tem ordem, nome/chave e palavras-chave.
 - `excecoes_local`: origem única e destino; `abreviacoes_logradouro`: abreviação (PK) e expansão. Ambos participam da formação da chave de local.
 - `eventos`: identificação administrativa, responsável, CPF/CNPJ, endereço/bairro, estrutura, textos de montagem/desmontagem, datas/horários, natureza, público, status, observações, campos derivados, exclusão lógica e auditoria. CPF/CNPJ e estrutura são obrigatórios em novos cadastros e ficam vazios nos processos antigos. `primeira_data` é derivada posteriormente por trigger. `local_chave` guarda a primeira via do endereço; `locais_chave` e `bairros_chave` guardam todas as vias e bairros de trajetos separados por vírgula. `bairro_id` só é preenchido quando há exatamente um bairro resolvido.
@@ -13,7 +13,7 @@ Enums: `status_evento` (`PENDENTE`, `AUTORIZADO`, `INDEFERIDO`, `DESISTENTE`, `I
 - `historico_status`: transição, autor, data e observação.
 - `impedimentos`: endereço/chave, motivo, intervalo, ativo e autoria; exige `fim > inicio`.
 - `auditoria_acesso`: identidade sequencial, evento, usuário, ação e criação; registra detalhes, exportações da agenda e documentos do processo gravados pelo cliente.
-- `diretores_alvara`: quatro linhas fixas (`ordem` 1–4) com nome, cargo e matrícula, usadas nos blocos de assinatura do alvará; leitura para autenticados e escrita apenas ADMIN.
+- `diretores_alvara`: quatro linhas fixas (`ordem` 1–4) com nome, cargo e matrícula, usadas nos blocos de assinatura do alvará; leitura para autenticados e escrita apenas ADMIN/SUDO.
 
 ## Índices e extensões
 
@@ -38,9 +38,9 @@ Enums: `status_evento` (`PENDENTE`, `AUTORIZADO`, `INDEFERIDO`, `DESISTENTE`, `I
 
 ## RLS efetiva
 
-Todas as tabelas públicas indicadas têm RLS ativada. `authenticated` lê eventos não excluídos e catálogos; pode inserir evento somente se, após triggers, `criado_por = auth.uid()` e atualizar eventos não excluídos. DELETE físico de eventos é de `ADMIN`; exclusão usual é lógica. Catálogos, impedimentos, importações, `diretores_alvara` e perfis têm administração `e_admin()`; perfil é lido pelo próprio titular ou ADMIN.
+Todas as tabelas públicas indicadas têm RLS ativada. `authenticated` lê eventos não excluídos e catálogos; pode inserir evento somente se, após triggers, `criado_por = auth.uid()` e atualizar eventos não excluídos. DELETE físico de eventos é de `ADMIN`/`SUDO`; exclusão usual é lógica. Catálogos, impedimentos, importações, `diretores_alvara` e perfis têm administração `e_admin()` (`ADMIN` ou `SUDO`); perfil é lido pelo próprio titular ou ADMIN/SUDO. O trigger `perfis_proteger_papel_trigger` bloqueia alteração de papel por quem não seja `SUDO` e impede alteração do próprio papel `SUDO` pela aplicação.
 
-Ocorrências e ocupações são somente leitura para autenticados (as policies de escrita foram removidas). `historico_status` é legível somente pelo autor da transição ou ADMIN; a RPC restringe ainda a observação. `auditoria_acesso` aceita INSERT apenas quando `usuario_id = auth.uid()` e SELECT somente ADMIN; não há policy de UPDATE/DELETE. Nenhuma policy concede acesso a `anon`.
+Ocorrências e ocupações são somente leitura para autenticados (as policies de escrita foram removidas). `historico_status` é legível somente pelo autor da transição ou ADMIN/SUDO; a RPC restringe ainda a observação. `auditoria_acesso` aceita INSERT apenas quando `usuario_id = auth.uid()` e SELECT somente ADMIN/SUDO; não há policy de UPDATE/DELETE. Nenhuma policy concede acesso a `anon`.
 
 ## Conflitos e impedimentos
 

@@ -3,12 +3,13 @@ import { useAuthStore } from '@/stores/auth'
 import { atualizarDadosUsuario, atualizarPapelUsuario, carregarUsuarios } from '@/services/admin'
 import type { PerfilAdmin } from '@/types/admin'
 import { formatarCpf } from '@/utils/documentos'
+import { ehPapelAdministrador, podeAlterarPapel as podeAlterarPapelUsuario } from '@/utils/papeis'
 
 /**
- * Aba Usuários: lista os perfis (via RLS só o ADMIN enxerga todos) e permite
- * alternar o papel EQUIPE/ADMIN, além de manter nome completo e CPF usados na
- * assinatura da declaração. O próprio usuário logado não pode ser rebaixado
- * nem promovido por esta tela — evita perder o acesso admin sem querer.
+ * Aba Usuários: lista os perfis (via RLS só ADMIN/SUDO enxergam todos) e
+ * permite manter nome completo, CPF e identificador de documentos. A troca de
+ * papel EQUIPE/ADMIN é exclusiva do SUDO; ADMIN não promove nem rebaixa
+ * administradores. O próprio usuário logado não pode ser alterado por esta tela.
  */
 export function useAdminUsuarios() {
   const auth = useAuthStore()
@@ -41,6 +42,18 @@ export function useAdminUsuarios() {
     return usuario.id === auth.usuarioId
   }
 
+  function ehAdministrador(usuario: PerfilAdmin): boolean {
+    return ehPapelAdministrador(usuario.papel)
+  }
+
+  function podeAlterarPapel(usuario: PerfilAdmin): boolean {
+    return !ehProprio(usuario) && podeAlterarPapelUsuario(auth.papel, usuario.papel)
+  }
+
+  function rotuloAcaoPapel(usuario: PerfilAdmin): string {
+    return usuario.papel === 'ADMIN' ? 'Tornar equipe' : 'Tornar admin'
+  }
+
   function cpfFormatado(cpf: string): string {
     return cpf.length === 0 ? '—' : formatarCpf(cpf)
   }
@@ -70,8 +83,8 @@ export function useAdminUsuarios() {
         usuario.id,
         editandoNome.value,
         editandoCpf.value,
-        usuario.papel === 'ADMIN' ? editandoIdentificador.value : '',
-        usuario.papel === 'ADMIN',
+        ehAdministrador(usuario) ? editandoIdentificador.value : '',
+        ehAdministrador(usuario),
       )
       if (ehProprio(usuario)) await auth.recarregarPerfil()
       mensagem.value = `Dados de ${usuario.email} salvos.`
@@ -85,7 +98,7 @@ export function useAdminUsuarios() {
   }
 
   async function alternarPapel(usuario: PerfilAdmin): Promise<void> {
-    if (ehProprio(usuario)) return
+    if (!podeAlterarPapel(usuario)) return
     salvandoId.value = usuario.id
     erro.value = ''
     mensagem.value = ''
@@ -119,6 +132,9 @@ export function useAdminUsuarios() {
     salvandoDadosId,
     carregar,
     ehProprio,
+    ehAdministrador,
+    podeAlterarPapel,
+    rotuloAcaoPapel,
     cpfFormatado,
     iniciarEdicao,
     cancelarEdicao,

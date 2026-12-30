@@ -14,6 +14,7 @@ import {
   validarIdentificadorDoc,
 } from '@/utils/identificador-doc'
 import { normalizarListaAdmin, traduzirErroImpedimento } from '@/utils/impedimentos'
+import { normalizarPapel } from '@/utils/papeis'
 
 /**
  * Área administrativa (Marco 8): catálogos, impedimentos e usuários. A
@@ -30,6 +31,9 @@ function traduzirErroAdmin(contexto: string, mensagem: string): string {
   if (impedimento !== null) return impedimento
   if (mensagem.startsWith('IMPEDIMENTO_ENDERECO|')) {
     return 'Informe um endereço com logradouro e número válidos para o impedimento.'
+  }
+  if (mensagem.includes('APENAS_SUDO_PODE_ALTERAR_PAPEL')) {
+    return 'Apenas o superusuário (SUDO) pode promover ou rebaixar administradores.'
   }
   if (mensagem.includes('row-level security') || mensagem.includes('e_admin')) {
     return 'Apenas administradores podem gerenciar esta área.'
@@ -299,7 +303,8 @@ export async function excluirImpedimento(id: string): Promise<void> {
 }
 
 // ---------------------------------------------------------------------------
-// Usuários (papel EQUIPE/ADMIN). O RLS garante que só ADMIN leia e altere.
+// Usuários (papéis EQUIPE/ADMIN/SUDO). O RLS garante que só ADMIN/SUDO leiam e
+// alterem; a troca de papel administrativo é exclusiva do SUDO (trigger 0033).
 // ---------------------------------------------------------------------------
 
 export async function carregarUsuarios(): Promise<PerfilAdmin[]> {
@@ -319,7 +324,7 @@ export async function carregarUsuarios(): Promise<PerfilAdmin[]> {
   }[]).map((p) => ({
     id: p.id,
     email: p.email,
-    papel: p.papel === 'ADMIN' ? 'ADMIN' : 'EQUIPE',
+    papel: normalizarPapel(p.papel),
     nomeCompleto: p.nome_completo,
     cpf: p.cpf,
     identificadorDoc: p.identificador_doc ?? '',

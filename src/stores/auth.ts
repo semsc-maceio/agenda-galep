@@ -1,6 +1,8 @@
 import { defineStore } from 'pinia'
 import { ref } from 'vue'
 import { supabase } from '@/services/supabase'
+import type { PapelUsuario } from '@/types/usuario'
+import { ehPapelAdministrador, ehPapelSudo, normalizarPapel } from '@/utils/papeis'
 
 /**
  * Estado de autenticação (seção 4): login por e-mail e senha, sem cadastro
@@ -11,7 +13,9 @@ export const useAuthStore = defineStore('auth', () => {
   const usuarioId = ref<string>('')
   const usuarioNomeCompleto = ref<string>('')
   const usuarioCpf = ref<string>('')
+  const papel = ref<PapelUsuario | ''>('')
   const eAdmin = ref<boolean>(false)
+  const eSudo = ref<boolean>(false)
   const inicializado = ref<boolean>(false)
   const inicializando = ref<boolean>(false)
 
@@ -67,11 +71,13 @@ export const useAuthStore = defineStore('auth', () => {
       usuarioId.value = ''
       usuarioNomeCompleto.value = ''
       usuarioCpf.value = ''
+      papel.value = ''
       eAdmin.value = false
+      eSudo.value = false
       return
     }
 
-    let papel = ''
+    let papelCarregado: PapelUsuario | '' = ''
     let nomeCompleto = ''
     let cpf = ''
     try {
@@ -82,13 +88,13 @@ export const useAuthStore = defineStore('auth', () => {
         .maybeSingle()
       if (error === null) {
         const perfil = data as { papel: string; nome_completo: string; cpf: string } | null
-        papel = perfil?.papel ?? ''
+        papelCarregado = perfil === null ? '' : normalizarPapel(perfil.papel)
         nomeCompleto = perfil?.nome_completo ?? ''
         cpf = perfil?.cpf ?? ''
       }
     } catch {
       // Sem detalhes no console: erro bruto do PostgREST não é exposto.
-      papel = ''
+      papelCarregado = ''
     }
 
     // Resposta obsoleta: outra mudança de sessão começou depois desta.
@@ -98,7 +104,9 @@ export const useAuthStore = defineStore('auth', () => {
     usuarioId.value = usuario.id
     usuarioNomeCompleto.value = nomeCompleto
     usuarioCpf.value = cpf
-    eAdmin.value = papel === 'ADMIN'
+    papel.value = papelCarregado
+    eAdmin.value = ehPapelAdministrador(papelCarregado)
+    eSudo.value = ehPapelSudo(papelCarregado)
   }
 
   /** Recarrega nome/CPF do próprio perfil após edição em "Meus dados". */
@@ -124,7 +132,9 @@ export const useAuthStore = defineStore('auth', () => {
     usuarioId,
     usuarioNomeCompleto,
     usuarioCpf,
+    papel,
     eAdmin,
+    eSudo,
     inicializar,
     autenticado,
     entrar,

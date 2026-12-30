@@ -1,6 +1,8 @@
+import type { PapelUsuario } from './usuario'
+
 /**
  * Tipos da área administrativa (Marco 8, seção 4 e 6.2 da especificação).
- * Visível apenas para usuários com papel ADMIN.
+ * Visível para usuários com papel ADMIN ou SUDO.
  */
 
 export type AbaAdmin =
@@ -49,7 +51,7 @@ export interface Impedimento {
 export interface PerfilAdmin {
   readonly id: string
   readonly email: string
-  readonly papel: 'EQUIPE' | 'ADMIN'
+  readonly papel: PapelUsuario
   readonly nomeCompleto: string
   readonly cpf: string
   /** Iniciais personalizadas para identificar documentos emitidos (até 5 caracteres). */
