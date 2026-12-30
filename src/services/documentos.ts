@@ -52,8 +52,8 @@ async function baixarModelo(tipo: TipoDocumento): Promise<ArrayBuffer> {
 
 async function gerarDocx(
   tipo: TipoDocumento,
-  evento: Evento,
   valores: Readonly<Record<string, string>>,
+  nomeArquivo: string,
 ): Promise<DocumentoGerado> {
   const [modelo, { default: JSZip }] = await Promise.all([
     baixarModelo(tipo),
@@ -76,10 +76,7 @@ async function gerarDocx(
     compression: 'DEFLATE',
     compressionOptions: { level: 6 },
   })
-  return {
-    nomeArquivo: nomeArquivoDocumento(tipo, evento),
-    conteudo,
-  }
+  return { nomeArquivo, conteudo }
 }
 
 export async function gerarAlvara(
@@ -95,10 +92,11 @@ export async function gerarAlvara(
   if (erroNumero !== null) throw new Error(erroNumero)
   const erroIdentificador = validarIdentificadorDoc(identificadorDoc, true)
   if (erroIdentificador !== null) throw new Error(erroIdentificador)
+  const valores = montarDadosAlvara(evento, diretores, numeroAlvara, identificadorDoc, hoje)
   return gerarDocx(
     'ALVARA',
-    evento,
-    montarDadosAlvara(evento, diretores, numeroAlvara, identificadorDoc, hoje),
+    valores,
+    nomeArquivoDocumento('ALVARA', evento, identificadorDoc, valores.ALVARA_NUMERO),
   )
 }
 
@@ -109,7 +107,11 @@ export async function gerarDeclaracao(
 ): Promise<DocumentoGerado> {
   const erro = validarAssinante(assinante)
   if (erro !== null) throw new Error(erro)
-  return gerarDocx('DECLARACAO', evento, montarDadosDeclaracao(evento, assinante, hoje))
+  return gerarDocx(
+    'DECLARACAO',
+    montarDadosDeclaracao(evento, assinante, hoje),
+    nomeArquivoDocumento('DECLARACAO', evento, assinante.identificadorDoc),
+  )
 }
 
 /** Dispara o download do `.docx` gerado no navegador. */

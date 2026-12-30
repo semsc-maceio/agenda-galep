@@ -278,14 +278,34 @@ export function substituirPlaceholders(
   })
 }
 
-/** Nome seguro do arquivo gerado (ex.: alvara-1506-2026.docx). */
-export function nomeArquivoDocumento(tipo: TipoDocumento, evento: Evento): string {
-  const processo =
-    evento.numeroProcesso
-      .normalize('NFD')
-      .replace(/[\u0300-\u036f]/gu, '')
-      .replace(/[^0-9A-Za-z]+/gu, '-')
-      .replace(/^-+|-+$/gu, '') || 'processo'
-  const prefixo = tipo === 'ALVARA' ? 'alvara' : 'declaracao'
-  return `${prefixo}-${processo}.docx`
+function parteNomeArquivo(valor: string): string {
+  return valor
+    .trim()
+    .replace(/[\\/:*?"<>|]+/gu, '-')
+    .replace(/\s+/gu, ' ')
+    .replace(/-+/gu, '-')
+    .replace(/^-+|-+$/gu, '')
+}
+
+/**
+ * Nome do arquivo gerado no padrão institucional:
+ * - Alvará: `ALVARÁ JH - 13000-125494-2026.docx`
+ * - Declaração: `DECLARAÇÃO JH - 124543.docx`
+ *
+ * Barras e caracteres inválidos em sistemas de arquivos viram hífen; o
+ * título dentro do `.docx` mantém a numeração original completa.
+ */
+export function nomeArquivoDocumento(
+  tipo: TipoDocumento,
+  evento: Evento,
+  identificadorDoc: string,
+  numeroAlvara = '',
+): string {
+  const titulo = parteNomeArquivo(tipo === 'ALVARA' ? 'ALVARÁ' : 'DECLARAÇÃO')
+  const identificador = parteNomeArquivo(normalizarIdentificadorDoc(identificadorDoc))
+  const complemento = parteNomeArquivo(
+    tipo === 'ALVARA' ? numeroAlvara : numeroMeioProcesso(evento.numeroProcesso),
+  )
+  const cabecalho = identificador.length > 0 ? `${titulo} ${identificador}` : titulo
+  return `${complemento.length > 0 ? `${cabecalho} - ${complemento}` : cabecalho}.docx`
 }

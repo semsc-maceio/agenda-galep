@@ -84,7 +84,7 @@ describe('geração dos documentos .docx', () => {
       'JH',
       '2026-12-29',
     )
-    expect(documento.nomeArquivo).toBe('alvara-13000-124543-2026.docx')
+    expect(documento.nomeArquivo).toBe('ALVARÁ JH - 13000-125494-2026.docx')
 
     const origem = await JSZip.loadAsync(
       readFileSync(new URL('../../public/documentos/alvara.docx', import.meta.url)),
@@ -102,7 +102,7 @@ describe('geração dos documentos .docx', () => {
     expect(xml).toContain('123.456.789-01')
     expect(xml).toContain('PALCO E TENDAS')
     expect(xml).toContain('13000/125494/2026')
-    expect(xml).toContain('ALVARÁ JH 13000/125494/2026')
+    expect(xml).toContain('ALVARÁ JH - 13000/125494/2026')
     expect(xml).toContain('MARCOS ANDRÉ DA SILVA')
     expect(xml).toContain('982968-7')
     expect(xml).toContain('Maceió, 29/12/2026')
@@ -118,11 +118,11 @@ describe('geração dos documentos .docx', () => {
       { nomeCompleto: 'JOANA MARIA DE SOUZA', cpf: '12345678901', identificadorDoc: 'JH' },
       '2026-12-29',
     )
-    expect(documento.nomeArquivo).toBe('declaracao-13000-124543-2026.docx')
+    expect(documento.nomeArquivo).toBe('DECLARAÇÃO JH - 124543.docx')
 
     const xml = await xmlDoDocx(documento.conteudo)
     expect(xml).not.toMatch(/\{\{[A-Z0-9_]+\}\}/u)
-    expect(xml).toContain('DECLARAÇÃO JH 124543')
+    expect(xml).toContain('DECLARAÇÃO JH - 124543')
     expect(xml).toContain('JOANA MARIA DE SOUZA')
     expect(xml).toContain('123.456.789-01')
     expect(xml).toContain('PALCO E TENDAS')

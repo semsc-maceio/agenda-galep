@@ -215,14 +215,20 @@ describe('documentos: substituição no XML', () => {
     )
   })
 
-  it('gera um nome de arquivo seguro para o processo', () => {
-    expect(nomeArquivoDocumento('ALVARA', eventoTeste())).toBe('alvara-13000-124543-2026.docx')
-    expect(nomeArquivoDocumento('DECLARACAO', eventoTeste())).toBe(
-      'declaracao-13000-124543-2026.docx',
+  it('gera nomes de arquivo com identificador e numeração institucional', () => {
+    expect(
+      nomeArquivoDocumento('ALVARA', eventoTeste(), 'JH', '13000/125494/2026'),
+    ).toBe('ALVARÁ JH - 13000-125494-2026.docx')
+    expect(nomeArquivoDocumento('DECLARACAO', eventoTeste(), 'JH')).toBe(
+      'DECLARAÇÃO JH - 124543.docx',
     )
-    expect(nomeArquivoDocumento('ALVARA', eventoTeste({ numeroProcesso: '  ' }))).toBe(
-      'alvara-processo.docx',
-    )
+    expect(
+      nomeArquivoDocumento(
+        'DECLARACAO',
+        eventoTeste({ numeroProcesso: '13000/133511/2026' }),
+        'JH',
+      ),
+    ).toBe('DECLARAÇÃO JH - 133511.docx')
   })
 })
 
