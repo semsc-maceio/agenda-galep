@@ -27,7 +27,7 @@ Browser
 - `src/services/`: acesso a tabelas e RPCs, além da conversão entre contratos do banco e tipos da aplicação.
 - `src/utils/`: datas em `America/Maceio`, CSV, normalização, validação, conflitos, mapa e exportação.
 
-As rotas protegidas exigem sessão; `/importacao` e `/admin` exigem `ADMIN` ou `SUDO` (o `e_admin()` do banco e a flag `eAdmin` do front incluem o superusuário). O redirecionamento é aplicado pela guarda do Vue Router.
+As rotas protegidas exigem sessão; `/importacao` e `/admin` exigem `ADMIN` ou `SUDO` (o `e_admin()` do banco e a flag `eAdmin` do front incluem o superusuário). O perfil `LEITURA` é somente consulta: o auth store expõe `podeEscrever`, os composables bloqueiam criação, edição, movimentação, rascunho, perfil e exportação, e o banco repete a regra com `pode_escrever()` nas policies/RPCs. O papel real `SUDO` é exibido apenas para o próprio `SUDO`; para os demais, a RPC `listar_usuarios_admin()` devolve `ADMIN`. O redirecionamento é aplicado pela guarda do Vue Router.
 
 ## Regra “Vue burro”
 

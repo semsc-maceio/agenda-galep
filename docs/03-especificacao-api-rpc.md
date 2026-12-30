@@ -29,7 +29,7 @@ Assinatura final: `conflitos_previstos(p_bairro text, p_periodos text[], p_ignor
 
 ### `mudar_status_evento`
 
-`mudar_status_evento(p_evento uuid, p_novo status_evento, p_observacao text default null)`. Exemplo: `{"p_evento":"uuid","p_novo":"AUTORIZADO","p_observacao":"Decisão registrada"}`. Retorna o UUID atualizado. Requer sessão, ignora eventos excluídos, grava observação no histórico e deixa os triggers de impedimento e autorização bloquearem a transição quando aplicável.
+`mudar_status_evento(p_evento uuid, p_novo status_evento, p_observacao text default null)`. Exemplo: `{"p_evento":"uuid","p_novo":"AUTORIZADO","p_observacao":"Decisão registrada"}`. Retorna o UUID atualizado. Requer sessão e `pode_escrever()` (recusa `LEITURA`), ignora eventos excluídos, grava observação no histórico e deixa os triggers de impedimento e autorização bloquearem a transição quando aplicável.
 
 ### `importar_lote_eventos`
 
@@ -41,7 +41,7 @@ Assinatura final: `conflitos_previstos(p_bairro text, p_periodos text[], p_ignor
 
 ### Administração e auditoria
 
-`reclassificar_tipo_espaco()` retorna inteiro de eventos alterados; `prefixos_outros(p_limite int default 15)` retorna `prefixo, quantidade` e limita de 1 a 100; ambos verificam `e_admin()` (`ADMIN` ou `SUDO`). `autoria_evento(p_evento uuid)` retorna e-mails e datas de criação/última atualização. `historico_evento(p_evento uuid)` retorna transições, e-mail e observação somente para ADMIN/SUDO ou próprio autor da alteração. Todas usam `SECURITY DEFINER`; as quatro requerem authenticated, e as duas administrativas também exigem `e_admin()` (`ADMIN` ou `SUDO`) internamente. A restrição de papéis é feita por trigger em `perfis`: somente `SUDO` altera `EQUIPE` ↔ `ADMIN`; `ADMIN`/`EQUIPE` não alteram papéis e `SUDO` não é atribuído pela aplicação.
+`reclassificar_tipo_espaco()` retorna inteiro de eventos alterados; `prefixos_outros(p_limite int default 15)` retorna `prefixo, quantidade` e limita de 1 a 100; ambos verificam `e_admin()` (`ADMIN` ou `SUDO`). `autoria_evento(p_evento uuid)` retorna e-mails e datas de criação/última atualização. `historico_evento(p_evento uuid)` retorna transições, e-mail e observação somente para ADMIN/SUDO ou próprio autor da alteração. `listar_usuarios_admin()` retorna `id, email, papel, nome_completo, cpf, identificador_doc, criado_em` somente para `e_admin()`, mascara `SUDO` como `ADMIN` para atores que não são `SUDO` e substitui a leitura direta de `perfis` na área administrativa. `atualizar_meu_perfil(p_nome_completo text, p_cpf text)` exige `pode_escrever()`. Todas usam `SECURITY DEFINER`; requerem authenticated, e as administrativas também exigem `e_admin()` (`ADMIN` ou `SUDO`) internamente. A restrição de papéis é feita por trigger em `perfis`: somente `SUDO` altera `EQUIPE`/`ADMIN`/`LEITURA`; `ADMIN`/`EQUIPE` não alteram papéis e `SUDO` não é atribuído pela aplicação.
 
 `e_admin()` retorna boolean e é função interna usada pelas policies, não um endpoint de negócio documentado para consumo cliente. Funções de trigger e auxiliares não são API pública.
 
@@ -70,7 +70,7 @@ trigger não depende de uma chamada REST.
 
 ## Erros semânticos e tradução no cliente
 
-`traduzirErroBanco` mapeia: `AUTORIZACAO_BLOQUEADA|processo|nome` para bloqueio amigável; duplicidade de processo; `DATA_AUSENTE`, `HORARIO_AUSENTE`, `DATA_INVALIDA`, `INTERVALO_INVALIDO`, `INTERVALO_LONGO`, `HORARIO_IGUAL`, `HORARIO_DUPLICADO`, `HORARIO_INVALIDO`, `MONTAGEM_INVALIDA` e `DESMONTAGEM_INVALIDA`. `IMPEDIMENTO|motivo|início|fim` é convertido em erro tipado por `traduzirErroImpedimento`. `IMPEDIMENTO_ENDERECO`, `SESSAO_AUSENTE`, `EVENTO_INEXISTENTE`, `IMPORTACAO_SEM_PERMISSAO`, `MÊS_INVÁLIDO`, `ANO_INVÁLIDO` e as mensagens de ADMIN podem chegar sem tradução específica e devem ser exibidos/tratados pelo contexto administrativo. Na importação, o banco reduz erros por linha a mensagens administrativas seguras.
+`traduzirErroBanco` mapeia: `AUTORIZACAO_BLOQUEADA|processo|nome` para bloqueio amigável; duplicidade de processo; `DATA_AUSENTE`, `HORARIO_AUSENTE`, `DATA_INVALIDA`, `INTERVALO_INVALIDO`, `INTERVALO_LONGO`, `HORARIO_IGUAL`, `HORARIO_DUPLICADO`, `HORARIO_INVALIDO`, `MONTAGEM_INVALIDA` e `DESMONTAGEM_INVALIDA`. `IMPEDIMENTO|motivo|início|fim` é convertido em erro tipado por `traduzirErroImpedimento`. `IMPEDIMENTO_ENDERECO`, `SESSAO_AUSENTE`, `EVENTO_INEXISTENTE`, `IMPORTACAO_SEM_PERMISSAO`, `PERFIL_SOMENTE_LEITURA`, `MÊS_INVÁLIDO`, `ANO_INVÁLIDO` e as mensagens de ADMIN podem chegar sem tradução específica e devem ser exibidos/tratados pelo contexto administrativo. Na importação, o banco reduz erros por linha a mensagens administrativas seguras.
 
 Os códigos levantados pelo banco incluem ainda as mensagens de autorização de
 administração em `reclassificar_tipo_espaco` e `prefixos_outros`. A importação

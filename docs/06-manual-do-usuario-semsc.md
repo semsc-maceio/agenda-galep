@@ -2,13 +2,13 @@
 
 ## Perfis
 
-`EQUIPE` consulta e trabalha com eventos, conforme RLS. `ADMIN` também acessa Importação e Administração: bairros, naturezas, tipos de espaço, exceções de local, abreviações, impedimentos, usuários e histórico de importações. `SUDO` tem todos os privilégios de `ADMIN` e é o único perfil que pode promover ou rebaixar administradores.
+`EQUIPE` consulta e trabalha com eventos, conforme RLS. `ADMIN` também acessa Importação e Administração: bairros, naturezas, tipos de espaço, exceções de local, abreviações, impedimentos, usuários e histórico de importações. `LEITURA` apenas consulta as visões: não cria, edita, exclui ou movimenta eventos, não altera os próprios dados, não acessa Importação/Administração e não exporta agenda nem documentos. `SUDO` tem todos os privilégios de `ADMIN` e é o único perfil que pode alterar papéis; para os demais usuários ele aparece como `ADMIN` na listagem de usuários.
 
 ## Consulta e cadastro
 
 Use Calendário para navegar por dias, abrir detalhes e alternar entre Todos os eventos, Capelinha, Shows, Corridas, Eventos Orla, Carnaval e São João; Tabela para pesquisar/filtrar e abrir detalhes; e Dashboard para indicadores e mapa por bairro. Nos dashboards, informe as duas datas para analisar um período específico; o intervalo substitui o recorte de ano/mês, mas combina com os demais filtros. Se deixar as datas vazias, os seletores de ano e mês continuam valendo. Na Tabela, informe início e fim para filtrar ocorrências em qualquer período, inclusive entre meses; deixe as datas vazias para manter o escopo mensal ou “Todos”. Para criar ou editar, informe os campos administrativos, datas e horários no formato solicitado. O sistema valida datas, horários, montagem/desmontagem e normaliza dados ao gravar. Excluir pela interface é exclusão lógica: o evento deixa as visões, mas preserva trilha.
 
-Antes de salvar, analise três avisos: conflito previsto no bairro, grafia de local parecida e impedimento. Aviso de local parecido exige conferência do responsável; impedimento ativo bloqueia o salvamento/autorizar quando há sobreposição.
+Para exportar ou criar/editar eventos é necessário perfil `EQUIPE`/`ADMIN`/`SUDO`; o perfil `LEITURA` vê os controles de escrita e exportação ocultos. Antes de salvar, analise três avisos: conflito previsto no bairro, grafia de local parecida e impedimento. Aviso de local parecido exige conferência do responsável; impedimento ativo bloqueia o salvamento/autorizar quando há sobreposição.
 
 ## Kanban
 
