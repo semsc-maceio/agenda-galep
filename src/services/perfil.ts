@@ -12,14 +12,19 @@ export async function carregarMeuPerfil(usuarioId: string): Promise<DadosPessoai
   if (usuarioId.length === 0) throw new Error('Sessão inválida. Entre novamente.')
   const { data, error } = await supabase
     .from('perfis')
-    .select('nome_completo, cpf')
+    .select('nome_completo, cpf, identificador_doc')
     .eq('id', usuarioId)
     .maybeSingle()
   if (error !== null) throw new Error('Falha ao carregar os dados do perfil.')
-  const linha = data as { nome_completo: string; cpf: string } | null
+  const linha = data as {
+    nome_completo: string
+    cpf: string
+    identificador_doc: string
+  } | null
   return {
     nomeCompleto: linha?.nome_completo ?? '',
     cpf: linha?.cpf ?? '',
+    identificadorDoc: linha?.identificador_doc ?? '',
   }
 }
 
@@ -30,7 +35,9 @@ function traduzirErroPerfil(mensagem: string): string {
   return 'Não foi possível salvar os dados do perfil.'
 }
 
-export async function salvarMeuPerfil(dados: DadosPessoais): Promise<void> {
+export async function salvarMeuPerfil(
+  dados: Pick<DadosPessoais, 'nomeCompleto' | 'cpf'>,
+): Promise<void> {
   const nomeCompleto = dados.nomeCompleto.trim().replace(/\s+/gu, ' ')
   const cpf = normalizarCpf(dados.cpf)
   if (nomeCompleto.length === 0) throw new Error('Informe seu nome completo.')

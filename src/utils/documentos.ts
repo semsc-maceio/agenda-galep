@@ -3,6 +3,12 @@ import type { Evento } from '@/types/evento'
 import type { DataISO } from '@/types/tempo'
 import { hojeMaceio } from './datas'
 import { formatarDataBR, MESES_PT } from './formatacao'
+import {
+  normalizarIdentificadorDoc,
+  validarIdentificadorDoc,
+} from './identificador-doc'
+
+export { normalizarIdentificadorDoc, validarIdentificadorDoc } from './identificador-doc'
 
 /**
  * Geração dos documentos oficiais do processo (alvará e declaração) a partir
@@ -38,6 +44,7 @@ export const TOKENS_ALVARA = [
   'ESTRUTURA',
   'EVENTO',
   'HORARIO',
+  'IDENTIFICADOR_DOC',
   'LOCAL',
   'NATUREZA',
   'PROCESSO',
@@ -58,7 +65,9 @@ export const TOKENS_DECLARACAO = [
   'ESTRUTURA',
   'EVENTO',
   'HORARIO',
+  'IDENTIFICADOR_DOC',
   'LOCAL',
+  'NUMERO_PROCESSO_MEIO',
   'PROCESSO',
   'PUBLICO',
   'RESPONSAVEL',
@@ -124,6 +133,21 @@ function dataHorario(evento: Evento): string {
   return [evento.datasTexto.trim(), evento.horarioTexto.trim()].filter((p) => p.length > 0).join(' ')
 }
 
+/** Número central do processo (ex.: 13000/133511/2026 → 133511). */
+export function numeroMeioProcesso(numeroProcesso: string): string {
+  const partes = numeroProcesso
+    .trim()
+    .split(/[./]/u)
+    .map((parte) => parte.trim())
+    .filter((parte) => parte.length > 0)
+  if (partes.length >= 3) return partes[1] ?? ''
+  if (partes.length === 2) {
+    const primeiro = partes[0] ?? ''
+    return /\d+/u.exec(primeiro)?.[0] ?? primeiro
+  }
+  return partes[0] ?? ''
+}
+
 /** Valida o número do alvará informado no momento da exportação. */
 export function validarNumeroAlvara(numero: string): string | null {
   if (numero.trim().length === 0) return 'Informe o número do alvará.'
@@ -135,12 +159,14 @@ export function montarDadosAlvara(
   evento: Evento,
   diretores: readonly DiretorAlvara[],
   numeroAlvara: string,
+  identificadorDoc: string,
   hoje: DataISO = hojeMaceio(),
 ): Readonly<Record<string, string>> {
   const anoVigente = hoje.slice(0, 4)
   const numeroBase = numeroAlvara.trim().replace(/\/\d{4}$/u, '')
   const valores: Record<string, string> = {
     ALVARA_NUMERO: `${numeroBase}/${anoVigente}`,
+    IDENTIFICADOR_DOC: normalizarIdentificadorDoc(identificadorDoc),
     PROCESSO: evento.numeroProcesso.trim(),
     RESPONSAVEL: evento.responsavel.trim(),
     CPF_CNPJ: (evento.cpfCnpj ?? '').trim(),
@@ -179,6 +205,8 @@ export function montarDadosDeclaracao(
   const nomeAssinante = assinante.nomeCompleto.trim()
   const cpfAssinante = normalizarCpf(assinante.cpf)
   return {
+    IDENTIFICADOR_DOC: normalizarIdentificadorDoc(assinante.identificadorDoc),
+    NUMERO_PROCESSO_MEIO: numeroMeioProcesso(evento.numeroProcesso),
     PROCESSO: evento.numeroProcesso.trim(),
     DATA_ABERTURA: formatarDataBR(evento.solicitacao),
     RESPONSAVEL: evento.responsavel.trim(),
@@ -224,7 +252,7 @@ export function validarAssinante(assinante: DadosPessoais): string | null {
   if (!cpfValido(assinante.cpf)) {
     return 'Cadastre um CPF válido (11 dígitos) em Meu perfil antes de exportar a declaração.'
   }
-  return null
+  return validarIdentificadorDoc(assinante.identificadorDoc, true)
 }
 
 function escaparXml(texto: string): string {

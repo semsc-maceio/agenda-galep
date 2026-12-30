@@ -273,8 +273,16 @@ export function useDetalheEvento(
     erroAlvara.value = ''
     erro.value = ''
     try {
-      const diretores = await carregarDiretoresAlvara()
-      const documento = await gerarAlvara(props.evento, diretores, numero)
+      const [diretores, perfil] = await Promise.all([
+        carregarDiretoresAlvara(),
+        carregarMeuPerfil(auth.usuarioId),
+      ])
+      const documento = await gerarAlvara(
+        props.evento,
+        diretores,
+        numero,
+        perfil.identificadorDoc,
+      )
       baixarDocumento(documento)
       registrarExportacaoDocumento(props.evento.id, auth.usuarioId, 'ALVARA')
       solicitandoNumeroAlvara.value = false

@@ -13,10 +13,13 @@ import {
   montarDadosDeclaracao,
   nomeArquivoDocumento,
   normalizarCpf,
+  normalizarIdentificadorDoc,
+  numeroMeioProcesso,
   substituirPlaceholders,
   ultimaDataEvento,
   validarAssinante,
   validarDiretoresAlvara,
+  validarIdentificadorDoc,
   validarNumeroAlvara,
 } from './documentos'
 
@@ -76,6 +79,7 @@ const DIRETORES: readonly DiretorAlvara[] = [
 const ASSINANTE: DadosPessoais = {
   nomeCompleto: 'JOANA MARIA DE SOUZA',
   cpf: '12345678901',
+  identificadorDoc: 'JH',
 }
 
 describe('documentos: utilidades', () => {
@@ -85,6 +89,19 @@ describe('documentos: utilidades', () => {
     expect(formatarCpf('123')).toBe('123')
     expect(cpfValido('12345678901')).toBe(true)
     expect(cpfValido('123')).toBe(false)
+  })
+
+  it('normaliza, valida e extrai o número central do processo', () => {
+    expect(normalizarIdentificadorDoc(' jh-01 ')).toBe('JH01')
+    expect(validarIdentificadorDoc('JH01')).toBeNull()
+    expect(validarIdentificadorDoc('')).toBeNull()
+    expect(validarIdentificadorDoc('', true)).toContain('identificador')
+    expect(validarIdentificadorDoc('ABCDEF')).toContain('máximo 5')
+    expect(numeroMeioProcesso('13000/133511/2026')).toBe('133511')
+    expect(numeroMeioProcesso('13000.124543.2026')).toBe('124543')
+    expect(numeroMeioProcesso('SEMSC 9/2026')).toBe('9')
+    expect(numeroMeioProcesso('31/2026')).toBe('31')
+    expect(numeroMeioProcesso('')).toBe('')
   })
 
   it('formata a data por extenso em pt-BR', () => {
@@ -120,12 +137,14 @@ describe('documentos: dados dos marcadores', () => {
       eventoTeste(),
       DIRETORES,
       '13000/125494',
+      'JH',
       '2026-12-29',
     )
     for (const token of TOKENS_ALVARA) {
       expect(dados[token], token).toBeTypeOf('string')
     }
     expect(dados.ALVARA_NUMERO).toBe('13000/125494/2026')
+    expect(dados.IDENTIFICADOR_DOC).toBe('JH')
     expect(dados.PROCESSO).toBe('13000.124543.2026')
     expect(dados.EVENTO).toBe('FESTA DA CIDADE')
     expect(dados.RESPONSAVEL).toBe('JOÃO DA SILVA')
@@ -142,9 +161,9 @@ describe('documentos: dados dos marcadores', () => {
   })
 
   it('acrescenta o ano vigente ao número do alvará sem duplicar', () => {
-    const dados = montarDadosAlvara(eventoTeste(), DIRETORES, '1458', '2031-02-10')
+    const dados = montarDadosAlvara(eventoTeste(), DIRETORES, '1458', 'JH', '2031-02-10')
     expect(dados.ALVARA_NUMERO).toBe('1458/2031')
-    const jaComAno = montarDadosAlvara(eventoTeste(), DIRETORES, '1458/2025', '2031-02-10')
+    const jaComAno = montarDadosAlvara(eventoTeste(), DIRETORES, '1458/2025', 'JH', '2031-02-10')
     expect(jaComAno.ALVARA_NUMERO).toBe('1458/2031')
   })
 
@@ -153,6 +172,8 @@ describe('documentos: dados dos marcadores', () => {
     for (const token of TOKENS_DECLARACAO) {
       expect(dados[token], token).toBeTypeOf('string')
     }
+    expect(dados.IDENTIFICADOR_DOC).toBe('JH')
+    expect(dados.NUMERO_PROCESSO_MEIO).toBe('124543')
     expect(dados.CPF_CNPJ).toBe('123.456.789-01')
     expect(dados.ESTRUTURA).toBe('PALCO E TENDAS')
     expect(dados.DATA_ABERTURA).toBe('01/12/2026')
@@ -174,8 +195,11 @@ describe('documentos: dados dos marcadores', () => {
       ]),
     ).toContain('nome, cargo e matrícula')
     expect(validarAssinante(ASSINANTE)).toBeNull()
-    expect(validarAssinante({ nomeCompleto: '', cpf: '12345678901' })).toContain('nome completo')
-    expect(validarAssinante({ nomeCompleto: 'Maria', cpf: '123' })).toContain('CPF válido')
+    expect(
+      validarAssinante({ ...ASSINANTE, nomeCompleto: '' }),
+    ).toContain('nome completo')
+    expect(validarAssinante({ ...ASSINANTE, cpf: '123' })).toContain('CPF válido')
+    expect(validarAssinante({ ...ASSINANTE, identificadorDoc: '' })).toContain('identificador')
   })
 })
 

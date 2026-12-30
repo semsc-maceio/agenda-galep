@@ -62,6 +62,8 @@ export interface PerfilAdmin {
 export interface DadosPessoais {
   readonly nomeCompleto: string
   readonly cpf: string
+  /** Identificador do administrador emissor dos documentos. */
+  readonly identificadorDoc: string
 }
 
 /** Bloco de assinatura do alvará (ordem 1 a 4), editável em Administração → Documentos. */

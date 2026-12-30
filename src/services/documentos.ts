@@ -9,6 +9,7 @@ import {
   substituirPlaceholders,
   validarAssinante,
   validarDiretoresAlvara,
+  validarIdentificadorDoc,
   validarNumeroAlvara,
   type TipoDocumento,
 } from '@/utils/documentos'
@@ -85,16 +86,19 @@ export async function gerarAlvara(
   evento: Evento,
   diretores: readonly DiretorAlvara[],
   numeroAlvara: string,
+  identificadorDoc: string,
   hoje?: DataISO,
 ): Promise<DocumentoGerado> {
   const erro = validarDiretoresAlvara(diretores)
   if (erro !== null) throw new Error(erro)
   const erroNumero = validarNumeroAlvara(numeroAlvara)
   if (erroNumero !== null) throw new Error(erroNumero)
+  const erroIdentificador = validarIdentificadorDoc(identificadorDoc, true)
+  if (erroIdentificador !== null) throw new Error(erroIdentificador)
   return gerarDocx(
     'ALVARA',
     evento,
-    montarDadosAlvara(evento, diretores, numeroAlvara, hoje),
+    montarDadosAlvara(evento, diretores, numeroAlvara, identificadorDoc, hoje),
   )
 }
 

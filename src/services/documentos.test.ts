@@ -81,6 +81,7 @@ describe('geração dos documentos .docx', () => {
       eventoTeste(),
       DIRETORES,
       '13000/125494',
+      'JH',
       '2026-12-29',
     )
     expect(documento.nomeArquivo).toBe('alvara-13000-124543-2026.docx')
@@ -101,6 +102,7 @@ describe('geração dos documentos .docx', () => {
     expect(xml).toContain('123.456.789-01')
     expect(xml).toContain('PALCO E TENDAS')
     expect(xml).toContain('13000/125494/2026')
+    expect(xml).toContain('ALVARÁ JH 13000/125494/2026')
     expect(xml).toContain('MARCOS ANDRÉ DA SILVA')
     expect(xml).toContain('982968-7')
     expect(xml).toContain('Maceió, 29/12/2026')
@@ -113,13 +115,14 @@ describe('geração dos documentos .docx', () => {
     simularModelo('declaracao.docx')
     const documento = await gerarDeclaracao(
       eventoTeste(),
-      { nomeCompleto: 'JOANA MARIA DE SOUZA', cpf: '12345678901' },
+      { nomeCompleto: 'JOANA MARIA DE SOUZA', cpf: '12345678901', identificadorDoc: 'JH' },
       '2026-12-29',
     )
     expect(documento.nomeArquivo).toBe('declaracao-13000-124543-2026.docx')
 
     const xml = await xmlDoDocx(documento.conteudo)
     expect(xml).not.toMatch(/\{\{[A-Z0-9_]+\}\}/u)
+    expect(xml).toContain('DECLARAÇÃO JH 124543')
     expect(xml).toContain('JOANA MARIA DE SOUZA')
     expect(xml).toContain('123.456.789-01')
     expect(xml).toContain('PALCO E TENDAS')
@@ -131,7 +134,11 @@ describe('geração dos documentos .docx', () => {
     expect(xml.slice(inicioParagrafo, indiceDesde)).toContain('<w:pageBreakBefore')
 
     await expect(
-      gerarDeclaracao(eventoTeste(), { nomeCompleto: '', cpf: '12345678901' }, '2026-12-29'),
+      gerarDeclaracao(
+        eventoTeste(),
+        { nomeCompleto: '', cpf: '12345678901', identificadorDoc: 'JH' },
+        '2026-12-29',
+      ),
     ).rejects.toThrow('nome completo')
   })
 
@@ -139,7 +146,7 @@ describe('geração dos documentos .docx', () => {
     const fetchMock = vi.fn()
     vi.stubGlobal('fetch', fetchMock)
     await expect(
-      gerarAlvara(eventoTeste(), DIRETORES.slice(0, 2), '13000/125494/2026', '2026-12-29'),
+      gerarAlvara(eventoTeste(), DIRETORES.slice(0, 2), '13000/125494/2026', 'JH', '2026-12-29'),
     ).rejects.toThrow('quatro diretores')
     expect(fetchMock).not.toHaveBeenCalled()
   })
@@ -148,8 +155,24 @@ describe('geração dos documentos .docx', () => {
     const fetchMock = vi.fn()
     vi.stubGlobal('fetch', fetchMock)
     await expect(
-      gerarAlvara(eventoTeste(), DIRETORES, '   ', '2026-12-29'),
+      gerarAlvara(eventoTeste(), DIRETORES, '   ', 'JH', '2026-12-29'),
     ).rejects.toThrow('Informe o número do alvará')
+    expect(fetchMock).not.toHaveBeenCalled()
+  })
+
+  it('exige o identificador do administrador nos dois documentos', async () => {
+    const fetchMock = vi.fn()
+    vi.stubGlobal('fetch', fetchMock)
+    await expect(
+      gerarAlvara(eventoTeste(), DIRETORES, '1419', '', '2026-12-29'),
+    ).rejects.toThrow('identificador de documentos')
+    await expect(
+      gerarDeclaracao(
+        eventoTeste(),
+        { nomeCompleto: 'JOANA MARIA DE SOUZA', cpf: '12345678901', identificadorDoc: '' },
+        '2026-12-29',
+      ),
+    ).rejects.toThrow('identificador de documentos')
     expect(fetchMock).not.toHaveBeenCalled()
   })
 })
