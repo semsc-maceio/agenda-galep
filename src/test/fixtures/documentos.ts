@@ -7,8 +7,9 @@ import {
 
 /**
  * Modelos `.docx` sintéticos usados apenas nos testes unitários. Os modelos
- * oficiais ficam fora do versionamento (public/documentos é ignorado), então
- * os testes geram um pacote mínimo com todos os marcadores esperados.
+ * oficiais ficam no bucket privado `modelos-documentos` do Supabase Storage,
+ * fora do versionamento, então os testes geram um pacote mínimo com todos os
+ * marcadores esperados.
  */
 
 function paragrafo(conteudo: string, atributos = ''): string {

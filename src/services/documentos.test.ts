@@ -1,10 +1,23 @@
 import JSZip from 'jszip'
-import { afterEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { DiretorAlvara } from '@/types/admin'
 import type { Evento } from '@/types/evento'
 import type { TipoDocumento } from '@/utils/documentos'
 import { criarModeloDocumento } from '@/test/fixtures/documentos'
 import { gerarAlvara, gerarDeclaracao } from './documentos'
+
+const storageMock = vi.hoisted(() => ({
+  from: vi.fn(),
+  download: vi.fn(),
+}))
+
+vi.mock('./supabase', () => ({
+  supabase: {
+    storage: {
+      from: storageMock.from,
+    },
+  },
+}))
 
 function eventoTeste(): Evento {
   return {
@@ -58,10 +71,10 @@ const DIRETORES: readonly DiretorAlvara[] = [
 
 async function simularModelo(tipo: TipoDocumento): Promise<Uint8Array> {
   const bytes = await criarModeloDocumento(tipo)
-  vi.stubGlobal(
-    'fetch',
-    vi.fn(async () => new Response(bytes, { status: 200 })),
-  )
+  storageMock.download.mockResolvedValue({
+    data: new Blob([bytes as BlobPart]),
+    error: null,
+  })
   return bytes
 }
 
@@ -73,6 +86,11 @@ async function xmlDoDocx(conteudo: Uint8Array): Promise<string> {
 }
 
 describe('geração dos documentos .docx', () => {
+  beforeEach(() => {
+    vi.clearAllMocks()
+    storageMock.from.mockReturnValue({ download: storageMock.download })
+  })
+
   afterEach(() => {
     vi.unstubAllGlobals()
   })
@@ -143,26 +161,20 @@ describe('geração dos documentos .docx', () => {
   })
 
   it('recusa gerar o alvará sem os quatro diretores configurados', async () => {
-    const fetchMock = vi.fn()
-    vi.stubGlobal('fetch', fetchMock)
     await expect(
       gerarAlvara(eventoTeste(), DIRETORES.slice(0, 2), '13000/125494/2026', 'JH', '2026-12-29'),
     ).rejects.toThrow('quatro diretores')
-    expect(fetchMock).not.toHaveBeenCalled()
+    expect(storageMock.download).not.toHaveBeenCalled()
   })
 
   it('recusa gerar o alvará sem o número informado', async () => {
-    const fetchMock = vi.fn()
-    vi.stubGlobal('fetch', fetchMock)
     await expect(
       gerarAlvara(eventoTeste(), DIRETORES, '   ', 'JH', '2026-12-29'),
     ).rejects.toThrow('Informe o número do alvará')
-    expect(fetchMock).not.toHaveBeenCalled()
+    expect(storageMock.download).not.toHaveBeenCalled()
   })
 
   it('exige o identificador do administrador nos dois documentos', async () => {
-    const fetchMock = vi.fn()
-    vi.stubGlobal('fetch', fetchMock)
     await expect(
       gerarAlvara(eventoTeste(), DIRETORES, '1419', '', '2026-12-29'),
     ).rejects.toThrow('identificador de documentos')
@@ -173,6 +185,20 @@ describe('geração dos documentos .docx', () => {
         '2026-12-29',
       ),
     ).rejects.toThrow('identificador de documentos')
-    expect(fetchMock).not.toHaveBeenCalled()
+    expect(storageMock.download).not.toHaveBeenCalled()
+  })
+
+  it('mostra erro específico quando o bucket não entrega o modelo', async () => {
+    storageMock.download.mockResolvedValue({
+      data: null,
+      error: { message: 'Object not found' },
+    })
+    await expect(
+      gerarDeclaracao(
+        eventoTeste(),
+        { nomeCompleto: 'JOANA MARIA DE SOUZA', cpf: '12345678901', identificadorDoc: 'JH' },
+        '2026-12-29',
+      ),
+    ).rejects.toThrow('Modelo do documento não encontrado')
   })
 })

@@ -1,6 +1,7 @@
 import type { DadosPessoais, DiretorAlvara } from '@/types/admin'
 import type { Evento } from '@/types/evento'
 import type { DataISO } from '@/types/tempo'
+import { supabase } from './supabase'
 import {
   MIME_DOCX,
   montarDadosAlvara,
@@ -15,10 +16,11 @@ import {
 } from '@/utils/documentos'
 
 /**
- * Geração dos documentos `.docx` a partir dos modelos originais em
- * `public/documentos/`. O JSZip é importado dinamicamente para só descer no
- * clique de exportação; apenas `word/document.xml` é alterado, preservando
- * estilos, cabeçalhos, imagens e configurações de página.
+ * Geração dos documentos `.docx` a partir dos modelos originais no bucket
+ * privado `modelos-documentos` do Supabase Storage (RLS restringe a leitura a
+ * ADMIN/SUDO via `pode_escrever()`). O JSZip é importado dinamicamente para só
+ * descer no clique de exportação; apenas `word/document.xml` é alterado,
+ * preservando estilos, cabeçalhos, imagens e configurações de página.
  */
 
 export interface DocumentoGerado {
@@ -26,28 +28,24 @@ export interface DocumentoGerado {
   readonly conteudo: Uint8Array
 }
 
-const MODELOS: Readonly<Record<TipoDocumento, string>> = {
-  ALVARA: 'documentos/alvara.docx',
-  DECLARACAO: 'documentos/declaracao.docx',
-}
+const BUCKET_MODELOS = 'modelos-documentos'
 
-function urlModelo(caminho: string): string {
-  const base = import.meta.env.BASE_URL.length > 0 ? import.meta.env.BASE_URL : '/'
-  const prefixo = base.endsWith('/') ? base : `${base}/`
-  return `${prefixo}${caminho}`
+const MODELOS: Readonly<Record<TipoDocumento, string>> = {
+  ALVARA: 'alvara.docx',
+  DECLARACAO: 'declaracao.docx',
 }
 
 async function baixarModelo(tipo: TipoDocumento): Promise<ArrayBuffer> {
-  let resposta: Response
+  let resultado: Awaited<ReturnType<ReturnType<typeof supabase.storage.from>['download']>>
   try {
-    resposta = await fetch(urlModelo(MODELOS[tipo]))
+    resultado = await supabase.storage.from(BUCKET_MODELOS).download(MODELOS[tipo])
   } catch {
     throw new Error('Não foi possível carregar o modelo do documento. Tente novamente.')
   }
-  if (!resposta.ok) {
+  if (resultado.error !== null || resultado.data === null) {
     throw new Error('Modelo do documento não encontrado. Verifique a publicação dos arquivos.')
   }
-  return resposta.arrayBuffer()
+  return resultado.data.arrayBuffer()
 }
 
 async function gerarDocx(
