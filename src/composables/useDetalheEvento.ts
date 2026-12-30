@@ -134,12 +134,14 @@ export function useDetalheEvento(
           { rotulo: 'Solicitação', valor: formatarDataBR(e.solicitacao) },
           { rotulo: 'Nome do evento', valor: e.nomeEvento },
           { rotulo: 'Responsável', valor: e.responsavel },
+          { rotulo: 'CPF/CNPJ', valor: ouTraco(e.cpfCnpj) },
         ],
       },
       {
         titulo: 'Local',
         itens: [
           { rotulo: 'Endereço', valor: e.endereco },
+          { rotulo: 'Estrutura', valor: ouTraco(e.estrutura) },
           { rotulo: 'Bairro', valor: e.bairroTexto },
           { rotulo: 'Tipo de espaço', valor: e.tipoEspacoNome },
           { rotulo: 'Grande porte', valor: e.grandePorte ? 'Sim (público ≥ 500)' : 'Não' },

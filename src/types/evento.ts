@@ -87,7 +87,11 @@ export interface Evento {
   readonly solicitacao: DataISO
   readonly nomeEvento: string
   readonly responsavel: string
+  /** CPF ou CNPJ do responsável, usado nos documentos do processo. */
+  readonly cpfCnpj: string
   readonly endereco: string
+  /** Estrutura/espaço utilizado no evento, usado nos documentos do processo. */
+  readonly estrutura: string
   /** Texto original do bairro, como digitado/importado. */
   readonly bairroTexto: string
   /** Vínculo ao catálogo de bairros; null = BAIRRO DESCONHECIDO. */

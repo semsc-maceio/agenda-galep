@@ -14,7 +14,11 @@ export interface CamposEvento {
   readonly solicitacao: DataISO
   readonly nomeEvento: string
   readonly responsavel: string
+  /** CPF/CNPJ do responsável, usado nos documentos do processo. */
+  readonly cpfCnpj: string
   readonly endereco: string
+  /** Estrutura/espaço utilizado no evento, usado nos documentos do processo. */
+  readonly estrutura: string
   readonly bairroTexto: string
   /** Campo "Datas" da especificação: '20/11/2026, 25/11/2026 A 27/11/2026'. */
   readonly datasTexto: string

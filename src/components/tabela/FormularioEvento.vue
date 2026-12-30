@@ -111,6 +111,25 @@ const temImpedimentoOuPrevisto = computed(
             {{ erroDe('responsavel') }}
           </small>
         </label>
+
+        <label class="campo">
+          <span class="campo__rotulo">CPF/CNPJ *</span>
+          <input
+            id="campo-cpfCnpj"
+            :value="campos.cpfCnpj"
+            type="text"
+            placeholder="000.000.000-00 ou 00.000.000/0000-00"
+            autocomplete="off"
+            :aria-invalid="erroDe('cpfCnpj') !== ''"
+            :aria-describedby="erroDe('cpfCnpj') !== '' ? 'erro-cpfCnpj' : undefined"
+            @input="aoEditarCampo('cpfCnpj', $event)"
+            @blur="aoSairCampo('cpfCnpj')"
+          />
+          <small class="campo__dica">Usado automaticamente na declaração e no alvará.</small>
+          <small v-if="erroDe('cpfCnpj')" id="erro-cpfCnpj" class="campo__erro">
+            {{ erroDe('cpfCnpj') }}
+          </small>
+        </label>
       </div>
     </fieldset>
 
@@ -136,6 +155,25 @@ const temImpedimentoOuPrevisto = computed(
           </small>
           <small v-if="erroDe('endereco')" id="erro-endereco" class="campo__erro">
             {{ erroDe('endereco') }}
+          </small>
+        </label>
+
+        <label class="campo campo--largo">
+          <span class="campo__rotulo">Estrutura *</span>
+          <input
+            id="campo-estrutura"
+            :value="campos.estrutura"
+            type="text"
+            placeholder="Ex.: palco, tendas, sonorização"
+            autocomplete="off"
+            :aria-invalid="erroDe('estrutura') !== ''"
+            :aria-describedby="erroDe('estrutura') !== '' ? 'erro-estrutura' : undefined"
+            @input="aoEditarCampo('estrutura', $event)"
+            @blur="aoSairCampo('estrutura')"
+          />
+          <small class="campo__dica">Estrutura/espaço utilizado no evento, usado nos documentos.</small>
+          <small v-if="erroDe('estrutura')" id="erro-estrutura" class="campo__erro">
+            {{ erroDe('estrutura') }}
           </small>
         </label>
 

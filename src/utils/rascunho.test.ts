@@ -58,6 +58,9 @@ describe('proximoCampo', () => {
   it('segue a ordem visual, incluindo o status sob o nome', () => {
     expect(proximoCampo('nomeEvento')).toBe('status')
     expect(proximoCampo('status')).toBe('datasTexto')
+    expect(proximoCampo('responsavel')).toBe('cpfCnpj')
+    expect(proximoCampo('cpfCnpj')).toBe('endereco')
+    expect(proximoCampo('endereco')).toBe('estrutura')
   })
 
   it('termina na última célula (interdicaoVia)', () => {

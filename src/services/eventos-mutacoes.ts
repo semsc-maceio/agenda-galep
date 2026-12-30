@@ -21,7 +21,9 @@ export interface LinhaGravacao {
   readonly solicitacao: string
   readonly nome_evento: string
   readonly responsavel: string
+  readonly cpf_cnpj: string
   readonly endereco: string
+  readonly estrutura: string
   readonly bairro_texto: string
   readonly datas_texto: string
   readonly horario_texto: string
@@ -41,7 +43,9 @@ export function linhaDeCampos(campos: CamposEvento): LinhaGravacao {
     solicitacao: campos.solicitacao,
     nome_evento: campos.nomeEvento.trim(),
     responsavel: campos.responsavel.trim(),
+    cpf_cnpj: campos.cpfCnpj.trim(),
     endereco: campos.endereco.trim(),
+    estrutura: campos.estrutura.trim(),
     bairro_texto: campos.bairroTexto.trim(),
     datas_texto: campos.datasTexto.trim(),
     horario_texto: campos.horarioTexto.trim(),

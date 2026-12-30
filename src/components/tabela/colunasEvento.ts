@@ -97,6 +97,16 @@ export const COLUNAS_EVENTO: readonly ColunaEvento[] = [
     valorOrdenacao: (linha) => linha.item.responsavel,
   },
   {
+    chave: 'cpfCnpj',
+    rotulo: 'CPF/CNPJ',
+    larguraMinima: 165,
+    fixa: false,
+    ordenavel: true,
+    tipoOrdenacao: 'TEXTO',
+    formatar: (linha) => textoOuTraco(linha.item.cpfCnpj),
+    valorOrdenacao: (linha) => linha.item.cpfCnpj,
+  },
+  {
     chave: 'endereco',
     rotulo: 'Endereço',
     larguraMinima: 240,
@@ -105,6 +115,16 @@ export const COLUNAS_EVENTO: readonly ColunaEvento[] = [
     tipoOrdenacao: 'TEXTO',
     formatar: (linha) => textoOuTraco(linha.item.endereco),
     valorOrdenacao: (linha) => linha.item.endereco,
+  },
+  {
+    chave: 'estrutura',
+    rotulo: 'Estrutura',
+    larguraMinima: 190,
+    fixa: false,
+    ordenavel: true,
+    tipoOrdenacao: 'TEXTO',
+    formatar: (linha) => textoOuTraco(linha.item.estrutura),
+    valorOrdenacao: (linha) => linha.item.estrutura,
   },
   {
     chave: 'bairro',

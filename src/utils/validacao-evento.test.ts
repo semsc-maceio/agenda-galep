@@ -16,7 +16,9 @@ function campos(alteracoes: Partial<CamposEvento> = {}): CamposEvento {
     solicitacao: '2026-11-01',
     nomeEvento: 'Festa da Cidade',
     responsavel: 'João da Silva',
+    cpfCnpj: '123.456.789-01',
     endereco: 'Rua do Comércio, 100',
+    estrutura: 'Palco e tendas',
     bairroTexto: 'Centro',
     datasTexto: '20/11/2026',
     horarioTexto: '18:00 ÀS 22:00',
@@ -177,6 +179,23 @@ describe('validarCampos', () => {
     })
   })
 
+  it('exige CPF/CNPJ e estrutura em novos eventos', () => {
+    const resultado = validarCampos(campos({ cpfCnpj: ' ', estrutura: '' }))
+    expect(resultado.valido).toBe(false)
+    expect(resultado.erros.cpfCnpj).toBeDefined()
+    expect(resultado.erros.estrutura).toBeDefined()
+  })
+
+  it('permite manter vazios CPF/CNPJ e estrutura ao editar processo antigo', () => {
+    const resultado = validarCampos(
+      campos({ cpfCnpj: '', estrutura: '' }),
+      { exigirDocumentos: false },
+    )
+    expect(resultado.valido).toBe(true)
+    expect(resultado.erros.cpfCnpj).toBeUndefined()
+    expect(resultado.erros.estrutura).toBeUndefined()
+  })
+
   it('recusa observações acima de 2000 caracteres', () => {
     const resultado = validarCampos(campos({ observacoes: 'x'.repeat(2001) }))
     expect(resultado.erros.observacoes).toBeDefined()
@@ -203,7 +222,9 @@ describe('camposDeEvento e camposNovoEvento', () => {
       solicitacao: '2026-10-02',
       nomeEvento: 'Feira',
       responsavel: 'Maria',
+      cpfCnpj: '123.456.789-01',
       endereco: 'Praça Central',
+      estrutura: 'Tenda',
       bairroTexto: 'Pajuçara',
       datasTexto: '05/10/2026',
       horarioTexto: '08:00 ÀS 12:00',
@@ -219,5 +240,30 @@ describe('camposDeEvento e camposNovoEvento', () => {
     expect(camposEvento.status).toBe('AUTORIZADO')
     expect(formatarDataBR(camposEvento.solicitacao)).toBe('02/10/2026')
     expect(validarCampos(camposEvento).valido).toBe(true)
+    expect(camposEvento.cpfCnpj).toBe('123.456.789-01')
+    expect(camposEvento.estrutura).toBe('Tenda')
+  })
+
+  it('preserva campos documentais vazios de processos antigos', () => {
+    const evento = {
+      numeroProcesso: 'SEMSC 9/2026',
+      solicitacao: '2026-10-02',
+      nomeEvento: 'Feira',
+      responsavel: 'Maria',
+      endereco: 'Praça Central',
+      bairroTexto: 'Pajuçara',
+      datasTexto: '05/10/2026',
+      horarioTexto: '08:00 ÀS 12:00',
+      montagemTexto: '07:00',
+      desmontagemTexto: '',
+      naturezaId: 'n1',
+      publicoEstimado: 800,
+      status: 'AUTORIZADO',
+      observacoes: '',
+    } as unknown as Evento
+    const camposEvento = camposDeEvento(evento)
+    expect(camposEvento.cpfCnpj).toBe('')
+    expect(camposEvento.estrutura).toBe('')
+    expect(validarCampos(camposEvento, { exigirDocumentos: false }).valido).toBe(true)
   })
 })

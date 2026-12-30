@@ -17,8 +17,8 @@ import { chaveComparacao, normalizeText } from '@/utils/normalizacao'
  */
 
 const COLUNAS = `
-  id, numero_processo, solicitacao, nome_evento, responsavel, endereco,
-  bairro_texto, bairro_id, montagem_texto, montagem_data, montagem_minutos,
+  id, numero_processo, solicitacao, nome_evento, responsavel, cpf_cnpj,
+  endereco, estrutura, bairro_texto, bairro_id, montagem_texto, montagem_data, montagem_minutos,
   montagem_informada, desmontagem_texto, desmontagem_data, desmontagem_minutos,
   desmontagem_informada, datas_texto, horario_texto, horario_padrao_inicio_min,
   horario_padrao_fim_min, excecoes_horario, natureza_id, naturezas(nome),
@@ -33,7 +33,9 @@ interface LinhaEventoDb {
   solicitacao: string
   nome_evento: string
   responsavel: string
+  cpf_cnpj: string
   endereco: string
+  estrutura: string
   bairro_texto: string
   bairro_id: string | null
   montagem_texto: string
@@ -90,7 +92,9 @@ function converterEvento(linha: LinhaEventoDb): Evento {
     solicitacao: linha.solicitacao,
     nomeEvento: linha.nome_evento,
     responsavel: linha.responsavel,
+    cpfCnpj: linha.cpf_cnpj ?? '',
     endereco: linha.endereco,
+    estrutura: linha.estrutura ?? '',
     bairroTexto: linha.bairro_texto,
     bairroId: linha.bairro_id,
     bairroNome: linha.bairro_texto,

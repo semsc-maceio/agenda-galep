@@ -49,7 +49,9 @@ const ORDEM_CAMPOS: readonly CampoEvento[] = [
   'solicitacao',
   'nomeEvento',
   'responsavel',
+  'cpfCnpj',
   'endereco',
+  'estrutura',
   'bairroTexto',
   'datasTexto',
   'horarioTexto',
@@ -89,7 +91,16 @@ export function parsePublico(texto: string): PublicoParseado {
   return { valor: Number(t), erro: null }
 }
 
-export function validarCampos(campos: CamposEvento): ValidacaoEvento {
+export interface OpcoesValidacaoEvento {
+  /** Novos cadastros exigem CPF/CNPJ e estrutura; processos antigos podem ficar vazios. */
+  readonly exigirDocumentos?: boolean
+}
+
+export function validarCampos(
+  campos: CamposEvento,
+  opcoes: OpcoesValidacaoEvento = {},
+): ValidacaoEvento {
+  const exigirDocumentos = opcoes.exigirDocumentos ?? true
   const erros: Partial<Record<CampoEvento, string>> = {}
   const avisos: string[] = []
 
@@ -109,8 +120,14 @@ export function validarCampos(campos: CamposEvento): ValidacaoEvento {
   if (campos.responsavel.trim().length === 0) {
     definir('responsavel', 'Informe o responsável.')
   }
+  if (exigirDocumentos && (campos.cpfCnpj ?? '').trim().length === 0) {
+    definir('cpfCnpj', 'Informe o CPF/CNPJ.')
+  }
   if (campos.endereco.trim().length === 0) {
     definir('endereco', 'Informe o endereço do evento.')
+  }
+  if (exigirDocumentos && (campos.estrutura ?? '').trim().length === 0) {
+    definir('estrutura', 'Informe a estrutura do evento.')
   }
   if (campos.bairroTexto.trim().length === 0) {
     definir('bairroTexto', 'Informe o bairro.')
@@ -205,7 +222,9 @@ export function camposDeEvento(evento: Evento): CamposEvento {
     solicitacao: evento.solicitacao,
     nomeEvento: evento.nomeEvento,
     responsavel: evento.responsavel,
+    cpfCnpj: evento.cpfCnpj ?? '',
     endereco: evento.endereco,
+    estrutura: evento.estrutura ?? '',
     bairroTexto: evento.bairroTexto,
     datasTexto: evento.datasTexto,
     horarioTexto: evento.horarioTexto,
@@ -226,7 +245,9 @@ export function camposNovoEvento(dataInicial?: DataISO): CamposEvento {
     solicitacao: hojeMaceio(),
     nomeEvento: '',
     responsavel: '',
+    cpfCnpj: '',
     endereco: '',
+    estrutura: '',
     bairroTexto: '',
     datasTexto: dataInicial === undefined ? '' : formatarDataBR(dataInicial),
     horarioTexto: '',

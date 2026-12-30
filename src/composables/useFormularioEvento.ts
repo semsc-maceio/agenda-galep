@@ -107,7 +107,9 @@ export function useFormularioEvento(
   /** Impedimentos ativos que cobrem o local/período digitado (prévia). */
   const impedimentosPrevistos = ref<readonly ImpedimentoPrevisto[]>([])
 
-  const validacao = computed<ValidacaoEvento>(() => validarCampos(campos.value))
+  const validacao = computed<ValidacaoEvento>(() =>
+    validarCampos(campos.value, { exigirDocumentos: props.evento === null }),
+  )
 
   const titulo = computed<string>(() =>
     props.evento === null ? 'Novo evento' : 'Editar evento',
