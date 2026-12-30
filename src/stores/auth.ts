@@ -1,8 +1,14 @@
 import { defineStore } from 'pinia'
-import { ref } from 'vue'
+import { computed, ref } from 'vue'
 import { supabase } from '@/services/supabase'
 import type { PapelUsuario } from '@/types/usuario'
-import { ehPapelAdministrador, ehPapelSudo, normalizarPapel } from '@/utils/papeis'
+import {
+  ehPapelAdministrador,
+  ehPapelLeitura,
+  ehPapelSudo,
+  normalizarPapel,
+  podeEscrever as papelPodeEscrever,
+} from '@/utils/papeis'
 
 /**
  * Estado de autenticação (seção 4): login por e-mail e senha, sem cadastro
@@ -16,6 +22,8 @@ export const useAuthStore = defineStore('auth', () => {
   const papel = ref<PapelUsuario | ''>('')
   const eAdmin = ref<boolean>(false)
   const eSudo = ref<boolean>(false)
+  const eLeitura = ref<boolean>(false)
+  const podeEscrever = computed<boolean>(() => papelPodeEscrever(papel.value))
   const inicializado = ref<boolean>(false)
   const inicializando = ref<boolean>(false)
 
@@ -74,6 +82,7 @@ export const useAuthStore = defineStore('auth', () => {
       papel.value = ''
       eAdmin.value = false
       eSudo.value = false
+      eLeitura.value = false
       return
     }
 
@@ -107,6 +116,7 @@ export const useAuthStore = defineStore('auth', () => {
     papel.value = papelCarregado
     eAdmin.value = ehPapelAdministrador(papelCarregado)
     eSudo.value = ehPapelSudo(papelCarregado)
+    eLeitura.value = ehPapelLeitura(papelCarregado)
   }
 
   /** Recarrega nome/CPF do próprio perfil após edição em "Meus dados". */
@@ -135,6 +145,8 @@ export const useAuthStore = defineStore('auth', () => {
     papel,
     eAdmin,
     eSudo,
+    eLeitura,
+    podeEscrever,
     inicializar,
     autenticado,
     entrar,

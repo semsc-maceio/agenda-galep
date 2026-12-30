@@ -29,6 +29,9 @@ export async function carregarMeuPerfil(usuarioId: string): Promise<DadosPessoai
 }
 
 function traduzirErroPerfil(mensagem: string): string {
+  if (mensagem.includes('PERFIL_SOMENTE_LEITURA')) {
+    return 'Perfil de leitura não pode alterar os dados pessoais.'
+  }
   if (/CPF/iu.test(mensagem)) return 'Informe um CPF com 11 dígitos.'
   if (/nome completo/iu.test(mensagem)) return 'Informe seu nome completo.'
   if (/autenticado|sess[aã]o/iu.test(mensagem)) return 'Sessão expirada. Entre novamente.'
