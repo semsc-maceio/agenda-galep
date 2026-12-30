@@ -14,13 +14,14 @@ const {
   salvandoDadosId,
   ehProprio,
   ehAdministrador,
+  papelExibido,
+  rotuloPapelUsuario,
   podeAlterarPapel,
-  rotuloAcaoPapel,
   cpfFormatado,
   iniciarEdicao,
   cancelarEdicao,
   salvarDados,
-  alternarPapel,
+  aoMudarPapel,
 } = useAdminUsuarios()
 </script>
 
@@ -31,9 +32,9 @@ const {
         <h2 id="admin-usuarios-titulo" class="admin-secao__titulo">Usuários e perfis</h2>
         <p class="admin-secao__dica">
           Quem acessa a agenda e com qual papel. <code>SUDO</code> tem todos os privilégios de
-          <code>ADMIN</code> e é o único que pode promover ou rebaixar administradores;
-          <code>ADMIN</code> importa o CSV e gerencia os catálogos; <code>EQUIPE</code> usa as
-          visões e edita eventos. Contas são criadas e removidas no Supabase Dashboard
+          <code>ADMIN</code> e é o único que pode alterar papéis; <code>ADMIN</code> importa o CSV
+          e gerencia os catálogos; <code>EQUIPE</code> usa as visões e edita eventos;
+          <code>LEITURA</code> apenas consulta, sem criar, editar, mover ou exportar. Contas são criadas e removidas no Supabase Dashboard
           (Authentication → Users); aqui você mantém o nome completo, o CPF usado na assinatura da
           declaração e o identificador de até 5 caracteres usado no título dos documentos emitidos
           pelo administrador. O seu próprio papel não pode ser alterado por esta tela.
@@ -102,7 +103,7 @@ const {
             </td>
             <td class="tabela__celula">
               <span class="admin-badge" :class="ehAdministrador(usuario) ? 'admin-badge--ok' : ''">
-                {{ usuario.papel }}
+                {{ rotuloPapelUsuario(usuario) }}
               </span>
             </td>
             <td class="tabela__celula">
@@ -127,15 +128,18 @@ const {
                 >
                   Editar dados
                 </button>
-                <button
+                <select
                   v-if="podeAlterarPapel(usuario)"
-                  type="button"
-                  class="botao botao--secundario"
+                  class="admin-input admin-input--papel"
+                  aria-label="Alterar papel"
+                  :value="papelExibido(usuario)"
                   :disabled="salvandoId === usuario.id"
-                  @click="alternarPapel(usuario)"
+                  @change="aoMudarPapel(usuario, $event)"
                 >
-                  {{ rotuloAcaoPapel(usuario) }}
-                </button>
+                  <option value="EQUIPE">Equipe</option>
+                  <option value="ADMIN">Administrador</option>
+                  <option value="LEITURA">Leitura</option>
+                </select>
                 <span v-else-if="ehProprio(usuario)" class="admin-lista__vazio">você</span>
               </template>
             </td>

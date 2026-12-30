@@ -6,6 +6,7 @@ import type {
   PerfilAdmin,
   PrefixoOutros,
 } from '@/types/admin'
+import type { PapelAtribuivel } from '@/types/usuario'
 import type { Bairro, ExcecaoLocal, RegistroImportacao, TipoEspaco } from '@/types/catalogo'
 import { chaveComparacao, chaveLocal, paraCaixaAlta } from '@/utils/normalizacao'
 import { normalizarCpf, validarDiretoresAlvara } from '@/utils/documentos'
@@ -33,7 +34,13 @@ function traduzirErroAdmin(contexto: string, mensagem: string): string {
     return 'Informe um endereço com logradouro e número válidos para o impedimento.'
   }
   if (mensagem.includes('APENAS_SUDO_PODE_ALTERAR_PAPEL')) {
-    return 'Apenas o superusuário (SUDO) pode promover ou rebaixar administradores.'
+    return 'Apenas o superusuário pode promover, rebaixar ou alterar papéis.'
+  }
+  if (mensagem.includes('PERFIL_SOMENTE_LEITURA')) {
+    return 'Perfil de leitura não pode alterar dados.'
+  }
+  if (mensagem.includes('APENAS_ADMIN_PODE_LISTAR_USUARIOS')) {
+    return 'Apenas administradores podem listar usuários.'
   }
   if (mensagem.includes('row-level security') || mensagem.includes('e_admin')) {
     return 'Apenas administradores podem gerenciar esta área.'
@@ -303,15 +310,14 @@ export async function excluirImpedimento(id: string): Promise<void> {
 }
 
 // ---------------------------------------------------------------------------
-// Usuários (papéis EQUIPE/ADMIN/SUDO). O RLS garante que só ADMIN/SUDO leiam e
-// alterem; a troca de papel administrativo é exclusiva do SUDO (trigger 0033).
+// Usuários (papéis EQUIPE/ADMIN/LEITURA/SUDO). A leitura direta de `perfis` é
+// só do próprio registro (RLS); a listagem administrativa passa pela RPC
+// `listar_usuarios_admin()`, que mascara SUDO como ADMIN para não-SUDO. A
+// troca de papel é exclusiva do SUDO (trigger 0033).
 // ---------------------------------------------------------------------------
 
 export async function carregarUsuarios(): Promise<PerfilAdmin[]> {
-  const { data, error } = await supabase
-    .from('perfis')
-    .select('id, email, papel, nome_completo, cpf, identificador_doc, criado_em')
-    .order('email')
+  const { data, error } = await supabase.rpc('listar_usuarios_admin')
   if (error !== null) throw new Error(`Falha ao carregar os usuários: ${error.message}`)
   return ((data ?? []) as {
     id: string
@@ -319,7 +325,7 @@ export async function carregarUsuarios(): Promise<PerfilAdmin[]> {
     papel: string
     nome_completo: string
     cpf: string
-    identificador_doc: string
+    identificador_doc: string | null
     criado_em: string
   }[]).map((p) => ({
     id: p.id,
@@ -332,7 +338,7 @@ export async function carregarUsuarios(): Promise<PerfilAdmin[]> {
   }))
 }
 
-export async function atualizarPapelUsuario(id: string, papel: 'EQUIPE' | 'ADMIN'): Promise<void> {
+export async function atualizarPapelUsuario(id: string, papel: PapelAtribuivel): Promise<void> {
   const { error } = await supabase.from('perfis').update({ papel }).eq('id', id)
   if (error !== null) throw new Error(traduzirErroAdmin('Não foi possível alterar o papel', error.message))
 }

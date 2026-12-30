@@ -2,14 +2,21 @@ import { onMounted, ref } from 'vue'
 import { useAuthStore } from '@/stores/auth'
 import { atualizarDadosUsuario, atualizarPapelUsuario, carregarUsuarios } from '@/services/admin'
 import type { PerfilAdmin } from '@/types/admin'
+import type { PapelAtribuivel, PapelUsuario } from '@/types/usuario'
 import { formatarCpf } from '@/utils/documentos'
-import { ehPapelAdministrador, podeAlterarPapel as podeAlterarPapelUsuario } from '@/utils/papeis'
+import {
+  ehPapelAdministrador,
+  papelExibicao,
+  podeAlterarPapel as podeAlterarPapelUsuario,
+  rotuloPapel,
+} from '@/utils/papeis'
 
 /**
- * Aba Usuários: lista os perfis (via RLS só ADMIN/SUDO enxergam todos) e
- * permite manter nome completo, CPF e identificador de documentos. A troca de
- * papel EQUIPE/ADMIN é exclusiva do SUDO; ADMIN não promove nem rebaixa
- * administradores. O próprio usuário logado não pode ser alterado por esta tela.
+ * Aba Usuários: lista os perfis pela RPC `listar_usuarios_admin()` (que
+ * mascara SUDO como ADMIN para não-SUDO) e permite manter nome completo, CPF e
+ * identificador de documentos. A troca de papel EQUIPE/ADMIN/LEITURA é
+ * exclusiva do SUDO; ADMIN não promove nem rebaixa administradores. O próprio
+ * usuário logado não pode ser alterado por esta tela.
  */
 export function useAdminUsuarios() {
   const auth = useAuthStore()
@@ -42,16 +49,20 @@ export function useAdminUsuarios() {
     return usuario.id === auth.usuarioId
   }
 
+  function papelExibido(usuario: PerfilAdmin): PapelUsuario {
+    return papelExibicao(usuario.papel, auth.eSudo)
+  }
+
+  function rotuloPapelUsuario(usuario: PerfilAdmin): string {
+    return rotuloPapel(papelExibido(usuario))
+  }
+
   function ehAdministrador(usuario: PerfilAdmin): boolean {
     return ehPapelAdministrador(usuario.papel)
   }
 
   function podeAlterarPapel(usuario: PerfilAdmin): boolean {
     return !ehProprio(usuario) && podeAlterarPapelUsuario(auth.papel, usuario.papel)
-  }
-
-  function rotuloAcaoPapel(usuario: PerfilAdmin): string {
-    return usuario.papel === 'ADMIN' ? 'Tornar equipe' : 'Tornar admin'
   }
 
   function cpfFormatado(cpf: string): string {
@@ -97,24 +108,26 @@ export function useAdminUsuarios() {
     }
   }
 
-  async function alternarPapel(usuario: PerfilAdmin): Promise<void> {
-    if (!podeAlterarPapel(usuario)) return
+  async function alterarPapel(usuario: PerfilAdmin, destino: PapelAtribuivel): Promise<void> {
+    if (!podeAlterarPapel(usuario) || papelExibido(usuario) === destino) return
     salvandoId.value = usuario.id
     erro.value = ''
     mensagem.value = ''
-    const destino = usuario.papel === 'ADMIN' ? 'EQUIPE' : 'ADMIN'
     try {
       await atualizarPapelUsuario(usuario.id, destino)
-      mensagem.value =
-        destino === 'ADMIN'
-          ? `${usuario.email} agora é administrador.`
-          : `${usuario.email} agora é da equipe.`
+      mensagem.value = `${usuario.email} agora é ${rotuloPapel(destino).toLowerCase()}.`
       await carregar()
     } catch (e) {
       erro.value = e instanceof Error ? e.message : 'Falha ao alterar o papel.'
     } finally {
       salvandoId.value = null
     }
+  }
+
+  function aoMudarPapel(usuario: PerfilAdmin, evento: Event): void {
+    const valor = (evento.target as HTMLSelectElement | null)?.value
+    if (valor !== 'EQUIPE' && valor !== 'ADMIN' && valor !== 'LEITURA') return
+    void alterarPapel(usuario, valor)
   }
 
   onMounted(carregar)
@@ -133,12 +146,14 @@ export function useAdminUsuarios() {
     carregar,
     ehProprio,
     ehAdministrador,
+    papelExibido,
+    rotuloPapelUsuario,
     podeAlterarPapel,
-    rotuloAcaoPapel,
     cpfFormatado,
     iniciarEdicao,
     cancelarEdicao,
     salvarDados,
-    alternarPapel,
+    alterarPapel,
+    aoMudarPapel,
   }
 }
