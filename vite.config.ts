@@ -62,5 +62,11 @@ export default defineConfig({
   test: {
     // Os specs em e2e/ são do Playwright, não do Vitest.
     exclude: ['e2e/**', '**/node_modules/**', '**/dist/**'],
+    // Valores fictícios para os módulos que importam o cliente Supabase sem
+    // depender do .env.local (ausente no CI). Nenhuma chamada de rede é feita.
+    env: {
+      VITE_SUPABASE_URL: 'http://localhost:54321',
+      VITE_SUPABASE_ANON_KEY: 'chave-anon-de-teste',
+    },
   },
 })
