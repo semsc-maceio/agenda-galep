@@ -154,6 +154,11 @@ export function validarNumeroAlvara(numero: string): string | null {
   return null
 }
 
+/** Formata o número do processo exibido nos documentos com separador `.`. */
+export function formatarNumeroProcesso(numeroProcesso: string): string {
+  return numeroProcesso.trim().replace(/\//gu, '.')
+}
+
 /** Valores dos marcadores do alvará/termo de compromisso. */
 export function montarDadosAlvara(
   evento: Evento,
@@ -167,7 +172,7 @@ export function montarDadosAlvara(
   const valores: Record<string, string> = {
     ALVARA_NUMERO: `${numeroBase}/${anoVigente}`,
     IDENTIFICADOR_DOC: normalizarIdentificadorDoc(identificadorDoc),
-    PROCESSO: evento.numeroProcesso.trim(),
+    PROCESSO: formatarNumeroProcesso(evento.numeroProcesso),
     RESPONSAVEL: evento.responsavel.trim(),
     CPF_CNPJ: (evento.cpfCnpj ?? '').trim(),
     EVENTO: evento.nomeEvento.trim(),
@@ -207,7 +212,7 @@ export function montarDadosDeclaracao(
   return {
     IDENTIFICADOR_DOC: normalizarIdentificadorDoc(assinante.identificadorDoc),
     NUMERO_PROCESSO_MEIO: numeroMeioProcesso(evento.numeroProcesso),
-    PROCESSO: evento.numeroProcesso.trim(),
+    PROCESSO: formatarNumeroProcesso(evento.numeroProcesso),
     DATA_ABERTURA: formatarDataBR(evento.solicitacao),
     RESPONSAVEL: evento.responsavel.trim(),
     CPF_CNPJ: (evento.cpfCnpj ?? '').trim(),
@@ -264,6 +269,10 @@ function escaparXml(texto: string): string {
     .replace(/'/gu, '&apos;')
 }
 
+function anoDaDataEmissao(dataEmissao: string): string {
+  return /(\d{4})\s*$/u.exec(dataEmissao)?.[1] ?? hojeMaceio().slice(0, 4)
+}
+
 /**
  * Ajusta o alvará para o padrão institucional:
  * - título sem o identificador do usuário;
@@ -271,7 +280,7 @@ function escaparXml(texto: string): string {
  *   (ex.: `____/____/2026`), para preenchimento manual na via impressa.
  */
 export function prepararXmlAlvara(xml: string, dataEmissao: string): string {
-  const ano = /(\d{4})\s*$/u.exec(dataEmissao)?.[1] ?? hojeMaceio().slice(0, 4)
+  const ano = anoDaDataEmissao(dataEmissao)
   return xml
     .replace(
       /ALVARÁ\s*\{\{IDENTIFICADOR_DOC\}\}\s*-\s*\{\{ALVARA_NUMERO\}\}/gu,
@@ -280,6 +289,26 @@ export function prepararXmlAlvara(xml: string, dataEmissao: string): string {
     .replace(
       /(_{5,}[ \t]*)\{\{DATA_EMISSAO\}\}/gu,
       (_trecho, espacos: string) => `${espacos}____/____/${ano}`,
+    )
+}
+
+/**
+ * Ajusta a declaração para o padrão institucional:
+ * - título apenas "DECLARAÇÃO", sem identificador nem numeração;
+ * - data da assinatura do requerente com dia/mês em branco e o ano da
+ *   emissão (ex.: `____/____/2026`), mantendo o `Recebido em:` com a data
+ *   de emissão preenchida para auditoria/legalidade.
+ */
+export function prepararXmlDeclaracao(xml: string, dataEmissao: string): string {
+  const ano = anoDaDataEmissao(dataEmissao)
+  return xml
+    .replace(
+      /DECLARAÇÃO\s*\{\{IDENTIFICADOR_DOC\}\}\s*-\s*\{\{NUMERO_PROCESSO_MEIO\}\}/gu,
+      'DECLARAÇÃO',
+    )
+    .replace(
+      /(Maceió\/AL,\s*)\{\{DATA_LONGA\}\}(\s*\.)/gu,
+      (_trecho, inicio: string, fim: string) => `${inicio}____/____/${ano}${fim}`,
     )
 }
 

@@ -44,8 +44,12 @@ function xmlDeclaracao(): string {
     paragrafo('DECLARAÇÃO {{IDENTIFICADOR_DOC}} - {{NUMERO_PROCESSO_MEIO}}'),
     marcadores(TOKENS_DECLARACAO),
     '<w:p w14:paraId="2"><w:pPr><w:pageBreakBefore/></w:pPr><w:r><w:t>Desde já, fica o requerente ciente das condições deste documento.</w:t></w:r></w:p>',
+    paragrafo('Maceió/AL, {{DATA_LONGA}}.'),
+    paragrafo('_________________________________'),
     paragrafo('{{ASSINANTE_NOME}}'),
     paragrafo('{{ASSINANTE_CPF}}'),
+    paragrafo('Recebido em: {{DATA_EMISSAO}}'),
+    paragrafo('__________________________________'),
     '</w:body></w:document>',
   ].join('')
 }

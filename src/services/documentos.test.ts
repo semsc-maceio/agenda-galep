@@ -22,7 +22,7 @@ vi.mock('./supabase', () => ({
 function eventoTeste(): Evento {
   return {
     id: 'e1',
-    numeroProcesso: '13000.124543.2026',
+    numeroProcesso: '13000/124543/2026',
     solicitacao: '2026-12-01',
     nomeEvento: 'FESTA & CULTURA',
     responsavel: 'JOÃO DA SILVA',
@@ -122,6 +122,8 @@ describe('geração dos documentos .docx', () => {
     expect(xml).toContain('PALCO E TENDAS')
     expect(xml).toContain('1520/2026')
     expect(xml).toContain('ALVARÁ DE AUTORIZAÇÃO Nº1520/2026')
+    expect(xml).toContain('13000.124543.2026')
+    expect(xml).not.toContain('13000/124543/2026')
     expect(xml).not.toContain('ALVARÁ JH')
     expect(xml).toContain('MARCOS ANDRÉ DA SILVA')
     expect(xml).toContain('982968-7')
@@ -143,12 +145,17 @@ describe('geração dos documentos .docx', () => {
 
     const xml = await xmlDoDocx(documento.conteudo)
     expect(xml).not.toMatch(/\{\{[A-Z0-9_]+\}\}/u)
-    expect(xml).toContain('DECLARAÇÃO JH - 124543')
+    expect(xml).toMatch(/>DECLARAÇÃO<\/w:t>/u)
+    expect(xml).not.toContain('DECLARAÇÃO JH')
+    expect(xml).toContain('13000.124543.2026')
+    expect(xml).not.toContain('13000/124543/2026')
     expect(xml).toContain('JOANA MARIA DE SOUZA')
     expect(xml).toContain('123.456.789-01')
     expect(xml).toContain('PALCO E TENDAS')
     expect(xml).toContain('CPF: 123.456.789-01')
-    expect(xml).toContain('29 de Dezembro de 2026')
+    expect(xml).toContain('Maceió/AL, ____/____/2026.')
+    expect(xml).not.toContain('Maceió/AL, 29 de Dezembro de 2026')
+    expect(xml).toContain('Recebido em: 29/12/2026')
     expect(xml.match(/<w:pageBreakBefore\b/g) ?? []).toHaveLength(1)
     const indiceDesde = xml.indexOf('Desde já, fica o requerente')
     const inicioParagrafo = xml.lastIndexOf('<w:p ', indiceDesde)

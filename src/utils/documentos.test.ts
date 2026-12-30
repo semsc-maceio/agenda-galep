@@ -9,6 +9,7 @@ import {
   cpfValido,
   formatarCpf,
   formatarDataLonga,
+  formatarNumeroProcesso,
   montarDadosAlvara,
   montarDadosDeclaracao,
   nomeArquivoDocumento,
@@ -16,6 +17,7 @@ import {
   normalizarIdentificadorDoc,
   numeroMeioProcesso,
   prepararXmlAlvara,
+  prepararXmlDeclaracao,
   substituirPlaceholders,
   ultimaDataEvento,
   validarAssinante,
@@ -103,6 +105,8 @@ describe('documentos: utilidades', () => {
     expect(numeroMeioProcesso('SEMSC 9/2026')).toBe('9')
     expect(numeroMeioProcesso('31/2026')).toBe('31')
     expect(numeroMeioProcesso('')).toBe('')
+    expect(formatarNumeroProcesso('13000/134014/2026')).toBe('13000.134014.2026')
+    expect(formatarNumeroProcesso(' 13000.134014.2026 ')).toBe('13000.134014.2026')
   })
 
   it('formata a data por extenso em pt-BR', () => {
@@ -159,6 +163,16 @@ describe('documentos: dados dos marcadores', () => {
     expect(dados.DATA_HORARIO).toBe('29/12/2026 A 30/12/2026 16:00 ÀS 22:00')
     expect(dados.ASSINATURA_3_NOME).toBe('ANA KARLA FERREIRA SOARES TENÓRIO')
     expect(dados.ASSINATURA_4_MATRICULA).toBe('982968-7')
+  })
+
+  it('exibe o número do processo com pontos nos dois documentos', () => {
+    const comBarras = eventoTeste({ numeroProcesso: '13000/134014/2026' })
+    expect(
+      montarDadosAlvara(comBarras, DIRETORES, '1520', 'JH', '2026-12-29').PROCESSO,
+    ).toBe('13000.134014.2026')
+    expect(
+      montarDadosDeclaracao(comBarras, ASSINANTE, '2026-12-29').PROCESSO,
+    ).toBe('13000.134014.2026')
   })
 
   it('acrescenta o ano vigente ao número do alvará sem duplicar', () => {
@@ -228,6 +242,21 @@ describe('documentos: substituição no XML', () => {
       '<w:t>      ___________________________________________                                                        {{DATA_EMISSAO}}</w:t>'
     expect(prepararXmlAlvara(xml, '29/12/2026')).toBe(
       '<w:t>      ___________________________________________                                                        ____/____/2026</w:t>',
+    )
+  })
+
+  it('transforma a declaração no padrão institucional', () => {
+    const xml = [
+      '<w:t>DECLARAÇÃO {{IDENTIFICADOR_DOC}} - {{NUMERO_PROCESSO_MEIO}}</w:t>',
+      '<w:t>Maceió/AL, {{DATA_LONGA}}.</w:t>',
+      '<w:t>Recebido em: {{DATA_EMISSAO}}</w:t>',
+    ].join('')
+    expect(prepararXmlDeclaracao(xml, '30/12/2026')).toBe(
+      [
+        '<w:t>DECLARAÇÃO</w:t>',
+        '<w:t>Maceió/AL, ____/____/2026.</w:t>',
+        '<w:t>Recebido em: {{DATA_EMISSAO}}</w:t>',
+      ].join(''),
     )
   })
 
