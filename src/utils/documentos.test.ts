@@ -129,6 +129,8 @@ describe('documentos: dados dos marcadores', () => {
     expect(dados.PROCESSO).toBe('13000.124543.2026')
     expect(dados.EVENTO).toBe('FESTA DA CIDADE')
     expect(dados.RESPONSAVEL).toBe('JOÃO DA SILVA')
+    expect(dados.CPF_CNPJ).toBe('123.456.789-01')
+    expect(dados.ESTRUTURA).toBe('PALCO E TENDAS')
     expect(dados.LOCAL).toBe('AVENIDA DUQUE DE CAXIAS, 100 - CENTRO')
     expect(dados.NATUREZA).toBe('SHOW')
     expect(dados.PUBLICO).toBe('1.500')
@@ -151,6 +153,8 @@ describe('documentos: dados dos marcadores', () => {
     for (const token of TOKENS_DECLARACAO) {
       expect(dados[token], token).toBeTypeOf('string')
     }
+    expect(dados.CPF_CNPJ).toBe('123.456.789-01')
+    expect(dados.ESTRUTURA).toBe('PALCO E TENDAS')
     expect(dados.DATA_ABERTURA).toBe('01/12/2026')
     expect(dados.DATA_EMISSAO).toBe('29/12/2026')
     expect(dados.DATA_LONGA).toBe('29 de Dezembro de 2026')
