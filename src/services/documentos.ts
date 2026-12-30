@@ -7,6 +7,7 @@ import {
   montarDadosAlvara,
   montarDadosDeclaracao,
   nomeArquivoDocumento,
+  prepararXmlAlvara,
   substituirPlaceholders,
   validarAssinante,
   validarDiretoresAlvara,
@@ -68,7 +69,8 @@ async function gerarDocx(
     throw new Error('Modelo do documento sem conteúdo principal. Tente novamente.')
   }
   const xml = await documento.async('string')
-  zip.file('word/document.xml', substituirPlaceholders(xml, valores))
+  const xmlPreparado = tipo === 'ALVARA' ? prepararXmlAlvara(xml) : xml
+  zip.file('word/document.xml', substituirPlaceholders(xmlPreparado, valores))
   const conteudo = await zip.generateAsync({
     type: 'uint8array',
     compression: 'DEFLATE',

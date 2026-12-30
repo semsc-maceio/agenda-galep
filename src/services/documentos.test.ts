@@ -100,11 +100,11 @@ describe('geração dos documentos .docx', () => {
     const documento = await gerarAlvara(
       eventoTeste(),
       DIRETORES,
-      '13000/125494',
+      '1520',
       'JH',
       '2026-12-29',
     )
-    expect(documento.nomeArquivo).toBe('ALVARÁ JH - 13000-125494-2026.docx')
+    expect(documento.nomeArquivo).toBe('ALVARÁ JH N°1520 - 124543/2026.docx')
     expect(storageMock.from).toHaveBeenCalledWith('confeccao_docs')
 
     const origem = await JSZip.loadAsync(modelo)
@@ -120,8 +120,9 @@ describe('geração dos documentos .docx', () => {
     expect(xml).toContain('FESTA &amp; CULTURA')
     expect(xml).toContain('123.456.789-01')
     expect(xml).toContain('PALCO E TENDAS')
-    expect(xml).toContain('13000/125494/2026')
-    expect(xml).toContain('ALVARÁ JH - 13000/125494/2026')
+    expect(xml).toContain('1520/2026')
+    expect(xml).toContain('ALVARÁ DE AUTORIZAÇÃO Nº1520/2026')
+    expect(xml).not.toContain('ALVARÁ JH')
     expect(xml).toContain('MARCOS ANDRÉ DA SILVA')
     expect(xml).toContain('982968-7')
     expect(xml).toContain('Maceió, 29/12/2026')

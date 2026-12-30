@@ -264,6 +264,14 @@ function escaparXml(texto: string): string {
     .replace(/'/gu, '&apos;')
 }
 
+/** Ajusta o título do alvará para o padrão institucional (sem o identificador do usuário). */
+export function prepararXmlAlvara(xml: string): string {
+  return xml.replace(
+    /ALVARÁ\s*\{\{IDENTIFICADOR_DOC\}\}\s*-\s*\{\{ALVARA_NUMERO\}\}/gu,
+    'ALVARÁ DE AUTORIZAÇÃO Nº{{ALVARA_NUMERO}}',
+  )
+}
+
 /** Substitui os marcadores `{{CHAVE}}` no XML, escapando os valores para XML. */
 export function substituirPlaceholders(
   xml: string,
@@ -287,13 +295,25 @@ function parteNomeArquivo(valor: string): string {
     .replace(/^-+|-+$/gu, '')
 }
 
+function anoDocumento(evento: Evento, numeroAlvara: string): string {
+  const partes = evento.numeroProcesso
+    .trim()
+    .split(/[./]/u)
+    .map((parte) => parte.trim())
+    .filter((parte) => parte.length > 0)
+  const ultima = partes[partes.length - 1]
+  if (ultima !== undefined && /^\d{4}$/u.test(ultima)) return ultima
+  const anoAlvara = /\/(\d{4})$/u.exec(numeroAlvara.trim())?.[1]
+  if (anoAlvara !== undefined) return anoAlvara
+  return hojeMaceio().slice(0, 4)
+}
+
 /**
  * Nome do arquivo gerado no padrão institucional:
- * - Alvará: `ALVARÁ JH - 13000-125494-2026.docx`
+ * - Alvará: `ALVARÁ JH N°1520 - 124543/2026.docx`
  * - Declaração: `DECLARAÇÃO JH - 124543.docx`
  *
- * Barras e caracteres inválidos em sistemas de arquivos viram hífen; o
- * título dentro do `.docx` mantém a numeração original completa.
+ * O título dentro do `.docx` mantém a numeração original completa.
  */
 export function nomeArquivoDocumento(
   tipo: TipoDocumento,
@@ -301,11 +321,25 @@ export function nomeArquivoDocumento(
   identificadorDoc: string,
   numeroAlvara = '',
 ): string {
-  const titulo = parteNomeArquivo(tipo === 'ALVARA' ? 'ALVARÁ' : 'DECLARAÇÃO')
   const identificador = parteNomeArquivo(normalizarIdentificadorDoc(identificadorDoc))
-  const complemento = parteNomeArquivo(
-    tipo === 'ALVARA' ? numeroAlvara : numeroMeioProcesso(evento.numeroProcesso),
-  )
-  const cabecalho = identificador.length > 0 ? `${titulo} ${identificador}` : titulo
+  if (tipo === 'ALVARA') {
+    const numeroBase = parteNomeArquivo(numeroAlvara.trim().replace(/\/\d{4}$/u, ''))
+    const meioProcesso = parteNomeArquivo(numeroMeioProcesso(evento.numeroProcesso))
+    const ano = anoDocumento(evento, numeroAlvara)
+    const cabecalho =
+      identificador.length > 0 ? `ALVARÁ ${identificador}` : 'ALVARÁ'
+    const numero = numeroBase.length > 0 ? `N°${numeroBase}` : ''
+    const processo = meioProcesso.length > 0 ? `${meioProcesso}/${ano}` : ano
+    const partes = [
+      cabecalho,
+      numero,
+      processo.length > 0 ? `- ${processo}` : '',
+    ].filter((parte) => parte.length > 0)
+    return `${partes.join(' ').replace(/\s+/gu, ' ')}.docx`
+  }
+
+  const complemento = parteNomeArquivo(numeroMeioProcesso(evento.numeroProcesso))
+  const cabecalho =
+    identificador.length > 0 ? `DECLARAÇÃO ${identificador}` : 'DECLARAÇÃO'
   return `${complemento.length > 0 ? `${cabecalho} - ${complemento}` : cabecalho}.docx`
 }

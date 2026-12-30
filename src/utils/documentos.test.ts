@@ -15,6 +15,7 @@ import {
   normalizarCpf,
   normalizarIdentificadorDoc,
   numeroMeioProcesso,
+  prepararXmlAlvara,
   substituirPlaceholders,
   ultimaDataEvento,
   validarAssinante,
@@ -215,10 +216,20 @@ describe('documentos: substituição no XML', () => {
     )
   })
 
+  it('transforma o título antigo do alvará no padrão institucional', () => {
+    const xml = '<w:t>ALVARÁ {{IDENTIFICADOR_DOC}} - {{ALVARA_NUMERO}}</w:t>'
+    expect(prepararXmlAlvara(xml)).toBe(
+      '<w:t>ALVARÁ DE AUTORIZAÇÃO Nº{{ALVARA_NUMERO}}</w:t>',
+    )
+  })
+
   it('gera nomes de arquivo com identificador e numeração institucional', () => {
     expect(
-      nomeArquivoDocumento('ALVARA', eventoTeste(), 'JH', '13000/125494/2026'),
-    ).toBe('ALVARÁ JH - 13000-125494-2026.docx')
+      nomeArquivoDocumento('ALVARA', eventoTeste(), 'JH', '1520'),
+    ).toBe('ALVARÁ JH N°1520 - 124543/2026.docx')
+    expect(
+      nomeArquivoDocumento('ALVARA', eventoTeste(), 'JH', '1520/2025'),
+    ).toBe('ALVARÁ JH N°1520 - 124543/2026.docx')
     expect(nomeArquivoDocumento('DECLARACAO', eventoTeste(), 'JH')).toBe(
       'DECLARAÇÃO JH - 124543.docx',
     )
