@@ -244,7 +244,7 @@ export function useDetalheEvento(
     excluindo.value = true
     erro.value = ''
     try {
-      await excluirEvento(props.evento.id, auth.usuarioId)
+      await excluirEvento(props.evento.id)
       emit('excluido', 'Evento excluído.')
     } catch (e) {
       erro.value = e instanceof Error ? e.message : 'Não foi possível excluir o evento.'

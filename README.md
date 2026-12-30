@@ -147,7 +147,8 @@ autenticado por não ter credenciais do projeto.
    listagem de usuários mascarada por RPC), `0036`/`0037` (modelos de
    documentos no bucket privado `confeccao_docs` do Supabase Storage, com
    leitura restrita a ADMIN via `pode_escrever()`, limite de 5 MB e MIME
-   restrito a `.docx`).
+   restrito a `.docx`) e `0038` (RPC administrativa de exclusão lógica de
+   eventos).
 9. ✅ **Exportação institucional** — seleção por checkbox na tabela (persiste
    entre páginas e filtros), atalhos para autorizados do filtro e de sex–dom,
    aviso de itens não autorizados e saída em planilha `.xlsx` no padrão da

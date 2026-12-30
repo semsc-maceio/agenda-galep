@@ -83,14 +83,23 @@ export async function atualizarEvento(id: string, campos: CamposEvento): Promise
 
 /**
  * Exclusão lógica (RF-1.4): marca quem excluiu e quando. O histórico e os
- * vínculos permanecem; nenhuma visão lista o evento a partir daí.
+ * vínculos permanecem; nenhuma visão lista o evento a partir daí. A operação
+ * passa pela RPC `excluir_evento` (SECURITY DEFINER, somente ADMIN/SUDO),
+ * porque um UPDATE direto em `excluido_em` esbarra na policy de SELECT.
  */
-export async function excluirEvento(id: string, usuarioId: string): Promise<void> {
-  const { error } = await supabase
-    .from('eventos')
-    .update({ excluido_em: new Date().toISOString(), excluido_por: usuarioId })
-    .eq('id', id)
-  if (error !== null) throw new Error(traduzirErroBanco(error.message))
+export async function excluirEvento(id: string): Promise<void> {
+  const { error } = await supabase.rpc('excluir_evento', { p_evento: id })
+  if (error === null) return
+  if (error.message.includes('PERFIL_SOMENTE_LEITURA')) {
+    throw new Error('Perfil de leitura não pode excluir eventos.')
+  }
+  if (error.message.includes('APENAS_ADMIN_PODE_EXCLUIR')) {
+    throw new Error('Somente administradores podem excluir eventos.')
+  }
+  if (error.message.includes('EVENTO_INEXISTENTE')) {
+    throw new Error('Este evento não existe ou já foi excluído.')
+  }
+  throw new Error(traduzirErroBanco(error.message))
 }
 
 interface LinhaConflito {

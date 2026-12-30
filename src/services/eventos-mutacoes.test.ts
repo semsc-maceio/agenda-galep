@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { supabase } from './supabase'
 import {
+  excluirEvento,
   traduzirErroBanco,
   verificarConflitos,
   verificarImpedimentos,
@@ -142,6 +143,44 @@ describe('verificarImpedimentos', () => {
     expect(await verificarImpedimentos('  ', [PERIODO])).toEqual([])
     expect(await verificarImpedimentos('BURACO DA BRUXA', [])).toEqual([])
     expect(rpc).not.toHaveBeenCalled()
+  })
+})
+
+describe('excluirEvento', () => {
+  beforeEach(() => {
+    rpc.mockReset()
+  })
+
+  it('chama a RPC de exclusão lógica com o id do evento', async () => {
+    rpc.mockResolvedValue({ data: 'evento-1', error: null } as never)
+    await excluirEvento('evento-1')
+    expect(rpc).toHaveBeenCalledWith('excluir_evento', { p_evento: 'evento-1' })
+  })
+
+  it('traduz os erros de autorização e de evento inexistente', async () => {
+    rpc.mockResolvedValue({
+      data: null,
+      error: { message: 'PERFIL_SOMENTE_LEITURA: perfil de leitura não pode excluir eventos' },
+    } as never)
+    await expect(excluirEvento('evento-1')).rejects.toThrow(
+      'Perfil de leitura não pode excluir eventos.',
+    )
+
+    rpc.mockResolvedValue({
+      data: null,
+      error: { message: 'APENAS_ADMIN_PODE_EXCLUIR: somente administradores podem excluir eventos' },
+    } as never)
+    await expect(excluirEvento('evento-1')).rejects.toThrow(
+      'Somente administradores podem excluir eventos.',
+    )
+
+    rpc.mockResolvedValue({
+      data: null,
+      error: { message: 'EVENTO_INEXISTENTE: o evento não existe ou já foi excluído' },
+    } as never)
+    await expect(excluirEvento('evento-1')).rejects.toThrow(
+      'Este evento não existe ou já foi excluído.',
+    )
   })
 })
 

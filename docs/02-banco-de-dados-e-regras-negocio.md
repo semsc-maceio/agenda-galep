@@ -13,6 +13,7 @@ Enums: `status_evento` (`PENDENTE`, `AUTORIZADO`, `INDEFERIDO`, `DESISTENTE`, `I
 - `historico_status`: transição, autor, data e observação.
 - `impedimentos`: endereço/chave, motivo, intervalo, ativo e autoria; exige `fim > inicio`.
 - `auditoria_acesso`: identidade sequencial, evento, usuário, ação e criação; registra detalhes, exportações da agenda e documentos do processo gravados pelo cliente.
+- Exclusão de eventos: exclusão lógica pela RPC `excluir_evento(p_evento)` (`SECURITY DEFINER`), restrita a ADMIN/SUDO; o registro permanece no banco para auditoria e não aparece nas consultas.
 - Storage: bucket privado `confeccao_docs` com `alvara.docx` e `declaracao.docx` na raiz, limite de 5 MB e MIME restrito a `.docx`. A policy de leitura em `storage.objects` exige `authenticated`, `pode_escrever()` e `e_admin()`; `LEITURA` e perfis não administrativos não baixam os modelos diretamente.
 - `diretores_alvara`: quatro linhas fixas (`ordem` 1–4) com nome, cargo e matrícula, usadas nos blocos de assinatura do alvará; leitura para autenticados e escrita apenas ADMIN/SUDO.
 
