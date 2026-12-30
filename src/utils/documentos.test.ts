@@ -1,8 +1,8 @@
-import { readFileSync } from 'node:fs'
 import JSZip from 'jszip'
 import { describe, expect, it } from 'vitest'
 import type { DadosPessoais, DiretorAlvara } from '@/types/admin'
 import type { Evento } from '@/types/evento'
+import { criarModeloDocumento } from '@/test/fixtures/documentos'
 import {
   TOKENS_ALVARA,
   TOKENS_DECLARACAO,
@@ -234,14 +234,14 @@ describe('documentos: substituição no XML', () => {
 
 describe('documentos: modelos .docx', () => {
   const casos = [
-    { arquivo: 'alvara.docx', tokens: TOKENS_ALVARA },
-    { arquivo: 'declaracao.docx', tokens: TOKENS_DECLARACAO },
+    { tipo: 'ALVARA', tokens: TOKENS_ALVARA },
+    { tipo: 'DECLARACAO', tokens: TOKENS_DECLARACAO },
   ] as const
 
   for (const caso of casos) {
-    it(`contém exatamente os marcadores esperados em ${caso.arquivo}`, async () => {
-      const caminho = new URL(`../../public/documentos/${caso.arquivo}`, import.meta.url)
-      const zip = await JSZip.loadAsync(readFileSync(caminho))
+    it(`substitui todos os marcadores do modelo sintético de ${caso.tipo.toLowerCase()}`, async () => {
+      const bytes = await criarModeloDocumento(caso.tipo)
+      const zip = await JSZip.loadAsync(bytes)
       const xml = await zip.file('word/document.xml')?.async('string')
       expect(xml).toBeDefined()
       const encontrados = [

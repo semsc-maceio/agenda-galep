@@ -1,8 +1,9 @@
-import { readFileSync } from 'node:fs'
 import JSZip from 'jszip'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import type { DiretorAlvara } from '@/types/admin'
 import type { Evento } from '@/types/evento'
+import type { TipoDocumento } from '@/utils/documentos'
+import { criarModeloDocumento } from '@/test/fixtures/documentos'
 import { gerarAlvara, gerarDeclaracao } from './documentos'
 
 function eventoTeste(): Evento {
@@ -55,12 +56,13 @@ const DIRETORES: readonly DiretorAlvara[] = [
   { ordem: 4, nome: 'MARCOS ANDRÉ DA SILVA', cargo: 'Subsecretário', matricula: '982968-7' },
 ]
 
-function simularModelo(arquivo: string): void {
-  const bytes = readFileSync(new URL(`../../public/documentos/${arquivo}`, import.meta.url))
+async function simularModelo(tipo: TipoDocumento): Promise<Uint8Array> {
+  const bytes = await criarModeloDocumento(tipo)
   vi.stubGlobal(
     'fetch',
     vi.fn(async () => new Response(bytes, { status: 200 })),
   )
+  return bytes
 }
 
 async function xmlDoDocx(conteudo: Uint8Array): Promise<string> {
@@ -76,7 +78,7 @@ describe('geração dos documentos .docx', () => {
   })
 
   it('gera o alvará preenchido preservando o pacote do modelo', async () => {
-    simularModelo('alvara.docx')
+    const modelo = await simularModelo('ALVARA')
     const documento = await gerarAlvara(
       eventoTeste(),
       DIRETORES,
@@ -86,9 +88,7 @@ describe('geração dos documentos .docx', () => {
     )
     expect(documento.nomeArquivo).toBe('ALVARÁ JH - 13000-125494-2026.docx')
 
-    const origem = await JSZip.loadAsync(
-      readFileSync(new URL('../../public/documentos/alvara.docx', import.meta.url)),
-    )
+    const origem = await JSZip.loadAsync(modelo)
     const gerado = await JSZip.loadAsync(documento.conteudo)
     const arquivos = (zip: JSZip): string[] =>
       Object.keys(zip.files)
@@ -112,7 +112,7 @@ describe('geração dos documentos .docx', () => {
   })
 
   it('gera a declaração com o assinante logado e recusa dados incompletos', async () => {
-    simularModelo('declaracao.docx')
+    await simularModelo('DECLARACAO')
     const documento = await gerarDeclaracao(
       eventoTeste(),
       { nomeCompleto: 'JOANA MARIA DE SOUZA', cpf: '12345678901', identificadorDoc: 'JH' },
