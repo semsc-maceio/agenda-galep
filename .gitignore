@@ -26,3 +26,5 @@ playwright/.cache/
 *.csv
 *.xlsx
 importar_taxas_csv.py
+# Modelos locais de documentos (não versionar)
+public/documentos/
