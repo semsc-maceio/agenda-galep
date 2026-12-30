@@ -52,6 +52,8 @@ export interface PerfilAdmin {
   readonly papel: 'EQUIPE' | 'ADMIN'
   readonly nomeCompleto: string
   readonly cpf: string
+  /** Iniciais personalizadas para identificar documentos emitidos (até 5 caracteres). */
+  readonly identificadorDoc: string
   /** ISO timestamptz. */
   readonly criadoEm: string
 }

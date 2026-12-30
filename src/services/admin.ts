@@ -9,6 +9,10 @@ import type {
 import type { Bairro, ExcecaoLocal, RegistroImportacao, TipoEspaco } from '@/types/catalogo'
 import { chaveComparacao, chaveLocal, paraCaixaAlta } from '@/utils/normalizacao'
 import { normalizarCpf, validarDiretoresAlvara } from '@/utils/documentos'
+import {
+  normalizarIdentificadorDoc,
+  validarIdentificadorDoc,
+} from '@/utils/identificador-doc'
 import { normalizarListaAdmin, traduzirErroImpedimento } from '@/utils/impedimentos'
 
 /**
@@ -301,7 +305,7 @@ export async function excluirImpedimento(id: string): Promise<void> {
 export async function carregarUsuarios(): Promise<PerfilAdmin[]> {
   const { data, error } = await supabase
     .from('perfis')
-    .select('id, email, papel, nome_completo, cpf, criado_em')
+    .select('id, email, papel, nome_completo, cpf, identificador_doc, criado_em')
     .order('email')
   if (error !== null) throw new Error(`Falha ao carregar os usuários: ${error.message}`)
   return ((data ?? []) as {
@@ -310,6 +314,7 @@ export async function carregarUsuarios(): Promise<PerfilAdmin[]> {
     papel: string
     nome_completo: string
     cpf: string
+    identificador_doc: string
     criado_em: string
   }[]).map((p) => ({
     id: p.id,
@@ -317,6 +322,7 @@ export async function carregarUsuarios(): Promise<PerfilAdmin[]> {
     papel: p.papel === 'ADMIN' ? 'ADMIN' : 'EQUIPE',
     nomeCompleto: p.nome_completo,
     cpf: p.cpf,
+    identificadorDoc: p.identificador_doc ?? '',
     criadoEm: p.criado_em,
   }))
 }
@@ -330,14 +336,22 @@ export async function atualizarDadosUsuario(
   id: string,
   nomeCompleto: string,
   cpfInformado: string,
+  identificadorDocInformado = '',
+  exigirIdentificador = false,
 ): Promise<void> {
   const nome = nomeCompleto.trim().replace(/\s+/gu, ' ')
   const cpf = normalizarCpf(cpfInformado)
   if (nome.length === 0) throw new Error('Informe o nome completo do usuário.')
   if (cpf.length !== 11) throw new Error('Informe um CPF com 11 dígitos.')
+  const erroIdentificador = validarIdentificadorDoc(
+    identificadorDocInformado,
+    exigirIdentificador,
+  )
+  if (erroIdentificador !== null) throw new Error(erroIdentificador)
+  const identificador = normalizarIdentificadorDoc(identificadorDocInformado)
   const { error } = await supabase
     .from('perfis')
-    .update({ nome_completo: nome, cpf })
+    .update({ nome_completo: nome, cpf, identificador_doc: identificador })
     .eq('id', id)
   if (error !== null) throw new Error(traduzirErroAdmin('Não foi possível salvar os dados do usuário', error.message))
 }

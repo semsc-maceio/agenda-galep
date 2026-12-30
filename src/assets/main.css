@@ -4332,6 +4332,12 @@ tbody tr.tabela__rascunho--ativa:hover .tabela__celula {
   width: 142px;
 }
 
+.admin-input--identificador {
+  min-height: 34px;
+  width: 96px;
+  text-transform: uppercase;
+}
+
 .admin-tabela .botao {
   margin: 2px 4px 2px 0;
 }

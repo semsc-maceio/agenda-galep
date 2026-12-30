@@ -10,6 +10,7 @@ const {
   editandoId,
   editandoNome,
   editandoCpf,
+  editandoIdentificador,
   salvandoDadosId,
   ehProprio,
   cpfFormatado,
@@ -29,8 +30,9 @@ const {
           Quem acessa a agenda e com qual papel. <code>ADMIN</code> importa o CSV e gerencia os
           catálogos; <code>EQUIPE</code> usa as visões e edita eventos. Contas são criadas e
           removidas no Supabase Dashboard (Authentication → Users); aqui você alterna o papel e
-          mantém o nome completo e o CPF usados na assinatura da declaração. O seu próprio papel
-          não pode ser alterado por esta tela.
+          mantém o nome completo, o CPF usado na assinatura da declaração e o identificador de até
+          5 caracteres usado no título dos documentos emitidos pelo administrador. O seu próprio
+          papel não pode ser alterado por esta tela.
         </p>
       </div>
     </div>
@@ -46,6 +48,7 @@ const {
             <th class="tabela__celula" scope="col">E-mail</th>
             <th class="tabela__celula" scope="col">Nome completo</th>
             <th class="tabela__celula" scope="col">CPF</th>
+            <th class="tabela__celula" scope="col">Identificador</th>
             <th class="tabela__celula" scope="col">Papel</th>
             <th class="tabela__celula" scope="col"><span class="admin-sr-only">Ações</span></th>
           </tr>
@@ -77,6 +80,21 @@ const {
                 required
               />
               <span v-else>{{ cpfFormatado(usuario.cpf) }}</span>
+            </td>
+            <td class="tabela__celula">
+              <template v-if="editandoId === usuario.id && usuario.papel === 'ADMIN'">
+                <input
+                  v-model="editandoIdentificador"
+                  class="admin-input admin-input--identificador"
+                  type="text"
+                  aria-label="Identificador de documentos"
+                  placeholder="JH"
+                  maxlength="5"
+                  autocomplete="off"
+                  required
+                />
+              </template>
+              <span v-else>{{ usuario.identificadorDoc.length > 0 ? usuario.identificadorDoc : '—' }}</span>
             </td>
             <td class="tabela__celula">
               <span class="admin-badge" :class="usuario.papel === 'ADMIN' ? 'admin-badge--ok' : ''">

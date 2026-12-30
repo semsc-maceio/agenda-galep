@@ -22,6 +22,7 @@ export function useAdminUsuarios() {
   const editandoId = ref<string | null>(null)
   const editandoNome = ref<string>('')
   const editandoCpf = ref<string>('')
+  const editandoIdentificador = ref<string>('')
   const salvandoDadosId = ref<string | null>(null)
 
   async function carregar(): Promise<void> {
@@ -50,12 +51,14 @@ export function useAdminUsuarios() {
     editandoId.value = usuario.id
     editandoNome.value = usuario.nomeCompleto
     editandoCpf.value = usuario.cpf.length > 0 ? formatarCpf(usuario.cpf) : ''
+    editandoIdentificador.value = usuario.identificadorDoc
   }
 
   function cancelarEdicao(): void {
     editandoId.value = null
     editandoNome.value = ''
     editandoCpf.value = ''
+    editandoIdentificador.value = ''
   }
 
   async function salvarDados(usuario: PerfilAdmin): Promise<void> {
@@ -63,7 +66,13 @@ export function useAdminUsuarios() {
     erro.value = ''
     mensagem.value = ''
     try {
-      await atualizarDadosUsuario(usuario.id, editandoNome.value, editandoCpf.value)
+      await atualizarDadosUsuario(
+        usuario.id,
+        editandoNome.value,
+        editandoCpf.value,
+        usuario.papel === 'ADMIN' ? editandoIdentificador.value : '',
+        usuario.papel === 'ADMIN',
+      )
       if (ehProprio(usuario)) await auth.recarregarPerfil()
       mensagem.value = `Dados de ${usuario.email} salvos.`
       cancelarEdicao()
@@ -106,6 +115,7 @@ export function useAdminUsuarios() {
     editandoId,
     editandoNome,
     editandoCpf,
+    editandoIdentificador,
     salvandoDadosId,
     carregar,
     ehProprio,
