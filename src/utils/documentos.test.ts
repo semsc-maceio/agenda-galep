@@ -114,16 +114,26 @@ describe('documentos: utilidades', () => {
     expect(formatarDataLonga('2027-01-05')).toBe('05 de Janeiro de 2027')
   })
 
-  it('escolhe a última data do evento pelos blocos, desmontagem ou primeira data', () => {
+  it('escolhe a última data do evento, priorizando a desmontagem informada', () => {
     expect(ultimaDataEvento(eventoTeste())).toBe('2026-12-30')
     expect(
       ultimaDataEvento(
         eventoTeste({
           blocosDatas: [{ tipo: 'UNICA', inicio: '2026-12-29', fim: '2026-12-29' }],
-          desmontagem: { texto: '', informado: false, data: '2027-01-02', minutos: 0 },
+          desmontagemTexto: '02/01/2027',
+          desmontagem: { texto: '02/01/2027', informado: true, data: '2027-01-02', minutos: 0 },
         }),
       ),
-    ).toBe('2026-12-29')
+    ).toBe('2027-01-02')
+    expect(
+      ultimaDataEvento(
+        eventoTeste({
+          datasTexto: '29/12/2026, DESMONTAGEM 31/12/2026',
+          blocosDatas: [{ tipo: 'UNICA', inicio: '2026-12-29', fim: '2026-12-29' }],
+          desmontagem: { texto: '', informado: false, data: '2026-12-29', minutos: 0 },
+        }),
+      ),
+    ).toBe('2026-12-31')
     expect(
       ultimaDataEvento(
         eventoTeste({
@@ -163,6 +173,20 @@ describe('documentos: dados dos marcadores', () => {
     expect(dados.DATA_HORARIO).toBe('29/12/2026 A 30/12/2026 16:00 ÀS 22:00')
     expect(dados.ASSINATURA_3_NOME).toBe('ANA KARLA FERREIRA SOARES TENÓRIO')
     expect(dados.ASSINATURA_4_MATRICULA).toBe('982968-7')
+  })
+
+  it('usa a data de desmontagem como validade do alvará', () => {
+    const dados = montarDadosAlvara(
+      eventoTeste({
+        desmontagemTexto: '31/12/2026',
+        desmontagem: { texto: '31/12/2026', informado: true, data: '2026-12-31', minutos: 1320 },
+      }),
+      DIRETORES,
+      '1520',
+      'JH',
+      '2026-12-29',
+    )
+    expect(dados.VALIDO_ATE).toBe('31/12/2026')
   })
 
   it('exibe o número do processo com pontos nos dois documentos', () => {

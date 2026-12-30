@@ -1,7 +1,7 @@
 import type { DadosPessoais, DiretorAlvara } from '@/types/admin'
 import type { Evento } from '@/types/evento'
 import type { DataISO } from '@/types/tempo'
-import { hojeMaceio } from './datas'
+import { hojeMaceio, parseDataBR } from './datas'
 import { formatarDataBR, MESES_PT } from './formatacao'
 import {
   normalizarIdentificadorDoc,
@@ -107,8 +107,25 @@ export function formatarDataLonga(data: DataISO): string {
   return `${dia} de ${nomeMesCapitalizado(Number(mes))} de ${ano}`
 }
 
-/** Maior data final dos blocos do evento; usa desmontagem/primeira data como reserva. */
+function dataDesmontagemNoTexto(texto: string): DataISO | null {
+  const encontrada = /DESMONTAGEM\s+(\d{1,2}\/\d{1,2}\/\d{4})/iu.exec(texto)
+  if (encontrada === null) return null
+  return parseDataBR(encontrada[1] ?? '')
+}
+
+/**
+ * Data de validade do alvará: se houver desmontagem informada (inclusive no
+ * formato `DESMONTAGEM DD/MM/AAAA` no texto das datas), usa a data dela;
+ * caso contrário, a maior data final entre os blocos do evento, com
+ * desmontagem resolvida/primeira data como reserva.
+ */
 export function ultimaDataEvento(evento: Evento): DataISO | null {
+  if (evento.desmontagem.informado && evento.desmontagem.data.length > 0) {
+    return evento.desmontagem.data
+  }
+  const desmontagemTexto =
+    dataDesmontagemNoTexto(evento.datasTexto) ?? dataDesmontagemNoTexto(evento.desmontagem.texto)
+  if (desmontagemTexto !== null) return desmontagemTexto
   const fins = evento.blocosDatas.map((bloco) => bloco.fim).filter((data) => data.length > 0)
   if (fins.length > 0) return fins.reduce((maior, data) => (data > maior ? data : maior))
   if (evento.desmontagem.data.length > 0) return evento.desmontagem.data
