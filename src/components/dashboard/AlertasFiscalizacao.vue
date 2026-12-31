@@ -51,6 +51,7 @@ const indicioSolo = computed(() => ({
       </p>
       <p class="tributario-alerta__descricao">
         Eventos autorizados ou de grande porte sem nenhuma taxa de Solo, ISS ou Publicidade lançada.
+        Eventos religiosos, capelinha e infantis isentos não são considerados.
       </p>
       <p class="tributario-alerta__rodape">
         <strong>{{ formatarNumero(semTaxa.grandePorteQtd) }}</strong>
