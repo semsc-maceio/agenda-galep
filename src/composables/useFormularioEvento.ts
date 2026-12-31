@@ -25,10 +25,11 @@ import {
 } from '@/utils/validacao-evento'
 import {
   mascararDataDigitada,
-  mascararHorarioDigitado,
+  mascararHorarioColunaDigitado,
   mascararMomentoDigitado,
   eRemocao,
 } from '@/utils/rascunho'
+import { validadeAlvara, cruzaMeiaNoite } from '@/utils/compositor-datas'
 
 /**
  * Formulário de criação/edição de evento (RF-2.3): estado dos campos,
@@ -74,12 +75,15 @@ export interface FormularioEventoApi {
   readonly textoOcorrencias: ComputedRef<string>
   readonly textoMontagem: ComputedRef<string>
   readonly textoDesmontagem: ComputedRef<string>
+  readonly textoDesmontagemCompleto: ComputedRef<string>
+  readonly validadeAlvara: ComputedRef<string>
   readonly eGrandePorte: ComputedRef<boolean>
   readonly statuses: typeof STATUSES_EVENTO
   readonly rotulosStatus: typeof ROTULOS_STATUS
   erroDe(campo: CampoEvento): string
   aoEditarCampo(campo: CampoEvento, evento: Event): void
   aoSairCampo(campo: CampoEvento): void
+  definirDatasTexto(valor: string): void
   salvar(): Promise<void>
   cancelar(): void
 }
@@ -141,6 +145,26 @@ export function useFormularioEvento(
     return `${formatarDataBR(momento.data)} às ${formatarHora(momento.minutos)}`
   })
 
+  const textoDesmontagemCompleto = computed<string>(() => {
+    const momento = validacao.value.desmontagem.momento
+    const ultima = validacao.value.ocorrencias[validacao.value.ocorrencias.length - 1]
+    if (momento === null) return 'assume o término da última ocorrência'
+    const base = `${formatarDataBR(momento.data)} às ${formatarHora(momento.minutos)}`
+    if (ultima && momento.data > ultima.data) {
+      return `${base} (dia seguinte)`
+    }
+    if (ultima && cruzaMeiaNoite(ultima.horario.fim)) {
+      return `${base} — evento termina no dia seguinte`
+    }
+    return base
+  })
+
+  const validadeAlvaraTexto = computed<string>(() => {
+    const data = validadeAlvara(validacao.value.desmontagem, validacao.value.ocorrencias)
+    if (!data) return '—'
+    return formatarDataBR(data)
+  })
+
   const eGrandePorte = computed<boolean>(() => (validacao.value.publico ?? 0) >= 500)
 
   const conflitosTexto = computed<readonly string[]>(() =>
@@ -193,16 +217,46 @@ export function useFormularioEvento(
   function aoEditarCampo(campo: CampoEvento, evento: Event): void {
     const alvo = evento.target as HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement | null
     let valor = alvo?.value ?? ''
+    const entradaTexto =
+      typeof HTMLInputElement !== 'undefined' && alvo instanceof HTMLInputElement
+        ? alvo
+        : null
+    const posicaoCursor = campo === 'horarioTexto' ? entradaTexto?.selectionStart ?? null : null
     if (!eRemocao(evento)) {
       if (campo === 'datasTexto') valor = mascararDataDigitada(valor)
-      else if (campo === 'horarioTexto') valor = mascararHorarioDigitado(valor)
+      else if (campo === 'horarioTexto') {
+        const formatado = mascararHorarioColunaDigitado(valor)
+        if (formatado === null) {
+          const anterior = campos.value.horarioTexto
+          if (alvo !== null) alvo.value = anterior
+          if (entradaTexto !== null && posicaoCursor !== null) {
+            const cursor = Math.min(posicaoCursor, anterior.length)
+            entradaTexto.setSelectionRange(cursor, cursor)
+          }
+          return
+        }
+        valor = formatado
+      }
       else if (campo === 'montagemTexto' || campo === 'desmontagemTexto') {
         valor = mascararMomentoDigitado(valor)
       }
     }
-    if (alvo !== null && alvo.value !== valor) alvo.value = valor
+    if (alvo !== null && alvo.value !== valor) {
+      alvo.value = valor
+      if (entradaTexto !== null && posicaoCursor !== null) {
+        const prefixo = mascararHorarioColunaDigitado(valor.slice(0, posicaoCursor))
+        const cursor = prefixo === null ? valor.length : Math.min(prefixo.length, valor.length)
+        entradaTexto.setSelectionRange(cursor, cursor)
+      }
+    }
     precisaConfirmar.value = false
     campos.value = { ...campos.value, [campo]: valor }
+  }
+
+  function definirDatasTexto(valor: string): void {
+    precisaConfirmar.value = false
+    tocados.value.add('datasTexto')
+    campos.value = { ...campos.value, datasTexto: valor }
   }
 
   function aoSairCampo(campo: CampoEvento): void {
@@ -406,12 +460,15 @@ export function useFormularioEvento(
     textoOcorrencias,
     textoMontagem,
     textoDesmontagem,
+    textoDesmontagemCompleto,
+    validadeAlvara: validadeAlvaraTexto,
     eGrandePorte,
     statuses: STATUSES_EVENTO,
     rotulosStatus: ROTULOS_STATUS,
     erroDe,
     aoEditarCampo,
     aoSairCampo,
+    definirDatasTexto,
     salvar,
     cancelar,
   }

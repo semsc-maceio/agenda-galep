@@ -174,7 +174,10 @@ const camposObrigatoriosPendentes = computed(() => {
             <span v-if="visao.grandePorte" class="rascunho-acoes__chip rascunho-acoes__chip--porte">
               Grande porte
             </span>
-            <span v-if="visao.ocorrencias.length > 0" class="rascunho-acoes__chip">
+            <span
+              v-if="visao.ocorrencias.length > 0"
+              class="rascunho-acoes__chip rascunho-acoes__chip--ocorrencias"
+            >
               {{ visao.ocorrencias }}
             </span>
           </div>

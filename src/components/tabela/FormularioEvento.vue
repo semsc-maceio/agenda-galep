@@ -1,6 +1,7 @@
 <script setup lang="ts">
-import { computed } from 'vue'
+import { computed, ref } from 'vue'
 import StatusBadge from '@/components/tabela/StatusBadge.vue'
+import SeletorDatas from '@/components/tabela/SeletorDatas.vue'
 import { useFormularioEvento } from '@/composables/useFormularioEvento'
 import type { FormularioEventoProps, FormularioEventoEmits } from '@/composables/useFormularioEvento'
 
@@ -11,14 +12,17 @@ const {
   campos, subtitulo, salvando, erroGeral, erroImpedimento, impedimentosPrevistos, avisos,
   conflitos, conflitosTexto, locaisParecidosTexto, mensagemConflito, erroConflito,
   precisaConfirmar,
-  resumoErros, textoOcorrencias, textoMontagem, textoDesmontagem, eGrandePorte,
+  resumoErros, textoOcorrencias, textoMontagem, textoDesmontagemCompleto,
+  validadeAlvara, eGrandePorte,
   statuses, rotulosStatus,
-  erroDe, aoEditarCampo, aoSairCampo, salvar, cancelar,
+  erroDe, aoEditarCampo, aoSairCampo, definirDatasTexto, salvar, cancelar,
 } = useFormularioEvento(props, emit)
 
 const temImpedimentoOuPrevisto = computed(
   () => erroImpedimento.value.length > 0 || impedimentosPrevistos.value.length > 0,
 )
+
+const modoTextoDatas = ref(false)
 </script>
 
 <template>
@@ -125,7 +129,6 @@ const temImpedimentoOuPrevisto = computed(
             @input="aoEditarCampo('cpfCnpj', $event)"
             @blur="aoSairCampo('cpfCnpj')"
           />
-          <small class="campo__dica">Usado automaticamente na declaração e no alvará.</small>
           <small v-if="erroDe('cpfCnpj')" id="erro-cpfCnpj" class="campo__erro">
             {{ erroDe('cpfCnpj') }}
           </small>
@@ -226,35 +229,55 @@ const temImpedimentoOuPrevisto = computed(
 
     <fieldset class="form-evento__grupo">
       <legend>Datas e horários</legend>
-      <div class="form-evento__grade">
-        <label class="campo campo--largo">
-          <span class="campo__rotulo">Datas *</span>
-          <input
-            id="campo-datasTexto"
-            :value="campos.datasTexto"
-            type="text"
-            placeholder="20/11/2026, 25/11/2026 A 27/11/2026"
-            autocomplete="off"
-            :aria-invalid="erroDe('datasTexto') !== ''"
-            :aria-describedby="erroDe('datasTexto') !== '' ? 'erro-datasTexto' : undefined"
-            @input="aoEditarCampo('datasTexto', $event)"
-            @blur="aoSairCampo('datasTexto')"
-          />
-          <small class="campo__dica">
-            Datas isoladas separadas por vírgula; intervalos com "A" mantêm o local ocupado.
-          </small>
+      <div class="form-evento__grade form-evento__grade--datas">
+        <div class="campo campo--largo">
+          <span id="rotulo-datasTexto" class="campo__rotulo">Datas *</span>
+          <template v-if="!modoTextoDatas">
+            <SeletorDatas
+              :model-value="campos.datasTexto"
+              :erro="erroDe('datasTexto')"
+              :placeholder="'Selecione as datas…'"
+              :id-trigger="'campo-datasTexto'"
+              @update:model-value="definirDatasTexto"
+            />
+          </template>
+          <template v-else>
+            <input
+              id="campo-datasTexto"
+              :value="campos.datasTexto"
+              type="text"
+              placeholder="20/11/2026, 25/11/2026 A 27/11/2026"
+              autocomplete="off"
+              :aria-invalid="erroDe('datasTexto') !== ''"
+              :aria-describedby="erroDe('datasTexto') !== '' ? 'erro-datasTexto' : undefined"
+              @input="aoEditarCampo('datasTexto', $event)"
+              @blur="aoSairCampo('datasTexto')"
+            />
+          </template>
+          <div class="campo__acoes-datas">
+            <small class="campo__dica">
+              Datas isoladas separadas por vírgula; intervalos com "A" mantêm o local ocupado.
+            </small>
+            <button
+              type="button"
+              class="campo__alternar-modo"
+              @click="modoTextoDatas = !modoTextoDatas"
+            >
+              {{ modoTextoDatas ? 'Usar seletor de calendário' : 'Editar como texto' }}
+            </button>
+          </div>
           <small v-if="erroDe('datasTexto')" id="erro-datasTexto" class="campo__erro">
             {{ erroDe('datasTexto') }}
           </small>
-        </label>
+        </div>
 
-        <label class="campo campo--largo">
+        <label class="campo campo--horario">
           <span class="campo__rotulo">Horário *</span>
           <input
             id="campo-horarioTexto"
             :value="campos.horarioTexto"
             type="text"
-            placeholder="18:00 ÀS 22:00; 21/11/2026: 14:00 ÀS 20:00"
+            placeholder="HH:MM ÀS HH:MM"
             autocomplete="off"
             :aria-invalid="erroDe('horarioTexto') !== ''"
             :aria-describedby="erroDe('horarioTexto') !== '' ? 'erro-horarioTexto' : undefined"
@@ -262,7 +285,7 @@ const temImpedimentoOuPrevisto = computed(
             @blur="aoSairCampo('horarioTexto')"
           />
           <small class="campo__dica">
-            Horário padrão e exceções por data. Término antes do início indica o dia seguinte.
+            Horário único para o evento. Término antes do início indica o dia seguinte.
           </small>
           <small v-if="erroDe('horarioTexto')" id="erro-horarioTexto" class="campo__erro">
             {{ erroDe('horarioTexto') }}
@@ -398,7 +421,11 @@ const temImpedimentoOuPrevisto = computed(
         </div>
         <div>
           <dt>Desmontagem</dt>
-          <dd>{{ textoDesmontagem }}</dd>
+          <dd>{{ textoDesmontagemCompleto }}</dd>
+        </div>
+        <div>
+          <dt>Validade do alvará</dt>
+          <dd>{{ validadeAlvara }}</dd>
         </div>
         <div v-if="eGrandePorte">
           <dt>Porte</dt>

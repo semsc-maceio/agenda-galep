@@ -150,6 +150,9 @@ export function useLinhaRascunho(
     const classes = ['tabela__celula']
     if (celula.fixa) classes.push('tabela__celula--fixa')
     if (celula.erro.length > 0) classes.push('tabela__celula--erro')
+    if (celula.chave === 'numeroProcesso') classes.push('tabela__celula--processo')
+    if (celula.chave === 'horario') classes.push('tabela__celula--horario')
+    if (celula.chave === 'responsavel') classes.push('tabela__celula--responsavel')
     return classes.join(' ')
   }
 

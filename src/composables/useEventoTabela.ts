@@ -155,6 +155,8 @@ export function useEventoTabela(
     if (coluna.ordenavel) classes.push('tabela__celula--ordenavel')
     if (coluna.chave === 'numeroProcesso') classes.push('tabela__celula--processo')
     if (coluna.chave === 'nomeEvento') classes.push('tabela__celula--nome')
+    if (coluna.chave === 'horario') classes.push('tabela__celula--horario')
+    if (coluna.chave === 'responsavel') classes.push('tabela__celula--responsavel')
     if (coluna.ordenavel && coluna.chave === props.ordenacao.chave && props.ordenacao.direcao !== 'NENHUMA') {
       classes.push('tabela__celula--ordenada')
     }
