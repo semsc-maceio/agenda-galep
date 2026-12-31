@@ -46,7 +46,19 @@ export interface ResumoMapa {
   readonly locaisInterditados: readonly string[]
 }
 
-/** KPIs executivos do período filtrado (Marco 15). */
+/** Distribuição de registros pela origem/qualidade da natureza. */
+export interface QualidadeDadosKpi {
+  /** Registros com natureza classificada. */
+  readonly informada: number
+  /** Registros cuja natureza foi estimada (mantido para compatibilidade com o relatório). */
+  readonly estimada: number
+  /** Registros sem natureza informada. */
+  readonly semInformacao: number
+  /** Registros sem status informado. */
+  readonly semStatusInformado: number
+}
+
+/** KPIs executivos do período filtrado (Marco 15 + Relatório Anual). */
 export interface KpisExecutivos {
   readonly totalEventos: number
   readonly publicoTotal: number
@@ -55,6 +67,34 @@ export interface KpisExecutivos {
   readonly indeferidoIrregular: number
   readonly pendentesUrgentes7Dias: number
   readonly antecedenciaMediaDias: number
+  /** Situação dos processos. */
+  readonly autorizados: number
+  readonly semStatusInformado: number
+  /** Percentual de autorizados sobre o total (0–100). */
+  readonly taxaAutorizacao: number
+  /** Mediana do público estimado entre os registros com público informado. */
+  readonly publicoMediano: number
+  /** Quantidade de eventos com público estimado informado. */
+  readonly publicoInformado: number
+  /** Mediana de (primeira data – solicitação) em dias. */
+  readonly antecedenciaMedianaDias: number
+  /** Pedidos com solicitação e primeira data preenchidas (base dos percentuais). */
+  readonly pedidosComAntecedencia: number
+  readonly pedidosMenos7Dias: number
+  /** Percentual de pedidos com menos de 7 dias de antecedência (0–100). */
+  readonly percentualPedidosMenos7Dias: number
+  /** Pontos de atenção. */
+  readonly pendentesTotal: number
+  readonly pendentesVencidos: number
+  readonly irregulares: number
+  readonly percentualIrregulares: number
+  readonly indeferidos: number
+  readonly percentualIndeferidos: number
+  /** Perfil dos eventos. */
+  readonly grandePortePercentual: number
+  readonly fimDeSemana: number
+  readonly percentualFimDeSemana: number
+  readonly qualidadeDados: QualidadeDadosKpi
 }
 
 /** Tipo de espaço com agregação (Marco 15). */
@@ -74,6 +114,30 @@ export interface TopLocal {
   readonly publicoTotal: number
 }
 
+/** Contagem de eventos em um mês do ano (1 = janeiro … 12 = dezembro). */
+export interface ContagemMes {
+  readonly mes: number
+  readonly total: number
+}
+
+/** Contagem de eventos por dia da semana (1 = segunda … 7 = domingo). */
+export interface ContagemDiaSemana {
+  readonly diaSemana: number
+  readonly total: number
+}
+
+/** Contagem de eventos por natureza (nome já agrupado, inclusive "Não classificado"). */
+export interface ContagemNatureza {
+  readonly nome: string
+  readonly total: number
+}
+
+/** Solicitante/responsável ranqueado por quantidade de eventos. */
+export interface TopSolicitante {
+  readonly responsavel: string
+  readonly total: number
+}
+
 export interface DashboardAgregados {
   readonly geradoEm: string
   readonly hoje: string
@@ -86,6 +150,11 @@ export interface DashboardAgregados {
   readonly kpis: KpisExecutivos
   readonly tiposEspaco: readonly TipoEspacoAgregado[]
   readonly topLocais: readonly TopLocal[]
+  /** Quebras do Relatório Anual de Eventos (sempre respondem aos filtros globais). */
+  readonly porMes: readonly ContagemMes[]
+  readonly porDiaSemana: readonly ContagemDiaSemana[]
+  readonly porNatureza: readonly ContagemNatureza[]
+  readonly topSolicitantes: readonly TopSolicitante[]
   readonly filtro: {
     readonly ano: number | null
     readonly mes: number | null

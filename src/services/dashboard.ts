@@ -7,16 +7,21 @@ import type {
   CartaoMes,
   CartaoSemana,
   ComposicaoTaxa,
+  ContagemDiaSemana,
+  ContagemMes,
+  ContagemNatureza,
   ContagemStatus,
   ContribuinteTributario,
   DashboardAgregados,
   DashboardTributario,
   FiltrosDashboard,
   KpisExecutivos,
+  QualidadeDadosKpi,
   ResumoMapa,
   TipoEspacoAgregado,
   TipoTaxa,
   TopLocal,
+  TopSolicitante,
 } from '@/types/dashboard'
 import { TIPOS_TAXA } from '@/utils/tributario'
 
@@ -111,8 +116,25 @@ function converterMapa(valor: unknown): ResumoMapa {
   }
 }
 
+function converterQualidadeDados(
+  valor: unknown,
+  semStatusInformadoFallback: number,
+): QualidadeDadosKpi {
+  const linha = (valor ?? {}) as Record<string, unknown>
+  return {
+    informada: inteiro(linha.informada),
+    estimada: inteiro(linha.estimada),
+    semInformacao: inteiro(linha.semInformacao),
+    semStatusInformado:
+      linha.semStatusInformado === undefined
+        ? semStatusInformadoFallback
+        : inteiro(linha.semStatusInformado),
+  }
+}
+
 function converterKpis(valor: unknown): KpisExecutivos {
   const linha = (valor ?? {}) as Record<string, unknown>
+  const semStatusInformado = inteiro(linha.semStatusInformado)
   return {
     totalEventos: inteiro(linha.totalEventos),
     publicoTotal: numero(linha.publicoTotal),
@@ -121,6 +143,25 @@ function converterKpis(valor: unknown): KpisExecutivos {
     indeferidoIrregular: inteiro(linha.indeferidoIrregular),
     pendentesUrgentes7Dias: inteiro(linha.pendentesUrgentes7Dias),
     antecedenciaMediaDias: numero(linha.antecedenciaMediaDias),
+    autorizados: inteiro(linha.autorizados),
+    semStatusInformado,
+    taxaAutorizacao: numero(linha.taxaAutorizacao),
+    publicoMediano: numero(linha.publicoMediano),
+    publicoInformado: inteiro(linha.publicoInformado),
+    antecedenciaMedianaDias: numero(linha.antecedenciaMedianaDias),
+    pedidosComAntecedencia: inteiro(linha.pedidosComAntecedencia),
+    pedidosMenos7Dias: inteiro(linha.pedidosMenos7Dias),
+    percentualPedidosMenos7Dias: numero(linha.percentualPedidosMenos7Dias),
+    pendentesTotal: inteiro(linha.pendentesTotal),
+    pendentesVencidos: inteiro(linha.pendentesVencidos),
+    irregulares: inteiro(linha.irregulares),
+    percentualIrregulares: numero(linha.percentualIrregulares),
+    indeferidos: inteiro(linha.indeferidos),
+    percentualIndeferidos: numero(linha.percentualIndeferidos),
+    grandePortePercentual: numero(linha.grandePortePercentual),
+    fimDeSemana: inteiro(linha.fimDeSemana),
+    percentualFimDeSemana: numero(linha.percentualFimDeSemana),
+    qualidadeDados: converterQualidadeDados(linha.qualidadeDados, semStatusInformado),
   }
 }
 
@@ -159,6 +200,58 @@ function converterTopLocais(valor: unknown): TopLocal[] {
   return locais
 }
 
+function converterPorMes(valor: unknown): ContagemMes[] {
+  const lista = Array.isArray(valor) ? (valor as readonly unknown[]) : []
+  const porMes = new Map<number, number>()
+  for (const item of lista) {
+    const linha = item as Record<string, unknown> | null
+    const mes = inteiro(linha?.mes)
+    if (mes >= 1 && mes <= 12) porMes.set(mes, inteiro(linha?.total))
+  }
+  return Array.from({ length: 12 }, (_, indice) => {
+    const mes = indice + 1
+    return { mes, total: porMes.get(mes) ?? 0 }
+  })
+}
+
+function converterPorDiaSemana(valor: unknown): ContagemDiaSemana[] {
+  const lista = Array.isArray(valor) ? (valor as readonly unknown[]) : []
+  const porDia = new Map<number, number>()
+  for (const item of lista) {
+    const linha = item as Record<string, unknown> | null
+    const diaSemana = inteiro(linha?.diaSemana)
+    if (diaSemana >= 1 && diaSemana <= 7) porDia.set(diaSemana, inteiro(linha?.total))
+  }
+  return Array.from({ length: 7 }, (_, indice) => {
+    const diaSemana = indice + 1
+    return { diaSemana, total: porDia.get(diaSemana) ?? 0 }
+  })
+}
+
+function converterPorNatureza(valor: unknown): ContagemNatureza[] {
+  const lista = Array.isArray(valor) ? (valor as readonly unknown[]) : []
+  const naturezas: ContagemNatureza[] = []
+  for (const item of lista) {
+    const linha = item as Record<string, unknown> | null
+    const nome = texto(linha?.nome)
+    if (nome.length === 0) continue
+    naturezas.push({ nome, total: inteiro(linha?.total) })
+  }
+  return naturezas
+}
+
+function converterTopSolicitantes(valor: unknown): TopSolicitante[] {
+  const lista = Array.isArray(valor) ? (valor as readonly unknown[]) : []
+  const solicitantes: TopSolicitante[] = []
+  for (const item of lista) {
+    const linha = item as Record<string, unknown> | null
+    const responsavel = texto(linha?.responsavel)
+    if (responsavel.length === 0) continue
+    solicitantes.push({ responsavel, total: inteiro(linha?.total) })
+  }
+  return solicitantes
+}
+
 /** Converte o JSON da RPC para o shape tipado, ignorando campos inválidos. */
 export function converterDashboard(data: unknown): DashboardAgregados {
   const linha = (data ?? {}) as Record<string, unknown>
@@ -177,6 +270,10 @@ export function converterDashboard(data: unknown): DashboardAgregados {
     kpis: converterKpis(linha.kpis),
     tiposEspaco: converterTiposEspaco(linha.tiposEspaco),
     topLocais: converterTopLocais(linha.topLocais),
+    porMes: converterPorMes(linha.porMes),
+    porDiaSemana: converterPorDiaSemana(linha.porDiaSemana),
+    porNatureza: converterPorNatureza(linha.porNatureza),
+    topSolicitantes: converterTopSolicitantes(linha.topSolicitantes),
     filtro: {
       ano: filtroObj?.ano as number | null ?? null,
       mes: filtroObj?.mes as number | null ?? null,

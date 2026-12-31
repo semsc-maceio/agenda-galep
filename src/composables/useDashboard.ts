@@ -12,6 +12,9 @@ import type {
   BairroMapa,
   BairroTributarioMapa,
   ComposicaoTaxa,
+  ContagemDiaSemana,
+  ContagemMes,
+  ContagemNatureza,
   ContribuinteTributario,
   DashboardAgregados,
   DashboardTributario,
@@ -20,6 +23,7 @@ import type {
   ModoDashboard,
   TipoEspacoAgregado,
   TopLocal,
+  TopSolicitante,
 } from '@/types/dashboard'
 import type { Natureza, Bairro } from '@/types/catalogo'
 import { chaveComparacao } from '@/utils/normalizacao'
@@ -110,6 +114,11 @@ export interface DashboardApi {
   readonly kpis: ComputedRef<KpisExecutivos>
   readonly tiposEspaco: ComputedRef<readonly TipoEspacoAgregado[]>
   readonly topLocais: ComputedRef<readonly TopLocal[]>
+  /** Quebras do Relatório Anual de Eventos. */
+  readonly porMes: ComputedRef<readonly ContagemMes[]>
+  readonly porDiaSemana: ComputedRef<readonly ContagemDiaSemana[]>
+  readonly porNatureza: ComputedRef<readonly ContagemNatureza[]>
+  readonly topSolicitantes: ComputedRef<readonly TopSolicitante[]>
   /** Bairro clicado no mapa para painel de detalhe */
   readonly bairroSelecionado: Ref<BairroMapa | null>
   selecionarBairroMapa(bairro: BairroMapa | null): void
@@ -146,6 +155,50 @@ export interface BairroFiltro extends Bairro {
 }
 
 const CARTAO_VAZIO: CartaoPronto = { total: 0, linhas: [] }
+
+const KPIS_VAZIOS: KpisExecutivos = {
+  totalEventos: 0,
+  publicoTotal: 0,
+  publicoAutorizado: 0,
+  grandePorte: 0,
+  indeferidoIrregular: 0,
+  pendentesUrgentes7Dias: 0,
+  antecedenciaMediaDias: 0,
+  autorizados: 0,
+  semStatusInformado: 0,
+  taxaAutorizacao: 0,
+  publicoMediano: 0,
+  publicoInformado: 0,
+  antecedenciaMedianaDias: 0,
+  pedidosComAntecedencia: 0,
+  pedidosMenos7Dias: 0,
+  percentualPedidosMenos7Dias: 0,
+  pendentesTotal: 0,
+  pendentesVencidos: 0,
+  irregulares: 0,
+  percentualIrregulares: 0,
+  indeferidos: 0,
+  percentualIndeferidos: 0,
+  grandePortePercentual: 0,
+  fimDeSemana: 0,
+  percentualFimDeSemana: 0,
+  qualidadeDados: {
+    informada: 0,
+    estimada: 0,
+    semInformacao: 0,
+    semStatusInformado: 0,
+  },
+}
+
+const MESES_VAZIOS: readonly ContagemMes[] = Array.from(
+  { length: 12 },
+  (_, indice) => ({ mes: indice + 1, total: 0 }),
+)
+
+const DIAS_SEMANA_VAZIOS: readonly ContagemDiaSemana[] = Array.from(
+  { length: 7 },
+  (_, indice) => ({ diaSemana: indice + 1, total: 0 }),
+)
 
 function montarCartao(porStatus: readonly { readonly status: StatusEvento; readonly total: number }[]): CartaoPronto {
   const maior = Math.max(1, ...porStatus.map((l) => l.total))
@@ -365,17 +418,17 @@ export function useDashboard(): DashboardApi {
     () => dados.value?.catalogoSemPoligono ?? [])
 
   // Marco 15: Novos computeds para KPIs, Tipos de Espaço, Top Locais
-  const kpis = computed<KpisExecutivos>(() => dados.value?.kpis ?? {
-    totalEventos: 0,
-    publicoTotal: 0,
-    publicoAutorizado: 0,
-    grandePorte: 0,
-    indeferidoIrregular: 0,
-    pendentesUrgentes7Dias: 0,
-    antecedenciaMediaDias: 0,
-  })
+  const kpis = computed<KpisExecutivos>(() => dados.value?.kpis ?? KPIS_VAZIOS)
   const tiposEspaco = computed<readonly TipoEspacoAgregado[]>(() => dados.value?.tiposEspaco ?? [])
   const topLocais = computed<readonly TopLocal[]>(() => dados.value?.topLocais ?? [])
+  const porMes = computed<readonly ContagemMes[]>(() => dados.value?.porMes ?? MESES_VAZIOS)
+  const porDiaSemana = computed<readonly ContagemDiaSemana[]>(
+    () => dados.value?.porDiaSemana ?? DIAS_SEMANA_VAZIOS,
+  )
+  const porNatureza = computed<readonly ContagemNatureza[]>(() => dados.value?.porNatureza ?? [])
+  const topSolicitantes = computed<readonly TopSolicitante[]>(
+    () => dados.value?.topSolicitantes ?? [],
+  )
 
   function selecionarAno(evento: Event): void {
     const valor = (evento.target as HTMLSelectElement | null)?.value ?? ''
@@ -559,6 +612,7 @@ export function useDashboard(): DashboardApi {
     alternarInterdicao, alternarGrandePorte,
     // Marco 15
     kpis, tiposEspaco, topLocais,
+    porMes, porDiaSemana, porNatureza, topSolicitantes,
     bairroSelecionado,
     selecionarBairroMapa, filtrarPorBairro, irParaTabelaComBairro, irParaCalendarioComBairro,
     // Marco 19
