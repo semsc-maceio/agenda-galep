@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import { computed } from 'vue'
+import AttentionToast from '@/components/AttentionToast.vue'
 import BarraSuperior from '@/components/layout/BarraSuperior.vue'
 import RodapeApp from '@/components/layout/RodapeApp.vue'
 import MeuPerfilModal from '@/components/ui/MeuPerfilModal.vue'
@@ -8,6 +10,8 @@ const {
   visaoAtiva, adminAtivo, rotaPublica, usuarioEmail, eAdmin, eSudo, eLeitura,
   perfilAberto, trocarVisao, abrirAdmin, abrirPerfil, fecharPerfil, sair,
 } = useAppShell()
+
+const mostrarAlertaAtencao = computed(() => !rotaPublica.value && usuarioEmail.value.length > 0)
 </script>
 
 <template>
@@ -25,6 +29,7 @@ const {
     @abrir-perfil="abrirPerfil"
     @sair="sair"
   />
+  <AttentionToast v-if="mostrarAlertaAtencao" />
   <RouterView />
   <RodapeApp v-if="!rotaPublica" />
   <MeuPerfilModal v-if="perfilAberto" @fechar="fecharPerfil" />

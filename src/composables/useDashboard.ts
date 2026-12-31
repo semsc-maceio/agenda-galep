@@ -288,6 +288,11 @@ export function useDashboard(): DashboardApi {
   if (queryGrandePorte === '1' || queryGrandePorte === 'true') {
     apenasGrandePorte.value = true
   }
+  // Atalhos externos (ex.: toast de atenção) podem abrir o dashboard por status.
+  const queryStatus = route.query.status
+  if (typeof queryStatus === 'string' && (STATUSES_EVENTO as readonly string[]).includes(queryStatus)) {
+    status.value = queryStatus as StatusEvento
+  }
 
   let token = 0
   let agendado: ReturnType<typeof setTimeout> | null = null
@@ -512,10 +517,15 @@ export function useDashboard(): DashboardApi {
     buscaBairro.value = ''
     apenasInterdicao.value = false
     apenasGrandePorte.value = false
-    if (route.query.interdicao !== undefined || route.query.grandePorte !== undefined) {
+    if (
+      route.query.interdicao !== undefined ||
+      route.query.grandePorte !== undefined ||
+      route.query.status !== undefined
+    ) {
       const query = { ...route.query }
       delete query.interdicao
       delete query.grandePorte
+      delete query.status
       void router.replace({ query })
     }
   }

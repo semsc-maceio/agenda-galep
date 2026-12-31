@@ -126,6 +126,18 @@ describe('useDashboard — filtros booleanos combinados', () => {
     expect(dashboard.apenasGrandePorte.value).toBe(true)
   })
 
+  it('abre o dashboard filtrado por status vindo da URL', () => {
+    mockRoute.query = { status: 'PENDENTE' }
+    const dashboard = useDashboard()
+    expect(dashboard.status.value).toBe('PENDENTE')
+  })
+
+  it('ignora status inválido vindo da URL', () => {
+    mockRoute.query = { status: 'INVALIDO' }
+    const dashboard = useDashboard()
+    expect(dashboard.status.value).toBe('')
+  })
+
   it('sincroniza ambos os filtros independentemente na URL', () => {
     mockRoute.query = { interdicao: '1', grandePorte: '1' }
     const dashboard = useDashboard()

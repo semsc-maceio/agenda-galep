@@ -7268,3 +7268,226 @@ tbody tr.tabela__rascunho--ativa:hover .tabela__celula {
   gap: 8px;
   padding-top: 4px;
 }
+
+/* ---------------------------------------------------------------------------
+   Toast de atenção operacional (conflitos + próximos 7 dias)
+   Fica abaixo da barra superior para não cobrir a navegação principal.
+   --------------------------------------------------------------------------- */
+.alerta-atencao {
+  position: fixed;
+  top: 78px;
+  left: 16px;
+  z-index: 9999;
+  width: calc(100vw - 2rem);
+  max-width: 384px;
+  overflow: hidden;
+  border: 1px solid #e2e8f0;
+  border-left: 4px solid #b54708;
+  border-radius: 12px;
+  background: #fff;
+  box-shadow: 0 12px 28px rgb(16 24 40 / 0.16), 0 4px 10px rgb(16 24 40 / 0.08);
+  color: #101828;
+}
+
+.alerta-atencao--critico {
+  border-left-color: var(--cor-erro);
+}
+
+.alerta-atencao--atencao {
+  border-left-color: #b54708;
+}
+
+.alerta-atencao__cabecalho {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 12px 12px 10px 14px;
+  border-bottom: 1px solid #f1f5f9;
+}
+
+.alerta-atencao__icone {
+  display: grid;
+  flex: 0 0 auto;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  border-radius: 8px;
+  background: #fffaeb;
+  color: #b54708;
+}
+
+.alerta-atencao--critico .alerta-atencao__icone {
+  background: #fef3f2;
+  color: var(--cor-erro);
+}
+
+.alerta-atencao__icone svg {
+  width: 17px;
+  height: 17px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.alerta-atencao__titulos {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.alerta-atencao__titulo {
+  font-size: 13.5px;
+  font-weight: 700;
+}
+
+.alerta-atencao__subtitulo {
+  color: #52606d;
+  font-size: 11.5px;
+  line-height: 1.35;
+}
+
+.alerta-atencao__fechar {
+  display: grid;
+  flex: 0 0 auto;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  margin: -2px -2px 0 0;
+  padding: 0;
+  border: none;
+  border-radius: 6px;
+  background: transparent;
+  color: #667085;
+  font-size: 18px;
+  line-height: 1;
+}
+
+.alerta-atencao__fechar:hover {
+  background: #f1f5f9;
+  color: #101828;
+}
+
+.alerta-atencao__corpo {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 12px 14px 14px;
+}
+
+.alerta-atencao__bloco {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+
+.alerta-atencao__bloco + .alerta-atencao__bloco {
+  padding-top: 12px;
+  border-top: 1px solid #f1f5f9;
+}
+
+.alerta-atencao__linha {
+  margin: 0;
+  color: #101828;
+  font-size: 13px;
+  line-height: 1.4;
+}
+
+.alerta-atencao__linha strong {
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+}
+
+.alerta-atencao__detalhe {
+  margin: 0;
+  color: #52606d;
+  font-size: 11.5px;
+  line-height: 1.35;
+}
+
+.alerta-atencao__badges {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.alerta-atencao__badges .kanban__contador {
+  height: 22px;
+  padding: 0 8px;
+  border-radius: 11px;
+  font-size: 11px;
+}
+
+.alerta-atencao__acoes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.alerta-atencao__acao {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: 30px;
+  padding: 0 12px;
+  border: 1px solid #d0d8e2;
+  border-radius: 7px;
+  background: #fff;
+  color: #344054;
+  font-size: 11.5px;
+  font-weight: 700;
+}
+
+.alerta-atencao__acao:hover {
+  border-color: var(--cor-primaria);
+  background: #f5f8fd;
+  color: var(--cor-primaria);
+}
+
+.alerta-atencao__acao--primaria {
+  border-color: transparent;
+  background: var(--cor-primaria);
+  color: #fff;
+}
+
+.alerta-atencao__acao--primaria:hover {
+  background: #094a8c;
+  color: #fff;
+}
+
+.alerta-atencao--critico .alerta-atencao__acao--primaria {
+  background: var(--cor-erro);
+}
+
+.alerta-atencao--critico .alerta-atencao__acao--primaria:hover {
+  background: #912018;
+}
+
+.alerta-atencao-enter-active,
+.alerta-atencao-leave-active {
+  transition: opacity 220ms ease, transform 220ms ease;
+}
+
+.alerta-atencao-enter-from,
+.alerta-atencao-leave-to {
+  opacity: 0;
+  transform: translateX(-18px);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .alerta-atencao-enter-active,
+  .alerta-atencao-leave-active {
+    transition: none;
+  }
+}
+
+@media (max-width: 640px) {
+  .alerta-atencao {
+    top: 72px;
+    left: 12px;
+    width: calc(100vw - 1.5rem);
+  }
+}
