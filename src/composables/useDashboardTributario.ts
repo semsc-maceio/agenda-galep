@@ -1,5 +1,5 @@
 import { computed, ref, watch, type ComputedRef, type Ref } from 'vue'
-import { carregarDashboardTributario } from '@/services/dashboard'
+import { carregarDashboardTributario, normalizarDashboardTributario } from '@/services/dashboard'
 import type {
   ComposicaoTaxa,
   ContribuinteTributario,
@@ -110,7 +110,7 @@ export function useDashboardTributario(opcoes: UseDashboardTributarioOpcoes): Da
         TTL.DASHBOARD,
       )
       if (meu !== token) return
-      dados.value = resultado
+      dados.value = normalizarDashboardTributario(resultado)
       estado.value = 'PRONTO'
     } catch (e) {
       if (meu !== token) return
@@ -153,7 +153,7 @@ export function useDashboardTributario(opcoes: UseDashboardTributarioOpcoes): Da
         titulo: 'Eventos Tributados',
         valor: formatarNumero(d.eventosTributados),
         subtitulo: `${percentual}% do total filtrado (${formatarNumero(d.totalEventos)} eventos)`,
-        destaque: `${formatarNumero(d.eventosComValor)} com valor lançado · ${formatarNumero(d.eventosPendentes)} pendentes SIAT`,
+        destaque: `${formatarNumero(d.eventosComValor)} com valor lançado`,
         corDestaque: 'neutro',
         icone: ICONE_TRIBUTOS,
         compacto: false,
@@ -161,9 +161,9 @@ export function useDashboardTributario(opcoes: UseDashboardTributarioOpcoes): Da
       {
         titulo: 'Arrecadação Lançada',
         valor: formatarMoeda(d.arrecadacaoTotal),
-        subtitulo: 'Soma dos valores lançados no SIAT',
-        destaque: `${formatarNumero(d.taxasLancadas)} taxas lançadas · ${formatarNumero(d.taxasPendentes)} pendentes SIAT`,
-        corDestaque: d.taxasPendentes > 0 ? 'alerta' : 'sucesso',
+        subtitulo: 'Soma dos valores lançados',
+        destaque: `${formatarNumero(d.taxasLancadas)} taxas lançadas`,
+        corDestaque: d.arrecadacaoTotal > 0 ? 'sucesso' : 'neutro',
         icone: ICONE_ARRECADACAO,
         compacto: false,
       },

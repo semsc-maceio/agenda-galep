@@ -2,6 +2,10 @@ import { supabase } from './supabase'
 import { STATUSES_EVENTO } from '@/types/evento'
 import type { StatusEvento } from '@/types/evento'
 import type {
+  AlertaIndicioTaxaNaoCobrada,
+  AlertaSemTaxaLancada,
+  ArrecadacaoPorNaturezaItem,
+  ArrecadacaoPorTipoEspacoItem,
   BairroMapa,
   BairroTributarioMapa,
   CartaoMes,
@@ -16,8 +20,11 @@ import type {
   DashboardTributario,
   FiltrosDashboard,
   KpisExecutivos,
+  MedianaPorTipo,
   QualidadeDadosKpi,
+  ReceitaPorPessoaNatureza,
   ResumoMapa,
+  SazonalidadeTributariaItem,
   TipoEspacoAgregado,
   TipoTaxa,
   TopLocal,
@@ -358,6 +365,12 @@ function converterContribuintes(valor: unknown): ContribuinteTributario[] {
   return contribuintes
 }
 
+function numeroOuNulo(valor: unknown): number | null {
+  if (valor === null || valor === undefined) return null
+  const n = Number(valor)
+  return Number.isFinite(n) ? n : null
+}
+
 function converterBairrosTributarios(valor: unknown): BairroTributarioMapa[] {
   const lista = Array.isArray(valor) ? (valor as readonly unknown[]) : []
   const bairros: BairroTributarioMapa[] = []
@@ -370,9 +383,111 @@ function converterBairrosTributarios(valor: unknown): BairroTributarioMapa[] {
       nome: texto(linha?.nome, chave),
       eventosTributados: inteiro(linha?.eventosTributados),
       valor: numero(linha?.valor),
+      pct: numero(linha?.pct),
     })
   }
   return bairros
+}
+
+const CHAVES_MEDIANA = ['SOLO', 'ISS', 'PUBLICIDADE', 'CAPELINHA', 'COMERCIO_AMBULANTE'] as const
+
+const MEDIANA_POR_TIPO_VAZIA: MedianaPorTipo = {
+  SOLO: null,
+  ISS: null,
+  PUBLICIDADE: null,
+  CAPELINHA: null,
+  COMERCIO_AMBULANTE: null,
+}
+
+function converterMedianaPorTipo(valor: unknown): MedianaPorTipo {
+  const obj = valor && typeof valor === 'object' ? (valor as Record<string, unknown>) : {}
+  const resultado: Record<string, number | null> = {}
+  for (const chave of CHAVES_MEDIANA) resultado[chave] = numeroOuNulo(obj[chave])
+  return resultado as MedianaPorTipo
+}
+
+function converterReceitaPorPessoaNatureza(valor: unknown): ReceitaPorPessoaNatureza[] {
+  const lista = Array.isArray(valor) ? (valor as readonly unknown[]) : []
+  const itens: ReceitaPorPessoaNatureza[] = []
+  for (const item of lista) {
+    const linha = item as Record<string, unknown> | null
+    const nome = texto(linha?.nome)
+    if (nome.length === 0) continue
+    itens.push({
+      nome,
+      valor: numero(linha?.valor),
+      publico: inteiro(linha?.publico),
+      receitaPorPessoa: numeroOuNulo(linha?.receitaPorPessoa),
+    })
+  }
+  return itens
+}
+
+function converterAlertaSemTaxaLancada(valor: unknown): AlertaSemTaxaLancada {
+  const obj = valor && typeof valor === 'object' ? (valor as Record<string, unknown>) : {}
+  return {
+    total: inteiro(obj.total),
+    pct: numero(obj.pct),
+    grandePorteQtd: inteiro(obj.grandePorteQtd),
+  }
+}
+
+function converterAlertaIndicioTaxaNaoCobrada(valor: unknown): AlertaIndicioTaxaNaoCobrada {
+  const obj = valor && typeof valor === 'object' ? (valor as Record<string, unknown>) : {}
+  return {
+    total: inteiro(obj.total),
+    interdicaoAtivaQtd: inteiro(obj.interdicaoAtivaQtd),
+  }
+}
+
+function converterSazonalidadeTributaria(valor: unknown): SazonalidadeTributariaItem[] {
+  const lista = Array.isArray(valor) ? (valor as readonly unknown[]) : []
+  const porMes = new Map<number, number>()
+  for (const item of lista) {
+    const linha = item as Record<string, unknown> | null
+    const mes = inteiro(linha?.mes)
+    if (mes < 1 || mes > 12) continue
+    porMes.set(mes, numero(linha?.valor))
+  }
+  return Array.from({ length: 12 }, (_, indice) => ({
+    mes: indice + 1,
+    valor: porMes.get(indice + 1) ?? 0,
+  }))
+}
+
+function converterArrecadacaoPorNatureza(valor: unknown): ArrecadacaoPorNaturezaItem[] {
+  const lista = Array.isArray(valor) ? (valor as readonly unknown[]) : []
+  const itens: ArrecadacaoPorNaturezaItem[] = []
+  for (const item of lista) {
+    const linha = item as Record<string, unknown> | null
+    const nome = texto(linha?.nome)
+    if (nome.length === 0) continue
+    itens.push({
+      nome,
+      valor: numero(linha?.valor),
+      pct: numero(linha?.pct),
+      eventosTributados: inteiro(linha?.eventosTributados),
+      ticketMedio: numeroOuNulo(linha?.ticketMedio),
+    })
+  }
+  return itens
+}
+
+function converterArrecadacaoPorTipoEspaco(valor: unknown): ArrecadacaoPorTipoEspacoItem[] {
+  const lista = Array.isArray(valor) ? (valor as readonly unknown[]) : []
+  const itens: ArrecadacaoPorTipoEspacoItem[] = []
+  for (const item of lista) {
+    const linha = item as Record<string, unknown> | null
+    const nome = texto(linha?.nome)
+    if (nome.length === 0) continue
+    itens.push({
+      nome,
+      valor: numero(linha?.valor),
+      pct: numero(linha?.pct),
+      totalEventos: inteiro(linha?.totalEventos),
+    })
+  }
+  return itens
 }
 
 /** Converte o JSON da RPC tributária para o shape tipado. */
@@ -389,11 +504,78 @@ export function converterDashboardTributario(data: unknown): DashboardTributario
     taxasPendentes: inteiro(linha.taxasPendentes),
     eventosComMultiplasTaxas: inteiro(linha.eventosComMultiplasTaxas),
     arrecadacaoMedia: numero(linha.arrecadacaoMedia),
+    arrecadacaoMediana: numero(linha.arrecadacaoMediana),
+    medianaPorTipo: converterMedianaPorTipo(linha.medianaPorTipo),
+    receitaPorPessoa: numeroOuNulo(linha.receitaPorPessoa),
+    publicoEstimadoTotal: inteiro(linha.publicoEstimadoTotal),
+    receitaPorPessoaPorNatureza: converterReceitaPorPessoaNatureza(linha.receitaPorPessoaPorNatureza),
+    concentracaoTop1BairroNome: texto(linha.concentracaoTop1BairroNome, '—') || '—',
+    concentracaoTop1BairroValor: numero(linha.concentracaoTop1BairroValor),
+    concentracaoTop1BairroPct: numero(linha.concentracaoTop1BairroPct),
+    concentracaoTop5BairrosValor: numero(linha.concentracaoTop5BairrosValor),
+    concentracaoTop5BairrosPct: numero(linha.concentracaoTop5BairrosPct),
+    concentracaoTop10ContribuintesValor: numero(linha.concentracaoTop10ContribuintesValor),
+    concentracaoTop10ContribuintesPct: numero(linha.concentracaoTop10ContribuintesPct),
+    concentracaoTop10IncluiNaoInformado: linha.concentracaoTop10IncluiNaoInformado === true,
+    semTaxaLancada: converterAlertaSemTaxaLancada(linha.semTaxaLancada),
+    indicioTaxaNaoCobrada: converterAlertaIndicioTaxaNaoCobrada(linha.indicioTaxaNaoCobrada),
+    sazonalidadeTributaria: converterSazonalidadeTributaria(linha.sazonalidadeTributaria),
+    arrecadacaoPorNatureza: converterArrecadacaoPorNatureza(linha.arrecadacaoPorNatureza),
+    arrecadacaoPorTipoEspaco: converterArrecadacaoPorTipoEspaco(linha.arrecadacaoPorTipoEspaco),
     porTipo: converterPorTipoTributario(linha.porTipo),
     topContribuintes: converterContribuintes(linha.topContribuintes),
     bairros: converterBairrosTributarios(linha.bairros),
     semBairro: inteiro(linha.semBairro),
     filtro: converterFiltroDashboard(linha.filtro),
+  }
+}
+
+/**
+ * Garante o shape completo mesmo para respostas antigas em cache/memória
+ * (ex.: dashboard aberto durante a atualização da RPC ou do frontend).
+ */
+export function normalizarDashboardTributario(dados: DashboardTributario): DashboardTributario {
+  const d = dados as Partial<DashboardTributario>
+  return {
+    ...dados,
+    totalEventos: d.totalEventos ?? 0,
+    eventosTributados: d.eventosTributados ?? 0,
+    arrecadacaoTotal: d.arrecadacaoTotal ?? 0,
+    eventosComValor: d.eventosComValor ?? 0,
+    eventosPendentes: d.eventosPendentes ?? 0,
+    taxasLancadas: d.taxasLancadas ?? 0,
+    taxasPendentes: d.taxasPendentes ?? 0,
+    eventosComMultiplasTaxas: d.eventosComMultiplasTaxas ?? 0,
+    arrecadacaoMedia: d.arrecadacaoMedia ?? 0,
+    arrecadacaoMediana: d.arrecadacaoMediana ?? 0,
+    medianaPorTipo: { ...MEDIANA_POR_TIPO_VAZIA, ...(d.medianaPorTipo ?? {}) },
+    receitaPorPessoa: d.receitaPorPessoa ?? null,
+    publicoEstimadoTotal: d.publicoEstimadoTotal ?? 0,
+    receitaPorPessoaPorNatureza: d.receitaPorPessoaPorNatureza ?? [],
+    concentracaoTop1BairroNome: d.concentracaoTop1BairroNome ?? '—',
+    concentracaoTop1BairroValor: d.concentracaoTop1BairroValor ?? 0,
+    concentracaoTop1BairroPct: d.concentracaoTop1BairroPct ?? 0,
+    concentracaoTop5BairrosValor: d.concentracaoTop5BairrosValor ?? 0,
+    concentracaoTop5BairrosPct: d.concentracaoTop5BairrosPct ?? 0,
+    concentracaoTop10ContribuintesValor: d.concentracaoTop10ContribuintesValor ?? 0,
+    concentracaoTop10ContribuintesPct: d.concentracaoTop10ContribuintesPct ?? 0,
+    concentracaoTop10IncluiNaoInformado: d.concentracaoTop10IncluiNaoInformado === true,
+    semTaxaLancada: {
+      total: d.semTaxaLancada?.total ?? 0,
+      pct: d.semTaxaLancada?.pct ?? 0,
+      grandePorteQtd: d.semTaxaLancada?.grandePorteQtd ?? 0,
+    },
+    indicioTaxaNaoCobrada: {
+      total: d.indicioTaxaNaoCobrada?.total ?? 0,
+      interdicaoAtivaQtd: d.indicioTaxaNaoCobrada?.interdicaoAtivaQtd ?? 0,
+    },
+    sazonalidadeTributaria: converterSazonalidadeTributaria(d.sazonalidadeTributaria),
+    arrecadacaoPorNatureza: d.arrecadacaoPorNatureza ?? [],
+    arrecadacaoPorTipoEspaco: d.arrecadacaoPorTipoEspaco ?? [],
+    porTipo: d.porTipo ?? converterPorTipoTributario([]),
+    topContribuintes: d.topContribuintes ?? [],
+    bairros: (d.bairros ?? []).map((bairro) => ({ ...bairro, pct: bairro.pct ?? 0 })),
+    semBairro: d.semBairro ?? 0,
   }
 }
 

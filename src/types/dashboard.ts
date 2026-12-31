@@ -175,6 +175,9 @@ export type ModoDashboard = 'eventos' | 'tributario'
 
 export type TipoTaxa = 'SOLO' | 'ISS' | 'PUBLICIDADE'
 
+/** Chaves exibidas na linha compacta de medianas por tipo. */
+export type TipoTaxaMediana = TipoTaxa | 'CAPELINHA' | 'COMERCIO_AMBULANTE'
+
 /** Agregação por tipo de taxa (quantidade de eventos distintos e valor somado). */
 export interface ComposicaoTaxa {
   readonly tipo: TipoTaxa
@@ -196,6 +199,49 @@ export interface BairroTributarioMapa {
   readonly nome: string
   readonly eventosTributados: number
   readonly valor: number
+  /** Participação do bairro sobre a arrecadação total (0–100). */
+  readonly pct: number
+}
+
+/** Mediana de valor por tipo de taxa; null quando não há valor lançado. */
+export type MedianaPorTipo = Readonly<Record<TipoTaxaMediana, number | null>>
+
+export interface ReceitaPorPessoaNatureza {
+  readonly nome: string
+  readonly valor: number
+  readonly publico: number
+  readonly receitaPorPessoa: number | null
+}
+
+export interface AlertaSemTaxaLancada {
+  readonly total: number
+  readonly pct: number
+  readonly grandePorteQtd: number
+}
+
+export interface AlertaIndicioTaxaNaoCobrada {
+  readonly total: number
+  readonly interdicaoAtivaQtd: number
+}
+
+export interface SazonalidadeTributariaItem {
+  readonly mes: number
+  readonly valor: number
+}
+
+export interface ArrecadacaoPorNaturezaItem {
+  readonly nome: string
+  readonly valor: number
+  readonly pct: number
+  readonly eventosTributados: number
+  readonly ticketMedio: number | null
+}
+
+export interface ArrecadacaoPorTipoEspacoItem {
+  readonly nome: string
+  readonly valor: number
+  readonly pct: number
+  readonly totalEventos: number
 }
 
 export interface FiltroDashboardAplicado {
@@ -220,6 +266,24 @@ export interface DashboardTributario {
   readonly taxasPendentes: number
   readonly eventosComMultiplasTaxas: number
   readonly arrecadacaoMedia: number
+  readonly arrecadacaoMediana: number
+  readonly medianaPorTipo: MedianaPorTipo
+  readonly receitaPorPessoa: number | null
+  readonly publicoEstimadoTotal: number
+  readonly receitaPorPessoaPorNatureza: readonly ReceitaPorPessoaNatureza[]
+  readonly concentracaoTop1BairroNome: string
+  readonly concentracaoTop1BairroValor: number
+  readonly concentracaoTop1BairroPct: number
+  readonly concentracaoTop5BairrosValor: number
+  readonly concentracaoTop5BairrosPct: number
+  readonly concentracaoTop10ContribuintesValor: number
+  readonly concentracaoTop10ContribuintesPct: number
+  readonly concentracaoTop10IncluiNaoInformado: boolean
+  readonly semTaxaLancada: AlertaSemTaxaLancada
+  readonly indicioTaxaNaoCobrada: AlertaIndicioTaxaNaoCobrada
+  readonly sazonalidadeTributaria: readonly SazonalidadeTributariaItem[]
+  readonly arrecadacaoPorNatureza: readonly ArrecadacaoPorNaturezaItem[]
+  readonly arrecadacaoPorTipoEspaco: readonly ArrecadacaoPorTipoEspacoItem[]
   readonly porTipo: readonly ComposicaoTaxa[]
   readonly topContribuintes: readonly ContribuinteTributario[]
   readonly bairros: readonly BairroTributarioMapa[]
