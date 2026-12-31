@@ -31,6 +31,8 @@ export interface RankingBairroItem {
   readonly nome: string
   readonly valor: number
   readonly valorFormatado: string
+  readonly percentual: number
+  readonly percentualFormatado: string
   readonly quantidade: number
   readonly quantidadeFormatada: string
   readonly selecionado: boolean
@@ -47,6 +49,8 @@ export interface MapaTributarioApi {
   readonly legendaTitulo: ComputedRef<string>
   readonly legendaNota: ComputedRef<string>
   readonly ranking: ComputedRef<readonly RankingBairroItem[]>
+  readonly rankingTitulo: ComputedRef<string>
+  readonly rankingVazio: ComputedRef<string>
   readonly bairrosDadosVazio: Readonly<Record<string, {
     publicoTotal: number
     grandePorte: number
@@ -67,6 +71,13 @@ export interface MapaTributarioApi {
 const BAIRROS_DADOS_VAZIO: MapaTributarioApi['bairrosDadosVazio'] = {}
 
 const LIMITE_RANKING = 10
+
+function formatarPercentual(valor: number): string {
+  return `${valor.toLocaleString('pt-BR', {
+    minimumFractionDigits: 1,
+    maximumFractionDigits: 1,
+  })}%`
+}
 
 export function useMapaTributario(
   props: MapaTributarioProps,
@@ -139,27 +150,43 @@ export function useMapaTributario(
     return `Escala relativa ao bairro com mais eventos tributados no filtro (máx. ${formatarNumero(max)} ${max === 1 ? 'evento' : 'eventos'}).`
   })
 
+  const rankingTitulo = computed<string>(() =>
+    metrica.value === 'valor' ? 'Top Bairros Arrecadadores' : 'Top Bairros por Quantidade',
+  )
+
+  const rankingVazio = computed<string>(() =>
+    metrica.value === 'valor'
+      ? 'Sem bairros com arrecadação no filtro atual.'
+      : 'Sem bairros com eventos tributados no filtro atual.',
+  )
+
   const ranking = computed<readonly RankingBairroItem[]>(() => {
+    const porValor = metrica.value === 'valor'
+    const metricaDoBairro = (bairro: BairroTributarioMapa): number =>
+      porValor ? bairro.valor : bairro.eventosTributados
     const comDados = props.bairros
       .filter((bairro) => bairro.eventosTributados > 0 || bairro.valor > 0)
       .sort((a, b) => {
-        if (b.valor !== a.valor) return b.valor - a.valor
-        if (b.eventosTributados !== a.eventosTributados) {
-          return b.eventosTributados - a.eventosTributados
-        }
+        const diferenca = metricaDoBairro(b) - metricaDoBairro(a)
+        if (diferenca !== 0) return diferenca
+        const desempate =
+          (porValor ? b.eventosTributados - a.eventosTributados : b.valor - a.valor)
+        if (desempate !== 0) return desempate
         return a.nome.localeCompare(b.nome, 'pt-BR')
       })
       .slice(0, LIMITE_RANKING)
-    const maiorValor = Math.max(0, ...comDados.map((bairro) => bairro.valor))
+    const maiorMetrica = Math.max(0, ...comDados.map(metricaDoBairro))
     return comDados.map((bairro) => ({
       chave: bairro.chave,
       nome: bairro.nome,
       valor: bairro.valor,
       valorFormatado: formatarMoeda(bairro.valor),
+      percentual: bairro.pct,
+      percentualFormatado: formatarPercentual(bairro.pct),
       quantidade: bairro.eventosTributados,
       quantidadeFormatada: formatarNumero(bairro.eventosTributados),
       selecionado: props.selecionados.includes(bairro.chave),
-      largura: maiorValor > 0 ? (bairro.valor / maiorValor) * 100 : 0,
+      largura: maiorMetrica > 0 ? (metricaDoBairro(bairro) / maiorMetrica) * 100 : 0,
     }))
   })
 
@@ -189,6 +216,8 @@ export function useMapaTributario(
     legendaTitulo,
     legendaNota,
     ranking,
+    rankingTitulo,
+    rankingVazio,
     bairrosDadosVazio: BAIRROS_DADOS_VAZIO,
     maximizado,
     definirMapa,

@@ -9,6 +9,11 @@ import TopLocais from '@/components/dashboard/TopLocais.vue'
 import SeletorModoDashboard from '@/components/dashboard/SeletorModoDashboard.vue'
 import TaxasPorTipoBarras from '@/components/dashboard/TaxasPorTipoBarras.vue'
 import TopContribuintesTributarios from '@/components/dashboard/TopContribuintesTributarios.vue'
+import IndicadoresTributarios from '@/components/dashboard/IndicadoresTributarios.vue'
+import AlertasFiscalizacao from '@/components/dashboard/AlertasFiscalizacao.vue'
+import SazonalidadeTributaria from '@/components/dashboard/SazonalidadeTributaria.vue'
+import ArrecadacaoPorNatureza from '@/components/dashboard/ArrecadacaoPorNatureza.vue'
+import ArrecadacaoPorTipoEspaco from '@/components/dashboard/ArrecadacaoPorTipoEspaco.vue'
 import TabelaContribuinte from '@/components/dashboard/TabelaContribuinte.vue'
 import MapaTributario from '@/components/dashboard/MapaTributario.vue'
 import GraficoMeses from '@/components/dashboard/GraficoMeses.vue'
@@ -48,7 +53,7 @@ const {
   interdicoesPorBairro, locaisInterditados,
   // Inteligência Tributária
   modo, selecionarModo,
-  tributarioDados, tributarioEstado, tributarioMensagemErro, tributarioKpis,
+  tributarioDados, tributarioEstado, tributarioMensagemErro,
   tributarioPorTipo, tributarioContribuintes, tributarioBairros, tributarioSemBairro,
   tributarioContribuinteSelecionado, filtrosDashboard,
   selecionarContribuinteTributario, fecharTabelaContribuinte,
@@ -551,30 +556,46 @@ const iconeMapa = `
 
       <template v-else-if="tributarioDados">
         <div
-          v-if="tributarioDados.totalEventos > 0 && tributarioDados.eventosTributados > 0"
+          v-if="tributarioDados.totalEventos > 0"
           class="dashboard dashboard--tributario"
         >
-          <section class="dashboard__linha dashboard__linha--kpis" aria-label="Indicadores tributários">
-            <CartaoKPI
-              v-for="(card, index) in tributarioKpis"
-              :key="index"
-              :titulo="card.titulo"
-              :valor="card.valor"
-              :subtitulo="card.subtitulo"
-              :destaque="card.destaque"
-              :cor-destaque="card.corDestaque"
-              :icone="card.icone"
-              :clicavel="false"
-              :aria-label="card.subtitulo"
-              :class="{ 'cartao-kpi--compacto': card.compacto }"
-            />
-          </section>
+          <!-- Linha 1: indicadores executivos -->
+          <IndicadoresTributarios :dados="tributarioDados" />
 
-          <section class="dashboard__linha dashboard__linha--tributario" aria-label="Composição tributária">
+          <!-- Linha 2: alertas de fiscalização -->
+          <AlertasFiscalizacao :dados="tributarioDados" />
+
+          <!-- Linha 3: mapa tributário + ranking de bairros -->
+          <MapaTributario
+            :titulo-periodo="rotuloPeriodoMapa"
+            :bairros="tributarioBairros"
+            :selecionados="bairrosSelecionados"
+            :sem-bairro="tributarioSemBairro"
+            :apenas-interdicao="apenasInterdicao"
+            :interdicoes-por-bairro="interdicoesPorBairro"
+            :locais-interditados="locaisInterditados"
+            @alternar-bairro="alternarBairro"
+          />
+
+          <!-- Linha 4: sazonalidade + composição por tipo de taxa -->
+          <section
+            class="dashboard__linha dashboard__linha--tributario-sazonalidade"
+            aria-label="Sazonalidade e composição tributária"
+          >
+            <SazonalidadeTributaria :itens="tributarioDados.sazonalidadeTributaria ?? []" />
             <TaxasPorTipoBarras
               :itens="tributarioPorTipo"
               titulo="Composição por Tipo de Taxa"
             />
+          </section>
+
+          <!-- Linha 5: detalhamento -->
+          <section class="dashboard__linha dashboard__linha--tributario" aria-label="Detalhamento tributário">
+            <ArrecadacaoPorNatureza :itens="tributarioDados.arrecadacaoPorNatureza ?? []" />
+            <ArrecadacaoPorTipoEspaco :itens="tributarioDados.arrecadacaoPorTipoEspaco ?? []" />
+          </section>
+
+          <section class="dashboard__linha dashboard__linha--tributario-full" aria-label="Maiores contribuintes">
             <TopContribuintesTributarios
               :itens="tributarioContribuintes"
               titulo="Maiores Contribuintes"
@@ -591,48 +612,6 @@ const iconeMapa = `
             @fechar="fecharTabelaContribuinte"
             @atualizado="recarregarTributario"
           />
-
-          <MapaTributario
-            :titulo-periodo="rotuloPeriodoMapa"
-            :bairros="tributarioBairros"
-            :selecionados="bairrosSelecionados"
-            :sem-bairro="tributarioSemBairro"
-            :apenas-interdicao="apenasInterdicao"
-            :interdicoes-por-bairro="interdicoesPorBairro"
-            :locais-interditados="locaisInterditados"
-            @alternar-bairro="alternarBairro"
-          />
-        </div>
-
-        <div v-else-if="tributarioDados.totalEventos > 0" class="dashboard__vazio">
-          <svg width="64" height="64" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true">
-            <rect x="3" y="4" width="18" height="18" rx="2" ry="2" />
-            <line x1="16" y1="2" x2="16" y2="6" />
-            <line x1="8" y1="2" x2="8" y2="6" />
-            <line x1="3" y1="10" x2="21" y2="10" />
-          </svg>
-          <h3>Nenhum evento tributado neste recorte</h3>
-          <p>
-            {{ formatarNumero(tributarioDados.totalEventos) }}
-            evento{{ tributarioDados.totalEventos !== 1 ? 's' : '' }}
-            atende{{ tributarioDados.totalEventos !== 1 ? 'm' : '' }} aos filtros, mas nenhum possui taxa
-            cadastrada no SIAT.
-            <template v-if="apenasInterdicao">
-              O filtro “Apenas interdição de via” seleciona eventos de interdição, que ainda não têm
-              taxas lançadas.
-            </template>
-          </p>
-          <div class="dashboard__vazio-acoes">
-            <button
-              v-if="apenasInterdicao"
-              type="button"
-              class="botao botao--primario"
-              @click="alternarInterdicao"
-            >
-              Remover filtro de interdição
-            </button>
-            <button type="button" class="link" @click="limparFiltros">Limpar filtros</button>
-          </div>
         </div>
 
         <div v-else class="dashboard__vazio">

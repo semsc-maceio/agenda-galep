@@ -20,6 +20,8 @@ const {
   legendaTitulo,
   legendaNota,
   ranking,
+  rankingTitulo,
+  rankingVazio,
   bairrosDadosVazio,
   maximizado,
   definirMapa,
@@ -90,7 +92,7 @@ const {
 
       <aside class="ranking-tributario" aria-label="Top bairros arrecadadores">
         <header class="ranking-tributario__cabecalho">
-          <h3 class="ranking-tributario__titulo">Top Bairros Arrecadadores</h3>
+          <h3 class="ranking-tributario__titulo">{{ rankingTitulo }}</h3>
           <p class="ranking-tributario__dica">Município inteiro · clique para filtrar</p>
         </header>
 
@@ -101,17 +103,29 @@ const {
               class="ranking-tributario__item"
               :class="{ 'ranking-tributario__item--selecionado': item.selecionado }"
               :aria-pressed="item.selecionado"
-              :aria-label="`${item.selecionado ? 'Remover filtro de' : 'Filtrar por'} ${item.nome}: ${item.valorFormatado}`"
+              :aria-label="`${item.selecionado ? 'Remover filtro de' : 'Filtrar por'} ${item.nome}: ${metrica === 'valor' ? `${item.valorFormatado} (${item.percentualFormatado} do total)` : item.quantidadeFormatada}`"
               @click="alternarBairro(item.chave)"
             >
               <span class="ranking-tributario__posicao">{{ index + 1 }}</span>
               <span class="ranking-tributario__info">
                 <span class="ranking-tributario__nome">{{ item.nome }}</span>
                 <span class="ranking-tributario__detalhe">
-                  {{ item.quantidadeFormatada }} evento{{ item.quantidade !== 1 ? 's' : '' }} tributado{{ item.quantidade !== 1 ? 's' : '' }}
+                  <template v-if="metrica === 'valor'">
+                    {{ item.quantidadeFormatada }} evento{{ item.quantidade !== 1 ? 's' : '' }} tributado{{ item.quantidade !== 1 ? 's' : '' }}
+                  </template>
+                  <template v-else>
+                    {{ item.valorFormatado }} arrecadados
+                  </template>
                 </span>
               </span>
-              <span class="ranking-tributario__valor">{{ item.valorFormatado }}</span>
+              <span class="ranking-tributario__valor">
+                <template v-if="metrica === 'valor'">
+                  {{ item.valorFormatado }} · {{ item.percentualFormatado }}
+                </template>
+                <template v-else>
+                  {{ item.quantidadeFormatada }}
+                </template>
+              </span>
               <span class="ranking-tributario__barra" aria-hidden="true">
                 <span
                   class="ranking-tributario__preenchimento"
@@ -121,7 +135,7 @@ const {
             </button>
           </li>
         </ol>
-        <p v-else class="ranking-tributario__vazio">Sem bairros com arrecadação no filtro atual.</p>
+        <p v-else class="ranking-tributario__vazio">{{ rankingVazio }}</p>
       </aside>
     </div>
   </section>
